@@ -39,6 +39,7 @@ Verify round: 0/2 · Review round: 3/3 · Extra instructions: <none>
 - 2026-11-28 review round 3: W1–W5 closed by all three reviewers; three new WARNINGs on wording and evidence (SEC: AC-239 must test cookie present with header missing or different; ARC: start response and row-count proof for a post-commit submit failure; DOM: location of the test-only constraint-drop migration). Review rounds exhausted; the main session applied the three fixes as small fixes in one file (AC-292–AC-296, AC-222 and AC-239 struck; revision 3.1) and updated the layer-map example with the application boundary bean. SPEC-01 ready for owner approval.
 - 2026-11-28 owner approved SPEC-01 revision 3.1 with the recommendations: OQ-1, OQ-3, OQ-4, OQ-5, OQ-8 closed as recommended; DM-1–DM-19 accepted; OQ-9 → ADR-0002; OQ-7 → slice 2; OQ-10 → frontend slice. S3 done; next S8 (glossary) and W3 (ADR-0001 → 0002 → 0003, sequential).
 - 2026-11-28 S8 done by the main session: glossary and context map updated from SPEC-01 glossary deltas; `doc-writer` routes the Data Model to `specs/`. `npm --prefix evals run eval:static` exit 0 (88/88). Owner authorized commits on this branch during the slice (push and PR at the end).
+- 2026-11-28 S4 done: ADR-0001 Contract-first delivery (Proposed) by `doc-writer`; integrated from its worktree (which started from `main`, see INSIGHTS); links resolve; DM-15 status cell aligned to accepted; `.claude/worktrees/` git-ignored. Static eval exit 0 (88/88).
 
 ## Review ledger
 

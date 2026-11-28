@@ -33,6 +33,12 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 
 ## Recurring Errors & Fixes
 
+### 2026-11-28 — Agent worktrees start from `main`, not from the current branch
+- **Context:** `doc-writer` (isolation: worktree) wrote ADR-0001 during the foundation slice on branch `plan/foundation-data-model`.
+- **Finding:** the worktree was created from `main` (`d1c0ea6`), so the branch's committed SPEC-01 and plan were absent; the agent read them from the main checkout by absolute path, and its file had to be copied back. `.claude/worktrees/` was also not git-ignored.
+- **Evidence:** `git -C .claude/worktrees/agent-afa3ca327d92fd380 log` showed `d1c0ea6`; `git check-ignore .claude/worktrees` failed before the fix.
+- **Action:** give worktree agents absolute paths to branch-only files and integrate their output by copying into the branch; keep `.claude/worktrees/` in `.gitignore`; remove the worktree and its branch after integration.
+
 - **2026-11-28** · evals — In the Claude Agent SDK, `allowedTools` only auto-approves; with `bypassPermissions` every other tool still runs. Workflow evals read files with `cat` via Bash, so the trace saw no reads and 3 of 6 cases failed. Do: pass `disallowedTools` for tools a case does not allow (done in `evals/src/runtime/run-claude.ts`). Evidence: SDK `sdk.d.ts` option docs; workflow tier 3/6 → 6/6 with unchanged expectations.
 - **2026-11-28** · evals — A decoy fixture must satisfy every rule of the skill under test: the first `ConfirmAssignmentHandler` decoy lacked a department-scope check, and the model correctly flagged it. Do: review decoys against the skill before blaming the model. Evidence: `.claude/skills/spring-backend-architecture/evals/fixtures/`.
 
