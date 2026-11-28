@@ -21,6 +21,18 @@ A skill's own `CRITICAL` stays `CRITICAL` only with full evidence; skills withou
 - A hand edit under the generated client directory.
 - Mock mode presented without disclosure (AC-022).
 
+## CI invariants
+
+Checked for every change under `.github/**`:
+
+- `permissions` is set explicitly and grants the least needed (`contents: read` unless a job writes).
+- No secrets are exposed to untrusted code: no `pull_request_target` checking out PR code, no secrets in `run:` lines or logs, fork PRs get no secrets.
+- Third-party actions come from trusted publishers and are pinned to a major version or a commit SHA; no `@main` or `@master`.
+- Job runtimes match `docs/sdd-profile.md` Stack versions (for example `node-version`).
+- `.gitignore` keeps `.env*`, `node_modules/`, build output and `.claude/pr-self-review/` out of commits.
+
+A broken invariant that exposes secrets or grants write access to untrusted code is `CRITICAL`; a version or pinning drift is `WARNING`.
+
 ## Evidence rule
 
 `CRITICAL` needs `file:line`, the quoted changed line and the named rule. Missing any → downgrade to `WARNING`.

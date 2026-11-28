@@ -34,7 +34,8 @@ Pin after compatibility checks in the foundation slice. Until then, record versi
 - Java / Spring Boot / Spring Security / Spring Data JPA / Flyway: TBD
 - PostgreSQL: 19 target, 18 fallback (Architecture Lab); image tag TBD after JDBC/Flyway/container check
 - Timefold Solver Community Edition: TBD
-- Node / Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
+- Node.js: 24 LTS (local and CI; `evals/package.json` engines)
+- Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
 - OpenAPI generator for the Angular client: TBD
 - Playwright: TBD
 
@@ -75,7 +76,7 @@ Claims about concurrency, replay, audit atomicity, authorization or Timefold nee
 | `plan-verifier` | After every slice, before review | AC verdicts with evidence mode, unplanned changes, owed checks |
 | `domain-transaction-reviewer` | Scheduling rules or eligibility; Timefold; any change in `db/migration/**`, the `postgres` service in `compose.yaml`, persistence/repository/`@Transactional`/locking code, SQL, or PostgreSQL tests; Data Model slices | Rule-by-rule correctness, lock order and re-read, invariants under locks, atomic audit/receipt, replay, migration safety, real concurrency in tests |
 | `architecture-reviewer` | New or changed contract, generated client, Angular data flow, module boundary, significant dependency | Contract consistency, ownership, UI states, cache/reconciliation, targeted tests |
-| `security-reviewer` | Session, CSRF, authorization, department/role scope, employee data exposure, confirmation/apply, future AI tool boundary | Scope checks, redaction, negative tests |
+| `security-reviewer` | CI workflow permissions, secrets, triggers or third-party actions; session, CSRF, authorization, department/role scope, employee data exposure, confirmation/apply, future AI tool boundary | Scope checks, redaction, negative tests |
 | `/code-review` (built-in) | Code slices, on the slice diff | Correctness bugs not covered by the specialist lanes |
 
 Supporting agents: `researcher` (facts), `brainstorm` (options), `spec-creator` (refining specs), `implementation-planner` (plans), `implementer` and `test-writer` (worktree writers), `doc-writer` (ADRs and docs).
