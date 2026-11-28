@@ -10,3 +10,6 @@ build/
 target/
 .gradle/
 .angular/
+
+# PR self-review reports describe one working tree; never commit them
+.claude/pr-self-review/

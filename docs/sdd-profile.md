@@ -34,7 +34,8 @@ Pin after compatibility checks in the foundation slice. Until then, record versi
 - Java / Spring Boot / Spring Security / Spring Data JPA / Flyway: TBD
 - PostgreSQL: 19 target, 18 fallback (Architecture Lab); image tag TBD after JDBC/Flyway/container check
 - Timefold Solver Community Edition: TBD
-- Node / Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
+- Node.js: 24 LTS (local and CI; `evals/package.json` engines)
+- Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
 - OpenAPI generator for the Angular client: TBD
 - Playwright: TBD
 

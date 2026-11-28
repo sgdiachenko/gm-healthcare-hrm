@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Evals for the GM Healthcare HRM Claude Code harness: skills, subagents and workflow routing. Vitest + Claude Agent SDK on the Claude Code login; optional OpenRouter runner.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "eval": "vitest run",
     "eval:static": "vitest run evals/src",

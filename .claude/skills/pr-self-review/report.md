@@ -23,11 +23,11 @@ Field names are `snake_case`, like every other wire format in this repo.
 {
   "fingerprint": "c0afc5ea…",
   "created_at": "2026-09-17T18:40:00Z",
-  "branch": "H02",
+  "branch": "feature__shift-coverage",
   "base_sha": "0567b6c6…",
   "verdict": "request_changes",
-  "lanes": ["project-invariants", "backend-http", "frontend-components"],
-  "skills_loaded": ["onion-architecture", "fastify-best-practices", "react-best-practices"],
+  "lanes": ["project-invariants", "backend", "frontend"],
+  "skills_loaded": ["spring-backend-architecture", "spring-boot-best-practices", "frontend-architecture"],
   "unmapped_skills": [],
   "checks": [
     { "name": "contract-lint", "command": "<contract lint command from docs/sdd-profile.md>", "exit_code": 0 },
