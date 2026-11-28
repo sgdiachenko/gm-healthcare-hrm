@@ -22,7 +22,8 @@ What to document, the sources to verify against (paths, diff or plan text), and 
 | Lasting decision | `docs/adr/NNNN-<slug>.md` (template in its README; status `Proposed`) |
 | Change to approved requirements | `docs/product/change-requests.md` (drafts only; decided in Notion) |
 | Documentation index | `docs/README.md` |
-| Data Model, module design | `docs/architecture/` |
+| Data Model | `specs/` (technical spec by `spec-creator`, approved by the owner; e.g. SPEC-01) |
+| Module design, architecture overview | `docs/architecture/` |
 | Slice plan and evidence | `docs/plans/` (main session owns them; update only when asked) |
 | Feature specs | `specs/` (written by `spec-creator`; update status or links only when asked) |
 | Module guidance | `<module>/AGENTS.md` from `.claude/skills/hrm-delivery/templates/module-agents.md` (under ~60 lines, verified commands only) and `<module>/INSIGHTS.md` with the seven sections, created in the slice that scaffolds the module; add it to the root `AGENTS.md` Modules list |

@@ -10,12 +10,14 @@
 Example package layout (confirm at scaffold):
 
 ```
+services/core-api/src/main/java/<root>/shared/time/   HalfOpenInterval, BerlinWeek
 services/core-api/src/main/java/<root>/scheduling/
   api/            ConfirmAssignmentUseCase, AssignmentReceipt, CandidateView
   web/            ShiftAssignmentController (implements generated interface)
-  application/    ConfirmAssignmentHandler (@Transactional)
-  domain/         EligibilityPolicy, HalfOpenInterval, BerlinWeek, RestRule, WeeklyLimitRule
-  persistence/    ShiftEntity, AssignmentEntity, ShiftRepository (FOR UPDATE queries)
+  application/    ConfirmAssignmentBoundary (no transaction: calls the handler, re-reads by identity in a new transaction after a failure, returns a typed outcome)
+                  ConfirmAssignmentHandler (@Transactional, separate bean so the boundary's call goes through the proxy)
+  domain/         EligibilityPolicy, RestRule, WeeklyLimitRule
+  persistence/    ShiftEntity, AssignmentEntity, ShiftRepository (FOR NO KEY UPDATE locking queries)
 ```
 
 Enforcement options to decide in the foundation ADR: ArchUnit layered-architecture rules per module, or Spring Modulith module verification plus ArchUnit for the domain-purity rule.

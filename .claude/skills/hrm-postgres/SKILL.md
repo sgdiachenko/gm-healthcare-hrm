@@ -9,7 +9,7 @@ Sources of truth: API design v0.2 section 4 and section 11 (`docs/architecture/a
 
 ## Local database and migrations
 
-- `compose.yaml` at the repository root defines service `postgres` with a pinned image tag, named volume `hrm-pgdata`, a `pg_isready` healthcheck, and port and credentials from `.env` (`.env.example` holds synthetic values). It is for local runs and the demo.
+- `compose.yaml` at the repository root defines service `postgres` with a pinned image tag, named volume `hrm-pgdata`, a `pg_isready` healthcheck, and port and credentials from `.env` (`.env.example` holds synthetic values). It is for local development. The `demo` profile uses its own database and volume, so profile switches never share Flyway history (SPEC-01 DM-9); seed migrations never insert, update or delete rows of a department-week that already exists. Ports are published on `127.0.0.1` only.
 - Flyway migrations live in `services/core-api/src/main/resources/db/migration/`, named `V<NNN>__<snake_case>.sql`. Forward only. Never edit a migration that has been applied anywhere; add a new one. Hibernate runs with `ddl-auto=validate`.
 - Keep synthetic seed data apart from schema migrations (location decided in the Data Model slice).
 - Never run `docker compose down -v`, `docker volume rm` or `docker volume prune`. Never apply migrations by hand.
@@ -29,7 +29,7 @@ General table-design rules: `references/table-design.md`.
 ## Transactions and locking
 
 - One `@Transactional` command per write, `READ COMMITTED`, short. No external calls, solver runs or HTTP inside the transaction.
-- Manual assignment: lock the shift row, then the employee row(s), each set sorted by ID (`SELECT … FOR UPDATE`, or `@Lock(PESSIMISTIC_WRITE)` on a query that really issues `FOR UPDATE`). Batch apply: lock the job row first, then all shift rows sorted by ID, then employee rows sorted by ID. Every writer that touches assignments or eligibility follows the same order.
+- Manual assignment: lock the shift row, then the employee row(s), each set locked by one statement `SELECT id FROM … WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE` (database uuid order; a Java sort is not the same order). Deduplicate the requested IDs and fail if any distinct ID returns no row. Batch apply: lock the job row first, then all shift rows sorted by ID, then employee rows sorted by ID. Every writer that touches assignments or eligibility follows the same order. `FOR NO KEY UPDATE` keeps writers mutually exclusive but does not conflict with the `FOR KEY SHARE` that foreign-key inserts take (for example the optimization worker saving a proposal), which `FOR UPDATE` would turn into deadlocks. With JPA, verify in the SQL log which clause `@Lock` emits for the installed Hibernate dialect; use a native query if it is not `FOR NO KEY UPDATE`.
 - After the locks, re-read the authoritative state from the database. Do not trust entities already in the persistence context; load them after locking or refresh them.
 - Under the locks, revalidate jointly: scope, version or proposal revision, capacity, active qualification, availability, absence, overlap, rest and every affected week total (across Berlin week boundaries).
 - Insert assignment(s), increment version(s), write audit and receipt in the same transaction. On any failed check, roll back with no partial write.
