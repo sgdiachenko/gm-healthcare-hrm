@@ -1,0 +1,118 @@
+# SDD profile
+
+Project profile for the GM Healthcare HRM harness. `/hrm-delivery` and the `hrm-*` agents read it instead of guessing paths, commands or routing. A missing check command is never guessed: record the check as `skipped (no command in profile)`.
+
+## Orchestration
+
+- One orchestrator: `/hrm-delivery` (`.claude/skills/hrm-delivery/`). The main session plans, implements, runs checks and integrates.
+- The approved v0.2 snapshots under `docs/product/v0.2/` are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
+- All agents and skills live in this repository (`.claude/agents/`, `.claude/skills/`). Project settings disable the `gm-ai-marketplace-angular-nestjs` plugins (`sdd-engineering`, `architecture-review`, `engineering-paved-path`, `research-tools`) so only the in-repo versions load. Start HRM sessions without `--add-dir` to other repositories unless a task compares their harness.
+
+## Paths
+
+| What | Path |
+| --- | --- |
+| Approved baseline | `docs/product/v0.2/` (business source: Notion) |
+| Changes to approved requirements | `docs/product/change-requests.md` |
+| Technical specs | `specs/` |
+| Documentation index | `docs/README.md` |
+| API design and decisions | `docs/architecture/api-design-v0.2.md` (section 11 first) |
+| ADRs | `docs/adr/` (see its README) |
+| Slice plans, evidence, verification | `docs/plans/` (see its README) |
+| Acceptance map across slices | `docs/plans/ac-map.md` |
+| Contract | `contracts/openapi.yaml` (not yet created) |
+| Angular SPA | `apps/web/` (not yet created) |
+| Spring Boot API | `services/core-api/` (not yet created) |
+| Flyway migrations | `services/core-api/src/main/resources/db/migration/` (not yet created) |
+| Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata` (not yet created) |
+| Browser acceptance | located with the scaffold |
+
+## Stack versions
+
+Pin after compatibility checks in the foundation slice. Until then, record versions as `TBD` and do not add dependencies speculatively.
+
+- Java / Spring Boot / Spring Security / Spring Data JPA / Flyway: TBD
+- PostgreSQL: 19 target, 18 fallback (Architecture Lab); image tag TBD after JDBC/Flyway/container check
+- Timefold Solver Community Edition: TBD
+- Node / Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
+- OpenAPI generator for the Angular client: TBD
+- Playwright: TBD
+
+## Modules and checks
+
+Commands become real only when they exist in the scaffold's build files or CI. Replace each `TBD` with the verified command and keep this table in step with CI.
+
+| Module | Path | Full checks | Targeted checks |
+| --- | --- | --- | --- |
+| docs | `docs/` | static: links and IDs resolve (targeted `grep`); diff review | — |
+| harness | `.claude/`, `AGENTS.md`, `evals/` | `npm --prefix evals ci` · `npm --prefix evals run typecheck` · `npm --prefix evals run eval:static` (no model calls) | `npx --prefix evals vitest run <suite path>` (model-backed; local) |
+| contract | `contracts/` | TBD: OpenAPI lint, example validation, Angular client generation and compile | TBD |
+| core-api | `services/core-api/` | TBD: build, unit tests, PostgreSQL integration tests | TBD |
+| database | `compose.yaml`, `db/migration/` | TBD: `docker compose config`, Flyway validate/migrate on Testcontainers | TBD |
+| web | `apps/web/` | TBD: template/type checks, production build, Vitest | TBD |
+| e2e | TBD | TBD: Playwright, `mock` or `live` mode named in the command | TBD |
+
+## Evidence modes
+
+Each check and each AC verdict names its mode. Rank, weakest first:
+
+| Mode | What it can establish |
+| --- | --- |
+| `static` | Document, schema or contract shape; lint and validation |
+| `unit` | Pure domain rules (JUnit, Vitest) |
+| `contract` | OpenAPI validity, examples, generated client compiles, mock conforms to the contract |
+| `api-live` | Spring Boot on real PostgreSQL (Testcontainers or compose): persistence, transactions, concurrency, authorization, CSRF, Timefold execution |
+| `browser-mock` | UI behavior against the contract-compatible mock only |
+| `browser-live` | UI against the live API |
+| `manual` | A recorded human walkthrough; never a substitute for an automated check that could run |
+
+Claims about concurrency, replay, audit atomicity, authorization or Timefold need `api-live`. A lower mode records the AC as `partial` with the owed check named in `docs/plans/ac-map.md`.
+
+## Routing
+
+| Role | Trigger | Evidence expected |
+| --- | --- | --- |
+| `plan-verifier` | After every slice, before review | AC verdicts with evidence mode, unplanned changes, owed checks |
+| `domain-transaction-reviewer` | Scheduling rules or eligibility; Timefold; any change in `db/migration/**`, the `postgres` service in `compose.yaml`, persistence/repository/`@Transactional`/locking code, SQL, or PostgreSQL tests; Data Model slices | Rule-by-rule correctness, lock order and re-read, invariants under locks, atomic audit/receipt, replay, migration safety, real concurrency in tests |
+| `architecture-reviewer` | New or changed contract, generated client, Angular data flow, module boundary, significant dependency | Contract consistency, ownership, UI states, cache/reconciliation, targeted tests |
+| `security-reviewer` | Session, CSRF, authorization, department/role scope, employee data exposure, confirmation/apply, future AI tool boundary | Scope checks, redaction, negative tests |
+| `/code-review` (built-in) | Code slices, on the slice diff | Correctness bugs not covered by the specialist lanes |
+
+Supporting agents: `researcher` (facts), `brainstorm` (options), `spec-creator` (refining specs), `implementation-planner` (plans), `implementer` and `test-writer` (worktree writers), `doc-writer` (ADRs and docs).
+
+Mark lanes that do not apply as `n/a` with a reason. Reviewers inspect evidence; the main session runs checks.
+
+## Skill lanes
+
+| Change | Skills |
+| --- | --- |
+| Domain naming, contexts, hard rules | `ddd-conventions` |
+| Backend structure | `spring-backend-architecture` |
+| Backend code and tests | `spring-boot-best-practices` |
+| Schema, Flyway, SQL, transactions, locking, PostgreSQL tests | `hrm-postgres` |
+| Angular structure and state | `frontend-architecture` |
+| Angular code | `angular-developer` (vendored official skill) |
+| Frontend and browser tests | `angular-testing` |
+| Security-relevant code | `security` |
+| Contract changes | `api-contract-governance` |
+| Specs | Technical specs only; EARS and six clarification categories inside `spec-creator`; `specs/guides/ux-design-review.md`; business changes via `docs/product/change-requests.md` |
+| Diagrams | `mermaid-diagram` |
+| Pre-PR | `pr-self-review` |
+| Memory and retros | `engineering-insights`, `workflow-retro` |
+| Harness authoring and evals | `skill-creator` |
+
+Registry with sources and harness stages: `.claude/skills/README.md`, `.claude/agents/README.md`.
+
+## Guardrails
+
+- Never run `docker compose down -v`, `docker volume rm` or `docker volume prune` (also denied in `.claude/settings.json`); they destroy `hrm-pgdata`.
+- Never edit an applied Flyway migration; add a new forward migration. Never apply migrations to the compose database by hand; Flyway applies them on startup or in tests.
+- Use synthetic records only. Never read or commit `.env`.
+- No commits, pushes or PRs unless the owner authorizes them for the task.
+- ADRs stay `Proposed` until the owner accepts them.
+
+## Working in parallel
+
+Stabilize the contract, dependency manifests and scaffold before splitting work. One integration owner updates shared files and merges. Each work package gets source paths, owned paths, dependencies, a done condition and expected checks. Use separate Git worktrees for disjoint packages; give concurrent runtimes separate ports and databases (Testcontainers per test run). Rerun cross-module checks after integrating a wave. Worktree writers: `implementer`, `test-writer`, `doc-writer`; use them for parallel packages only after the foundation slice, when commands exist.
+
+Pass reviewers the brief path, changed files and line ranges, not whole plans. Each fix carries a test that fails without it, or one line explaining why none is possible. Record module lessons in a module `INSIGHTS.md` once the module exists and there is a real finding.

@@ -1,0 +1,148 @@
+/**
+ * Static gate for the HRM harness — no model, no network. Run with `npm run eval:static`.
+ * Guards what the model-backed evals assume: instruction files load, agents and skills are
+ * well-formed and registered, routing covers every skill, read-only roles stay read-only,
+ * and relative links in the instruction files resolve.
+ */
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import matter from "gray-matter";
+import { describe, expect, test } from "vitest";
+import { AGENTS_DIR, REPO_ROOT, SKILLS_DIR } from "./artifacts/paths.js";
+
+const read = (p: string) => readFileSync(join(REPO_ROOT, p), "utf8");
+const agentFiles = readdirSync(AGENTS_DIR).filter((f) => f.endsWith(".md") && f !== "README.md");
+const skillDirs = readdirSync(SKILLS_DIR, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name);
+const READ_ONLY = [
+  "researcher",
+  "brainstorm",
+  "implementation-planner",
+  "plan-verifier",
+  "architecture-reviewer",
+  "security-reviewer",
+  "domain-transaction-reviewer",
+];
+const LINK_RE = /\[[^\]]*\]\(([^)\s]+)\)/g;
+
+function tools(fm: Record<string, unknown>, key: string): string[] {
+  const v = fm[key];
+  if (Array.isArray(v)) return v.map(String);
+  return typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : [];
+}
+
+describe("instruction files", () => {
+  test("CLAUDE.md imports AGENTS.md", () => {
+    expect(read("CLAUDE.md")).toContain("@AGENTS.md");
+  });
+
+  test.each(["AGENTS.md", "README.md", "docs/sdd-profile.md", ".claude/agents/README.md", ".claude/skills/README.md"])(
+    "relative links resolve in %s",
+    (file) => {
+      const text = read(file).replace(/```[\s\S]*?```/g, "");
+      const broken = [...text.matchAll(LINK_RE)]
+        .map(([, t]) => t)
+        .filter((t) => !/^(https?:|mailto:|#)/.test(t))
+        .filter((t) => !existsSync(join(REPO_ROOT, dirname(file), t.split("#")[0])));
+      expect(broken).toEqual([]);
+    },
+  );
+});
+
+describe("agents", () => {
+  test.each(agentFiles)("%s: name matches file, has description and tools", (file) => {
+    const { data } = matter(readFileSync(join(AGENTS_DIR, file), "utf8"));
+    expect(data.name).toBe(file.replace(/\.md$/, ""));
+    expect(String(data.description ?? "").length).toBeGreaterThan(40);
+    expect(tools(data, "tools").length).toBeGreaterThan(0);
+  });
+
+  test.each(READ_ONLY)("%s cannot edit files or run shell commands", (name) => {
+    const { data } = matter(readFileSync(join(AGENTS_DIR, `${name}.md`), "utf8"));
+    const allowed = tools(data, "tools");
+    expect(allowed).not.toContain("Edit");
+    expect(allowed).not.toContain("Bash");
+    if (name !== "plan-verifier") expect(allowed).not.toContain("Write");
+  });
+
+  test.each(agentFiles)("%s: every preloaded skill exists", (file) => {
+    const { data } = matter(readFileSync(join(AGENTS_DIR, file), "utf8"));
+    for (const s of (data.skills as string[] | undefined) ?? []) {
+      expect(existsSync(join(SKILLS_DIR, s, "SKILL.md")), `missing skill ${s}`).toBe(true);
+    }
+  });
+
+  test.each(agentFiles)("%s is listed in the agents registry", (file) => {
+    expect(read(".claude/agents/README.md")).toContain("`" + file.replace(/\.md$/, "") + "`");
+  });
+});
+
+describe("skills", () => {
+  test.each(skillDirs)("%s: name matches folder and description is present", (dir) => {
+    const { data } = matter(readFileSync(join(SKILLS_DIR, dir, "SKILL.md"), "utf8"));
+    expect(data.name).toBe(dir);
+    expect(String(data.description ?? "").length).toBeGreaterThan(40);
+  });
+
+  test.each(skillDirs)("%s is routed by pr-self-review and listed in the registry", (dir) => {
+    expect(read(".claude/skills/pr-self-review/routing.md")).toContain("`" + dir + "`");
+    expect(read(".claude/skills/README.md")).toContain("`" + dir + "`");
+  });
+});
+
+describe("module instructions", () => {
+  // A module is a folder with its own build or contract file. evals/ is harness tooling, documented in evals/README.md.
+  const MARKERS = ["package.json", "build.gradle", "build.gradle.kts", "pom.xml", "openapi.yaml"];
+  const SKIP = new Set([".git", ".claude", ".github", "node_modules", "evals", "docs", "specs", "dist", "build", "target"]);
+  function modules(dir: string, depth: number): string[] {
+    if (depth > 3) return [];
+    const found: string[] = [];
+    for (const entry of readdirSync(join(REPO_ROOT, dir), { withFileTypes: true })) {
+      if (!entry.isDirectory() || SKIP.has(entry.name) || entry.name.startsWith(".")) continue;
+      const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (MARKERS.some((m) => existsSync(join(REPO_ROOT, rel, m)))) found.push(rel);
+      else found.push(...modules(rel, depth + 1));
+    }
+    return found;
+  }
+  const mods = modules("", 0);
+
+  test("module discovery runs (an empty list is valid before the scaffold)", () => {
+    expect(Array.isArray(mods)).toBe(true);
+  });
+
+  test.each(mods)("%s has AGENTS.md and INSIGHTS.md and is listed in the root AGENTS.md", (mod) => {
+    expect(existsSync(join(REPO_ROOT, mod, "AGENTS.md")), `${mod}/AGENTS.md missing`).toBe(true);
+    expect(existsSync(join(REPO_ROOT, mod, "INSIGHTS.md")), `${mod}/INSIGHTS.md missing`).toBe(true);
+    expect(read("AGENTS.md"), `root AGENTS.md does not list ${mod}/AGENTS.md`).toContain(`${mod}/AGENTS.md`);
+  });
+});
+
+describe("project settings and SDD artifacts", () => {
+  const settings = JSON.parse(read(".claude/settings.json"));
+
+  test("competing marketplace plugins are disabled for this project", () => {
+    const enabled = settings.enabledPlugins ?? {};
+    for (const p of ["sdd-engineering", "architecture-review", "engineering-paved-path", "research-tools"]) {
+      expect(enabled[`${p}@gm-ai-marketplace-angular-nestjs`]).toBe(false);
+    }
+  });
+
+  test("volume-destroying Docker commands are denied", () => {
+    const deny: string[] = settings.permissions?.deny ?? [];
+    expect(deny.some((d) => d.includes("docker compose down -v"))).toBe(true);
+    expect(deny.some((d) => d.includes("docker volume rm"))).toBe(true);
+  });
+
+  test("PR self-review gate hook points at an existing script", () => {
+    expect(JSON.stringify(settings.hooks)).toContain("pr-self-review/assets/gate.sh");
+    expect(existsSync(join(SKILLS_DIR, "pr-self-review", "assets", "gate.sh"))).toBe(true);
+  });
+
+  test("acceptance map lists all 29 approved acceptance criteria", () => {
+    const rows = read("docs/plans/ac-map.md").split("\n").filter((l) => /^\| (OPT-)?AC-/.test(l));
+    expect(rows).toHaveLength(29);
+  });
+});

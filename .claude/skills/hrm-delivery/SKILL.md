@@ -1,0 +1,68 @@
+---
+name: hrm-delivery
+description: Plan, implement, verify, review or resume one GM Healthcare HRM slice (design or code) against the approved v0.2 FR/BR/AC IDs, with evidence modes and risk-based review. The single orchestrator for this repository.
+disable-model-invocation: true
+argument-hint: "<slice slug | plan path> [--from plan|implement|checks|verify|review|close] [extra instructions]"
+---
+
+# /hrm-delivery
+
+You, the main session, orchestrate. Agents' own files define what they check; this skill defines the order, gates, hand-offs and loops. Read `docs/sdd-profile.md` first; it gives paths, commands, evidence modes, routing and guardrails.
+
+Arguments: `$ARGUMENTS`
+
+## Principles
+
+1. **The approved baseline is the spec.** Reference FR/BR/AC IDs from `docs/product/v0.2/`; never invent IDs or rewrite approved rows. A conflict between approved sources goes to the owner as a decision.
+2. **Paths, not pastes.** Agents get the brief path and line ranges, never a pasted plan or whole shared files.
+3. **Decisions are the owner's.** Waivers, disputed findings, plan or baseline problems and commits are asked, never assumed.
+4. **Evidence follows the mode.** Every check and AC verdict names its evidence mode from the profile. Mock or unit evidence never closes a concurrency, authorization, audit or Timefold claim.
+5. **Every fix carries a test** that fails without it, or one line saying why none is possible. "Finding no longer applies" is not a done condition.
+6. **Integrate early.** Put the first live check (PostgreSQL, contract generation) in the first wave where it can run, not at the end.
+7. **Bounded loops.** Verify at most 2 rounds, review at most 3 rounds; then ask the owner.
+8. **Small fixes here.** At most 3 files, no new module or contract change: fix in the main session and rerun the touched module's checks.
+
+## Agents per phase
+
+| Phase | Agent or skill |
+| --- | --- |
+| Intake | `researcher` (facts), `brainstorm` (real alternatives), `spec-creator` (only when approved rows need a refining spec) |
+| Plan | `implementation-planner` (returns the plan; you save it) |
+| Implement | main session, or `implementer` per work package in worktrees after the foundation; `test-writer` for tests-first or missing coverage; `doc-writer` for ADRs and docs |
+| Verify | `plan-verifier` |
+| Review | `domain-transaction-reviewer`, `architecture-reviewer`, `security-reviewer`, `/code-review` |
+| Close | `/pr-self-review`, `/engineering-insights`, `/workflow-retro` (after multi-agent runs) |
+
+## Phase 0 — Intake (Plan Mode)
+
+1. Resolve the slice: `docs/plans/<date>-<slug>.md`. If it exists with an `.evidence.md`, resume from the recorded phase and say so in two lines.
+2. Classify the slice: `design` (Data Model, ADR, OpenAPI, docs) or `code`.
+3. Read only the baseline rows, API design sections and files the slice touches. Confirm IDs with targeted `grep`.
+4. If a decision has real alternatives, run `brainstorm`; if approved rows need technical refinement (Data Model, UI flow, contract, P1), run `spec-creator` and wait for the owner's approval of the spec; if business behavior must change, stop for a change request (`docs/product/change-requests.md`) decided in Notion.
+5. Note ADR triggers: a new dependency, or a changed state, data-flow, caching, persistence or transaction approach needs an ADR task (`docs/adr/README.md`).
+
+## Phase 1 — Plan
+
+Run `implementation-planner` with the scope and the brief, answer its questions (execution mode included), then save the plan from `templates/plan.md`: scope and IDs, decisions, owned paths, ordered steps with `done-when` and evidence mode, checks, routing with `n/a` reasons, owed checks, risks. Keep AC IDs not covered by this slice in `docs/plans/ac-map.md`. Write `<slug>.brief.md` only when agents will run (it lists the paths every agent needs). Stop for owner approval.
+
+## Phase 2 — Implement
+
+A plan that scaffolds a module is incomplete without its module-instructions step (see `implementation-planner` planning rules): `<module>/AGENTS.md` from `templates/module-agents.md`, `<module>/INSIGHTS.md`, the root `AGENTS.md` Modules list and the profile commands. The static eval blocks a module without them.
+
+Execute only the approved steps. Single-agent: implement in the main session, loading the skills each step names. Multi-agent: one `implementer` per work package (at most 3–5, disjoint owned paths), then merge and rerun cross-module checks. Use `test-writer` for tests-first steps and `doc-writer` for ADR and doc steps. Use worktrees only after the foundation is stable and owned paths are disjoint (profile, Working in parallel). Record deviations in the evidence file.
+
+## Phase 3 — Checks
+
+Run the profile's commands for touched modules. Record in `<slug>.evidence.md` (from `templates/evidence.md`): command, exit code, evidence mode, runtime (JDK, PostgreSQL image tag, browser), and what was skipped and why. For a fix, record the failing run before the fix.
+
+## Phase 4 — Verify (at most 2 rounds)
+
+Launch `plan-verifier` with the plan, evidence and diff paths. It writes `<slug>.verification.md` and replies with the verdict and open rows. If the verifier reports it could not write, save its reply to that path yourself and say so in the file. Fix `unmet`/`partial` rows that this slice owns; rerun the verifier with only those row IDs. A plan ↔ baseline conflict is never fixed in code; ask the owner.
+
+## Phase 5 — Review (at most 3 rounds)
+
+Route by the profile's triggers, in parallel in one message: specialist reviewers with the brief path, changed files and line ranges; `/code-review` on the diff for code slices. Merge findings into the evidence ledger as `F#` and each reviewer's unread scope as `GAP` rows. Triage: `CRITICAL`/`WARNING` are fixed or waived by the owner with a reason; `SUGGESTION`s are listed for the owner; a finding that means the plan or baseline is wrong stops the loop. Round 2+ sends only open `F#` and the fix files to the reviewers that raised them.
+
+## Phase 6 — Close
+
+Run `/pr-self-review` on the diff and record the Notion impact (none / status update / change request) in the evidence file. Update the plan status, `docs/plans/ac-map.md` (verdict, mode, owed check and owner per AC), ADR statuses and, when the module exists, its `INSIGHTS.md`. Commit only when the owner authorizes it. After merge, update the relevant Notion status or evidence index with the requirement revision, PR or commit link and verified checks (manual, not on trivial merges). After a multi-agent run, offer `/workflow-retro`. End with a summary: slice, AC verdicts by mode, checks run and skipped, open findings and gaps, next action.

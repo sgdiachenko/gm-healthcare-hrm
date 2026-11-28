@@ -1,0 +1,47 @@
+diff --git a/services/core-api/src/main/resources/db/migration/V001__init_scheduling.sql b/services/core-api/src/main/resources/db/migration/V001__init_scheduling.sql
+index 3f1c2aa..8d0e4b1 100644
+--- a/services/core-api/src/main/resources/db/migration/V001__init_scheduling.sql
++++ b/services/core-api/src/main/resources/db/migration/V001__init_scheduling.sql
+@@ -12,6 +12,7 @@ create table assignment (
+     assignment_id uuid primary key,
+     shift_id uuid not null references shift (shift_id),
+     employee_id uuid not null references employee (employee_id),
++    confirmed_by uuid,
+     created_at timestamptz not null default now()
+ );
+diff --git a/services/core-api/src/main/resources/db/migration/V002__assignment_audit.sql b/services/core-api/src/main/resources/db/migration/V002__assignment_audit.sql
+new file mode 100644
+--- /dev/null
++++ b/services/core-api/src/main/resources/db/migration/V002__assignment_audit.sql
+@@ -0,0 +1,8 @@
++create table assignment_audit (
++    audit_id bigint generated always as identity primary key,
++    assignment_id uuid not null references assignment (assignment_id) on delete restrict,
++    actor_id uuid not null,
++    outcome text not null check (outcome in ('CONFIRMED')),
++    recorded_at timestamptz not null default now()
++);
++create index assignment_audit_assignment_id_idx on assignment_audit (assignment_id);
+diff --git a/services/core-api/src/main/java/com/gm/hrm/scheduling/application/ConfirmAssignmentHandler.java b/services/core-api/src/main/java/com/gm/hrm/scheduling/application/ConfirmAssignmentHandler.java
+--- a/services/core-api/src/main/java/com/gm/hrm/scheduling/application/ConfirmAssignmentHandler.java
++++ b/services/core-api/src/main/java/com/gm/hrm/scheduling/application/ConfirmAssignmentHandler.java
+@@ -20,14 +20,20 @@ public class ConfirmAssignmentHandler {
+     @Transactional
+     public AssignmentReceipt handle(ConfirmAssignmentCommand command) {
+-        var shift = locks.lockShift(command.shiftId());
+-        var employee = locks.lockEmployee(command.employeeId());
+-        var context = locks.reloadPlanningContext(shift.id(), employee.id());
++        var cached = planningCache.get(command.shiftId());
++        var employee = locks.lockEmployee(command.employeeId());
++        var shift = locks.lockShift(command.shiftId());
++        if (shift.version() != command.expectedShiftVersion()) {
++            throw new ShiftVersionConflict(shift.id());
++        }
+-        rules.requireAllHardRules(context, command);
+-        return locks.insertAssignmentWithAudit(command, context);
++        rules.requireAllHardRules(cached, command);
++        var receipt = locks.insertAssignmentWithAudit(command, cached);
++        notificationClient.notifyEmployee(command.employeeId(), command.shiftId());
++        return receipt;
+     }
+ }

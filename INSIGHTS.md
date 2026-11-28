@@ -1,0 +1,43 @@
+# Insights — repository root (harness, docs, cross-module)
+
+Append-only log of verified, non-obvious findings. Format and rules: `.claude/skills/engineering-insights/SKILL.md`.
+
+Maintenance: append-only. Entries are agent drafts reviewed by a person in Git. Review monthly for stale or contradicting entries; delete or rewrite only in a separate reviewed commit, never during capture.
+
+## Entry template
+
+New entries use this shape (entries before 2026-11-29 use the earlier one-line format and stay unchanged):
+
+### YYYY-MM-DD — short title
+- **Context:** what task or symptom led here
+- **Finding:** what was non-obvious
+- **Evidence:** file, command or test that shows it
+- **Action:** what to do or avoid next time
+
+## What Works
+
+- **2026-11-28** · evals — First model-backed runs (single run each, claude-haiku-5-5 under test, claude-sonnet-5-5 judge): `hrm-postgres` 5/5 practices, `domain-transaction-reviewer` 5/5, `security-reviewer` 5/5, `spring-backend-architecture` 4/5 in two runs (a different practice missed each time), workflow 6/6. Do: use `eval:repeat` before comparing skill versions; one run is not a pass rate. Evidence: `evals/results/history.jsonl` (local, gitignored).
+
+## What Doesn't Work
+
+## Codebase Patterns
+
+## Tool & Library Notes
+
+- **2026-11-28** · harness — Agents have no `hrm-` prefix, so a session started with `--add-dir` to another repository that defines agents with the same names (for example `implementer`, `plan-verifier`) loads both. Do: start HRM sessions without `--add-dir`, or add other repositories only for read-only comparison. Evidence: this session's agent list with dev-digest and GM Vocabulary added.
+
+- **2026-11-28** · harness — Agent definitions are read at session start: changing an agent's `tools` mid-session does not affect a launch in the same session (the plan verifier launched in that session still lacked `Write`). Do: verify agent edits in a fresh session. Evidence: first harness session, 2026-11-28; workflow evals in fresh sessions pick up current definitions.
+- **2026-11-28** · harness — Project `.claude/settings.json` `enabledPlugins: false` disables a user-scope plugin only inside this repository. Do: check with `claude plugin list` from the repo and from another directory. Evidence: `claude plugin list` run in and outside the repository on 2026-11-28.
+
+- **2026-11-28** · harness — The PR self-review gate (`gate.sh`) allows everything while the branch has no commits: `git rev-parse --abbrev-ref HEAD` fails, so `report_path` returns early. Do: do not rely on the gate before the first commit. Evidence: `.claude/skills/pr-self-review/assets/gate.sh` `evaluate()`; `gate.sh base` exit 128 on 2026-11-28.
+
+## Recurring Errors & Fixes
+
+- **2026-11-28** · evals — In the Claude Agent SDK, `allowedTools` only auto-approves; with `bypassPermissions` every other tool still runs. Workflow evals read files with `cat` via Bash, so the trace saw no reads and 3 of 6 cases failed. Do: pass `disallowedTools` for tools a case does not allow (done in `evals/src/runtime/run-claude.ts`). Evidence: SDK `sdk.d.ts` option docs; workflow tier 3/6 → 6/6 with unchanged expectations.
+- **2026-11-28** · evals — A decoy fixture must satisfy every rule of the skill under test: the first `ConfirmAssignmentHandler` decoy lacked a department-scope check, and the model correctly flagged it. Do: review decoys against the skill before blaming the model. Evidence: `.claude/skills/spring-backend-architecture/evals/fixtures/`.
+
+- **2026-11-28** · harness — An unquoted `: ` inside a skill `description` (for example `Trigger terms: …`) is invalid YAML. Claude Code still listed the skill, but strict parsers (gray-matter in `evals/`) fail. Do: quote descriptions that contain `: `. Evidence: `npm run eval:static` failure on `engineering-insights`, fixed 2026-11-28.
+
+## Session Notes
+
+## Open Questions

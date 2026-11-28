@@ -1,0 +1,44 @@
+---
+name: spring-boot-best-practices
+description: Spring Boot practices for services/core-api in GM Healthcare HRM — contract-first controllers from contracts/openapi.yaml, Bean Validation, RFC 9457 ProblemDetail errors with approved error codes, typed configuration, Spring Security session plus CSRF, Spring Data JPA usage, bounded async executor for Timefold, and tests (JUnit 5, @WebMvcTest, @SpringBootTest with Testcontainers). Use when writing, reviewing or debugging backend code or its tests. Checks the installed Spring Boot and Java versions first. Structure is spring-backend-architecture; SQL, locking and migrations are hrm-postgres.
+metadata:
+  version: 1.0.0
+  adapted-from: engineering-paved-path 2.0.0 nestjs-best-practices; dev-digest fastify-best-practices and zod (validation role)
+---
+
+# Spring Boot practices (services/core-api)
+
+Check versions in the build file before applying a rule; record them in `docs/sdd-profile.md` Stack versions.
+
+## HTTP and contract
+
+1. Contract first: controllers implement interfaces generated from `contracts/openapi.yaml` (generator chosen in the foundation ADR). The contract changes first; code follows.
+2. Validation with Jakarta Bean Validation on generated request types; reject unknown or invalid input with 400 ProblemDetail. Domain revalidation still happens in the use case (BR-009).
+3. Errors as `ProblemDetail` with a stable `code` property from the approved set (`SHIFT_VERSION_CONFLICT`, `ASSIGNMENT_ID_REUSED`, `PROPOSAL_STALE`, `PROPOSAL_NOT_APPLICABLE`, `OPTIMIZATION_ID_REUSED`…); one `@RestControllerAdvice` maps domain exceptions. Cross-scope resources return 404 without leaking existence.
+4. Status codes follow API design: 201 new assignment, 200 exact replay, 202 accepted job, 409 conflicts, 503 overload with optional `Retry-After`. Private responses send `Cache-Control: no-store`.
+
+## Security
+
+5. Session authentication with Spring Security; CSRF token (cookie-to-header for the SPA) on every state-changing request; no JWT in localStorage.
+6. Department/role scope from the authenticated principal, applied in the use case and the repository query.
+7. No real personal data in logs, errors or audit; log IDs, not names.
+
+## Configuration and time
+
+8. `@ConfigurationProperties` records with validation for policy values (`minimumRestHours`, `weeklyPlannedHoursLimit`), solver budget, executor size, retention.
+9. `Instant` for persisted instants, `ZoneId.of("Europe/Berlin")` only for calendar logic; inject a `Clock` for tests.
+
+## Persistence and transactions
+
+10. Spring Data JPA repositories; locking queries and transaction boundaries follow `hrm-postgres`. Open Session In View off (`spring.jpa.open-in-view=false`).
+
+## Async optimization
+
+11. Bounded `ThreadPoolTaskExecutor` with a fixed queue; reject overload with 503. Jobs persist state; on startup mark abandoned `QUEUED`/`RUNNING` jobs `FAILED`. Timefold runs with a termination budget outside any transaction (API design sections 10.4 and 11).
+
+## Tests
+
+12. Domain rules: plain JUnit 5 with parameterized cases named after BR/AC IDs (Berlin DST and week-boundary cases included).
+13. Web layer: `@WebMvcTest` for status codes, ProblemDetail codes, validation and CSRF rejection.
+14. Integration: `@SpringBootTest` with Testcontainers PostgreSQL (`@ServiceConnection`), Flyway migrations applied; concurrency tests per `hrm-postgres/references/concurrency-tests.md`.
+15. Never mock the database in a test that claims transaction, locking or authorization evidence.

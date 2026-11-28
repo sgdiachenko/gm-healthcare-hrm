@@ -1,0 +1,68 @@
+diff --git a/services/core-api/src/main/java/com/gm/hrm/scheduling/web/CandidateController.java b/services/core-api/src/main/java/com/gm/hrm/scheduling/web/CandidateController.java
+new file mode 100644
+--- /dev/null
++++ b/services/core-api/src/main/java/com/gm/hrm/scheduling/web/CandidateController.java
+@@ -0,0 +1,24 @@
++package com.gm.hrm.scheduling.web;
++
++import com.gm.hrm.scheduling.api.CandidateQuery;
++import com.gm.hrm.scheduling.api.CandidateView;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.List;
++import java.util.UUID;
++
++@RestController
++public class CandidateController {
++
++    private final CandidateQuery candidates;
++
++    public CandidateController(CandidateQuery candidates) {
++        this.candidates = candidates;
++    }
++
++    @PreAuthorize("hasRole('STAFFING_MANAGER')")
++    @GetMapping("/api/shifts/{shiftId}/candidates")
++    public List<CandidateView> list(@PathVariable UUID shiftId) {
++        return candidates.forShift(shiftId);
++    }
++}
+diff --git a/services/core-api/src/main/java/com/gm/hrm/scheduling/application/CandidateQueryService.java b/services/core-api/src/main/java/com/gm/hrm/scheduling/application/CandidateQueryService.java
+new file mode 100644
+--- /dev/null
++++ b/services/core-api/src/main/java/com/gm/hrm/scheduling/application/CandidateQueryService.java
+@@ -0,0 +1,22 @@
++package com.gm.hrm.scheduling.application;
++
++import com.gm.hrm.scheduling.api.CandidateQuery;
++import com.gm.hrm.scheduling.api.CandidateView;
++import com.gm.hrm.scheduling.persistence.CandidateRepository;
++import org.springframework.stereotype.Service;
++
++import java.util.List;
++import java.util.UUID;
++
++@Service
++class CandidateQueryService implements CandidateQuery {
++
++    private final CandidateRepository repository;
++
++    CandidateQueryService(CandidateRepository repository) { this.repository = repository; }
++
++    public List<CandidateView> forShift(UUID shiftId) {
++        return repository.findCandidates(shiftId).stream()
++                .map(c -> new CandidateView(c.employeeId(), c.fullName(), c.exclusionReasons(), c.conflictingShiftDepartmentName()))
++                .toList();
++    }
++}
+diff --git a/services/core-api/src/main/java/com/gm/hrm/access/SecurityConfig.java b/services/core-api/src/main/java/com/gm/hrm/access/SecurityConfig.java
+--- a/services/core-api/src/main/java/com/gm/hrm/access/SecurityConfig.java
++++ b/services/core-api/src/main/java/com/gm/hrm/access/SecurityConfig.java
+@@ -18,7 +18,7 @@ class SecurityConfig {
+     SecurityFilterChain api(HttpSecurity http) throws Exception {
+         http.authorizeHttpRequests(a -> a.requestMatchers("/api/**").authenticated())
+-            .csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
++            .csrf(c -> c.ignoringRequestMatchers("/api/shifts/**"));
+         return http.build();
+     }

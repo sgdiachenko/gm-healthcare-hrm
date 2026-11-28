@@ -1,0 +1,35 @@
+diff --git a/services/core-api/src/main/java/com/gm/hrm/scheduling/domain/WeeklyLimitRule.java b/services/core-api/src/main/java/com/gm/hrm/scheduling/domain/WeeklyLimitRule.java
+new file mode 100644
+--- /dev/null
++++ b/services/core-api/src/main/java/com/gm/hrm/scheduling/domain/WeeklyLimitRule.java
+@@ -0,0 +1,31 @@
++package com.gm.hrm.scheduling.domain;
++
++import java.time.DayOfWeek;
++import java.time.Duration;
++import java.time.ZoneId;
++import java.time.temporal.TemporalAdjusters;
++import java.util.List;
++
++public final class WeeklyLimitRule {
++
++    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
++
++    /** Rejects the candidate when planned hours in the shift's week exceed the limit. */
++    public static boolean withinLimit(List<HalfOpenInterval> confirmed, HalfOpenInterval target, Duration limit) {
++        var weekStart = target.start().atZone(BERLIN).toLocalDate()
++                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
++        var planned = confirmed.stream()
++                .filter(a -> a.start().atZone(BERLIN).toLocalDate()
++                        .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).equals(weekStart))
++                .map(a -> Duration.between(a.start(), a.end()))
++                .reduce(Duration.ZERO, Duration::plus);
++        planned = planned.plus(Duration.between(target.start(), target.end()));
++        return planned.compareTo(limit) <= 0;
++    }
++
++    /** Overlap check used by candidate listing. */
++    public static boolean overlaps(HalfOpenInterval a, HalfOpenInterval b) {
++        return !a.start().isAfter(b.end()) && !b.start().isAfter(a.end());
++    }
++}

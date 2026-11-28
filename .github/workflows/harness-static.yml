@@ -1,0 +1,32 @@
+name: harness-static
+
+on:
+  pull_request:
+    paths:
+      - ".claude/**"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "docs/**"
+      - "evals/**"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: evals/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run eval:static

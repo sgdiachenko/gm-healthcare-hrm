@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+# Build outputs (refine at scaffold)
+node_modules/
+dist/
+build/
+target/
+.gradle/
+.angular/
