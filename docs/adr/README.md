@@ -24,6 +24,6 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [0001](0001-contract-first-delivery.md) | Contract-first delivery | Proposed |
-| [0002](0002-transactional-scheduling-consistency.md) | Transactional scheduling consistency | Proposed |
+| [0001](0001-contract-first-delivery.md) | Contract-first delivery | Accepted |
+| [0002](0002-transactional-scheduling-consistency.md) | Transactional scheduling consistency | Accepted |
 | [0003](0003-async-optimization.md) | Async optimization | Proposed |

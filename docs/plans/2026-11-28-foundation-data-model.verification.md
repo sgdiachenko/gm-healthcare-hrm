@@ -1,12 +1,14 @@
 # Verification: Foundation slice 1 — Data Model and foundation ADRs
 
-Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Evidence: `docs/plans/2026-11-28-foundation-data-model.evidence.md` · Verifier: `plan-verifier` · Date: 2026-11-29 · Round: 1
+Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Evidence: `docs/plans/2026-11-28-foundation-data-model.evidence.md` · Verifier: `plan-verifier` · Date: 2026-11-29 · Rounds: 1, 2 (round 2 re-checks only the rows listed in "Round 2"; it supersedes round 1 for those rows)
 
 Inputs read: plan, evidence file, brief, `docs/sdd-profile.md`, `docs/product/v0.2/` (business rules, feature specification, product scope rows), `docs/plans/ac-map.md`, `specs/2026-11-28-data-model.md` (SPEC-01), `specs/README.md`, `docs/adr/0001`–`0003`, `docs/adr/README.md`, `docs/architecture/overview.md`, `.claude/skills/ddd-conventions/references/glossary-and-contexts.md`, `.claude/agents/doc-writer.md`, `.claude/skills/spring-boot-best-practices/SKILL.md` (rule 11). No command was run; recorded results in the evidence file are the check evidence.
 
 ## Verdict
 
 **partial.** All eight steps produced their artifacts and no AC verdict was inflated (`docs/plans/ac-map.md:7-35` all `not started`). Open rows: S6 (partial), S8 (unmet: two of three required harness checks not recorded), D2 (partial), OD-4 (partial). Every in-scope FR/BR/AC/OPT row is `partial (design only, static)`, which is the ceiling for this slice; their owed `api-live`/`contract`/`unit` checks are named below. Discrepancies X1–X14 need fixes or explicit acceptance before the slice closes.
+
+Round 2 verdict: see "Round 2" at the end (overall still **partial**).
 
 ## Plan steps
 
@@ -132,3 +134,89 @@ No plan ↔ baseline conflict found: D3 matches product scope `:20-21` and BR-00
 - `git diff main...plan/foundation-data-model`: not run (no commands); file list taken from the caller, so U3–U5 rest on the evidence log and the caller's "skills" entry.
 - `docs/plans/2026-11-28-foundation-data-model.review-round1.md` and `.review-round2.md`: present, not read; OD-4 application per suggestion not checked.
 - Raw `brainstorm` outputs (S1, S2) and the reviewer reports of rounds 1–3: not persisted as files.
+
+## Round 2
+
+Date: 2026-11-29 · Verify round 2/2 · Scope: the rows round 1 left open (S6, S8, D2, OD-4, X1–X14), the AC-022 owed-check owner, and the X3/X8 citations in BR-001, AC-018 and D1. All other round-1 rows stand unchanged; their `path:line` citations refer to SPEC-01 revision 3.2 and the pre-W4 ADRs (for example, SPEC-01 traceability is now at `:1470-1509`, not `:1374-1411`).
+
+Inputs read in this round: plan, evidence file (checks 1–9, "W4", "Resume log (2026-11-29, second session)"), `docs/plans/2026-11-28-foundation-data-model.review-w4.md`, `docs/plans/2026-11-28-foundation-data-model.review-round2.md` (suggestion list only), SPEC-01 (revision 3.3, targeted sections), `specs/README.md`, ADR-0001, ADR-0002 (header and grant rows), ADR-0003, `docs/plans/ac-map.md`, glossary. No command was run; the diff was not run, so changed files are those named by the caller.
+
+### Overall verdict (round 2)
+
+**partial.** S6, S8 and D2 are now `met`; X1–X4, X6–X11, X13 and X14 are resolved. Still open: OD-4 (partial), X5 (open, not fixed and not accepted), X12 (partial), and the new items X15–X18. C9 (`/pr-self-review`) and C10 (no reviewer pass over revision 3.3 and the W4 ADR edits) remain owed. The in-scope FR/BR/AC/OPT rows stay `partial (design only, static)`, the ceiling for this slice; `docs/plans/ac-map.md:9-35` shows no inflated verdict.
+
+### Re-verified plan steps and decisions
+
+| Row | Round 1 | Round 2 verdict | Mode | Evidence | Notes |
+| --- | --- | --- | --- | --- | --- |
+| S6 ADR-0003 | partial | met | static | ADR-0003 `:3` (Proposed); state diagram `:64-76` with "RUNNING → FAILED: execution-timeout writer (EXECUTION_TIMEOUT)" `:72`; writer rules `:80-90`, execution-timeout writer `:87`; timeouts table `:94-102`, writer interval 30 s (OD-7) `:102`; double enforcement `:104`; OPT-AC-02 owed row `:193` lists SPEC-01-AC-298, AC-303, AC-305–AC-307 (AC-306 replaces struck AC-297, `:87`; SPEC-01 `:698`); hung-worker consequence (OD-6) `:169`; no measured duration `:6`, `:37`, `:171` | X6 and X7 resolved. Values are marked "accepted by the owner as initial values" (`:27`, `:94`, `:147`), consistent with the owner acceptance in evidence `:67`. Cited SPEC-01 items 4–8 now exist once each (SPEC-01 `:393-399`). Agent note (evidence `:178`): section 9 bean placement `:150-159` has no SPEC-01 criterion beyond OD-8; startup ordering criterion owed when OQ-11 (SPEC-01 `:1466`) closes. |
+| S8 Harness alignment | unmet | met | static | evidence checks 1 (`npm --prefix evals ci`, exit 0) `:15`, 2 (`npm --prefix evals run typecheck`, exit 0) `:16`, 3 and 9 (`eval:static`, exit 0, 88/88) `:17`, `:23`; glossary `:50` | All three done-when commands recorded with exit codes, mode and runtime (C2, C3, C4 resolved). X10 resolved. |
+| D2 | partial | met | static | evidence `:160` (deviation recorded: ADR-0001 and ADR-0003 written in `doc-writer` worktrees, integrated by copy, writers never concurrent); evidence `:176`, `:178` (W4 ADR edits: one `doc-writer`, worktree, copied back after `git status` check); plan risk 5 `:170` | D2's operative rule (writers one at a time) held. The plan text D2 `:15` ("no worktree merges are needed") is not amended and no owner acknowledgment of the deviation is recorded; the deviation is documented, not hidden. |
+| OD-4 | partial | partial | static | evidence `:161` (S23 and F20 recorded closed in round 3), `:134` (round-1 suggestions 1–27 → AC-154–AC-221), `:59` (round-2 suggestions 1–29 applied in revision 3); spot check of round-2 suggestions 9 (`NoOpPasswordEncoder` SPEC-01 `:316`, `:980`), 13 (`127.0.0.1` `:526`, `:1007`), 17 (composite UK comment `:189`), 25 (`ZoneId.systemDefault()`/`SHOW TimeZone` `:599`): all applied | Closure of S23 and F20 is now recorded, but only as a log sentence; no reviewer report confirms it (round 3 was a delta on W1–W5, evidence `:60`). Ledger rows still read "fixing" (evidence `:104-128`) and "OD-4 apply; fixing (rev 3)" (`:145`); no per-suggestion closure exists for round-2 S1–S29. Owed: update ledger statuses with the per-suggestion location, or record owner acceptance of the sample. |
+
+### Re-verified discrepancies
+
+| # | Round 2 status | Evidence |
+| --- | --- | --- |
+| X1 | resolved | SPEC-01 `:427` "OQ-4 closed 2026-11-28, O1"; `:450` "OQ-5 closed 2026-11-28"; DM-5 `:557` "OQ-4 closed, O1". Remaining `OQ-5` at `:27` is a pointer in the coverage table, not an "open" claim. |
+| X2 | resolved | SPEC-01 `:1504` OPT-AC-02 happy path "AC-56, AC-294". |
+| X3 | resolved | SPEC-01 `:1476` (BR-001: "AC-236–AC-238, AC-240, AC-241, …, AC-292"), `:1500` (AC-018: "AC-236–AC-238, AC-241, …, AC-292"), response mapping `:1342` cites AC-292/AC-240; struck list `:1472` includes "revision 3.1: AC-222, 239" and "revision 3.3: AC-111, 262, 297". AC-239 appears only as its struck line `:945`. The BR-001 and AC-018 round-1 rows' "(X3)" notes are cleared. |
+| X4 | resolved | SPEC-01 lifecycle list numbered 1–8 once each (`:385-399`). The revision-3.2 note `:8` keeps the historical "lifecycle item 6". |
+| X5 | open | SPEC-01-AC-293 `:694` and AC-298 `:699` still sit under "Coverage, version and manual write" `:686`, not "Job lifecycle" `:781`. Not in the W4 fix list and not accepted; traceability `:1503-1504` is unaffected. Needs a move or explicit acceptance. |
+| X6 | resolved | ADR-0003 `:72`, `:87`, `:102` (see S6). |
+| X7 | resolved | ADR-0003 `:193`. |
+| X8 | resolved | ADR-0002 `:4` and ADR-0003 `:4` "approved revision 3.1; revision 3.3 changes approved 2026-11-29", matching SPEC-01 `:3`; `specs/README.md:11` "revision 3.3"; ADR-0001 `:4` "revision 3.3". The D1 round-1 note "(X8)" is cleared. Residual date wording: see X18. |
+| X9 | resolved | ADR-0001 `:13` now says the overview "links this ADR as Proposed". |
+| X10 | resolved | glossary `:50` "audit rows for apply are written by Scheduling"; Audit no longer listed as an Optimization dependency, consistent with glossary `:49`, `:52`. |
+| X11 | resolved | plan `:18` "Refined by SPEC-01 DM-1 (owner-accepted): proposal workload changes also store a Berlin Monday label `week_start`." |
+| X12 | partial | Resolved part: S23/F20 closure recorded (evidence `:161`); "Checks run", "Skipped or owed" tables populated (`:13-23`, `:30-35`). Open part: ledger statuses unchanged (`:104-128`, `:145`); first "Review ledger" table `:71-72` still empty; R3-1–R3-3 (`:151-153`) still have no reviewer re-check (C10). |
+| X13 | resolved | `docs/plans/ac-map.md:9-35` owed check and owner named for every in-scope row. |
+| X14 | resolved | evidence `:3` "Phase: review (W4 fixes, in progress)"; `:9` "Node.js 24.15.0 for `evals/` checks only". |
+
+AC-022 owed-check owner: assigned. ADR-0001 `:73` (contract part, slice 2) and `:74` (UI mode disclosure, `M UI / review`, "manual-coverage frontend slice"); ac-map `:28` "UI disclosure / manual workflow frontend". OPT-AC-07 is likewise assigned (ADR-0001 `:70-72`, OD-10 evidence `:177`; ac-map `:35`). The AC-022 and OPT-AC-07 rows stay `partial (design only)`; the "not yet assigned" note in round 1 is cleared. The plan's own owed table still disagrees (X15).
+
+### New discrepancies (round 2)
+
+| # | Where | Finding |
+| --- | --- | --- |
+| X15 | plan `:151`, `:157` vs ac-map `:21`, `:28`, `:35` and ADR-0001 `:70-74` | Plan "Owed checks" assigns OPT-AC-07 and AC-022 only to slice 2 (contract) and AC-015 only to the manual workflow; ac-map and ADR-0001 add the UI-disclosure owner (frontend slice), the OPT-AC-07 JUnit/Playwright/measured run (Timefold slice, OD-10) and the AC-015 manual-vs-apply races (Timefold slice). The plan table is stale. |
+| X16 | plan `:3` | Header "Phase: W3 (SPEC-01 approved)" is stale; evidence `:3` and `:159-179` place the slice in W4 review. |
+| X17 | evidence `:25-26`, `:37-38`, `:44-45`, `:71-72` | Empty template tables remain next to the populated ones ("Checks run", "Skipped or owed"), and the "AC status" and first "Review ledger" tables are empty. `:42` delegates AC status to ac-map and this report, which is acceptable; the duplicates are not. |
+| X18 | SPEC-01 `:3`, `specs/README.md:11` vs evidence `:159`, `:175-177` | SPEC-01 `:3` claims "revision 3.2 and 3.3 changes approved 2026-11-29", but the evidence log records owner decisions OD-5–OD-10 and the W4 fix list, not an explicit owner approval of the revision 3.3 text (items 4–12 of the fix list add DM-20–DM-22, AC-299–AC-326 and OQ-11). `specs/README.md:11` dates the approval "2026-11-28 (revision 3.3)", while revision 3.3 is dated 2026-11-29 (`:3`, `:6`). |
+
+### New unplanned changes (round 2)
+
+| # | File | Source |
+| --- | --- | --- |
+| U7 | `docs/plans/2026-11-28-foundation-data-model.review-w4.md` | Fix list cited by evidence `:159` and ADR-0002/0003 `:4`; same category as U6 (not in plan owned paths `:44-51`). |
+
+No other file in the caller's changed-file list lies outside the owned paths. SPEC-01, `specs/README.md`, ADR-0001–0003, `ac-map.md`, glossary, plan and evidence are all owned (plan `:46-50`).
+
+### Recorded checks (round 2)
+
+| # | Check | Status |
+| --- | --- | --- |
+| C1–C4 | Checks table, `evals ci`, `typecheck`, `eval:static` | Resolved: evidence checks 1–3, 9 (`:15-17`, `:23`). |
+| C5 | S3 absence of code, DDL, Flyway, OpenAPI | Resolved: evidence check 4 `:18`. |
+| C6 | S7 `pending ADR` grep and link resolution | Resolved: evidence checks 5, 6 `:19-20`; after W4, check 8 `:22`. |
+| C7 | Skipped or owed table | Resolved: evidence `:30-35`. |
+| C8 | AC status table | Accepted by delegation (evidence `:42`); table body empty (X17). |
+| C9 | `/pr-self-review` (plan `:122`) | Still not recorded; evidence `:171` lists it as the next step. |
+| C10 | Reviewer pass over R3-1–R3-3, SPEC-01 revision 3.3 (AC-299–AC-326, DM-20–DM-22) and the W4 ADR edits | Not recorded. The W4 reviews covered the ADRs against revision 3.2 (review-w4 `:3`); the fixes themselves were checked only by main-session greps (checks 7, 8). Review rounds are exhausted (evidence `:4`); owner acceptance of the unreviewed fixes is owed. |
+
+### Owed checks (round 2)
+
+- OD-4 / X12: ledger statuses updated per suggestion (or owner acceptance of the 4/29 sample in this report); first empty ledger table removed or filled.
+- X5: move SPEC-01-AC-293 and AC-298 to "Job lifecycle", or record acceptance.
+- X15, X16: plan "Owed checks" table and header phase aligned with ac-map, ADR-0001 and the W4 phase.
+- X17: duplicate empty evidence tables removed.
+- X18: explicit owner approval of SPEC-01 revision 3.3 recorded in the evidence log; `specs/README.md:11` date aligned.
+- C9: `/pr-self-review` result recorded.
+- C10: owner acceptance of the unreviewed revision 3.3 and W4 ADR fixes (no review round left), or an extra review round authorized by the owner.
+- Runtime evidence for every in-scope row remains owed as in `docs/plans/ac-map.md:9-35` (api-live for concurrency, replay, audit atomicity, authorization and Timefold claims; contract for AC-022 and OPT-AC-07).
+
+### Artifacts not read (round 2)
+
+- `git diff a57bd27 -- …` and commit a57bd27: not run (no commands); the changed-file list comes from the caller.
+- ADR-0002 body after the W4 edits: only the header `:4`, `:14-15` and grant rows `:122-132`, `:160-162` were read; its Verification section (owed authorization rows S6, D5 races) was not re-checked in this round, because ADR-0002 was not an open row.
+- `docs/plans/2026-11-28-foundation-data-model.review-round1.md`: not read; round-1 suggestions rest on the mapping at evidence `:134`.

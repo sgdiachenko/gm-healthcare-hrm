@@ -1,7 +1,7 @@
 # Evidence: Foundation slice 1 — Data Model and foundation ADRs
 
-Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Phase: review (W4 fixes, in progress — see "Resume here")
-Verify round: 1/2 · Review round: 3/3 · Extra instructions: <none>
+Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Phase: close (self-review done; waiting for owner: commit, push, PR)
+Verify round: 2/2 · Review round: 3/3 + one extra delta round (owner, 2026-11-29) · Extra instructions: <none>
 
 ## Environment
 
@@ -18,26 +18,24 @@ Verify round: 1/2 · Review round: 3/3 · Extra instructions: <none>
 | 4 | targeted grep: no `services/`, `contracts/`, `apps/` code, DDL, Flyway or OpenAPI in the diff | 0 findings | static | zsh | S3 absence check (eval fixtures under `.claude/` excepted) |
 | 5 | link check of ADR-0001–0003 relative links | all resolve | static | zsh | S4–S7 |
 | 6 | grep `pending ADR` in `docs/architecture/overview.md` | legend only | static | zsh | S7 |
-
-| # | Command | Exit | Mode | Runtime | Notes |
-| --- | --- | --- | --- | --- | --- |
+| 7 | targeted `grep`: W4 items 1–12 in SPEC-01; AC-299–AC-326 each defined; struck AC-111/262/297 only in revision lines | 0 findings | static | zsh | 2026-11-29, resume step 1 |
+| 8 | ADR-0001–0003 after W4 updates: relative links resolve; struck IDs only as "replaces the struck …"; every cited SPEC-01 criterion defined; status `Proposed` | 0 findings | static | zsh | 2026-11-29, resume step 2 |
+| 9 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 2026-11-29, after the ADR updates (88/88) |
+| 10 | SPEC-01 rev 3.4: AC-327–AC-382 each defined once; no live reference to the 19 struck IDs; ADRs after 3.4 alignment: links resolve, struck IDs only as "replaces", all cited criteria defined, `Proposed`; E1–E13 mapped | 0 findings | static | zsh | 2026-11-29 |
+| 11 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 2026-11-29, after revision 3.4 and ADR alignment (88/88) |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | Every runtime criterion of SPEC-01 (api-live, contract, unit) | design slice; no code | slices 2, 3, manual workflow, Timefold (see `ac-map.md`) |
+| SPEC-01 AC-312, AC-313 (lock-timeout probes, api-live) | design slice | manual workflow (OD-9); Timefold extends AC-312 |
+| OPT-AC-07 JUnit/Timefold fixtures and Playwright | design slice | Timefold (OD-10) |
 | PostgreSQL facts marked unverified in SPEC-01 | no database yet | slice 3 |
-
-| Check | Reason | Owner slice |
-| --- | --- | --- |
 
 ## AC status
 
-All in-scope rows: `partial (design only)`, mode `static`, owed checks per row in `docs/plans/ac-map.md`. Verifier report: `2026-11-28-foundation-data-model.verification.md`.
-
-| AC | Verdict (met / partial / unmet / not verified) | Mode | Evidence (`path:line`, test, check #) |
-| --- | --- | --- | --- |
+All in-scope rows: `partial (design only)`, mode `static`, owed checks per row in `docs/plans/ac-map.md`. Verifier report: `2026-11-28-foundation-data-model.verification.md`. No per-row table: a design slice raises no AC verdict, and ac-map holds the per-row owed checks.
 
 ## Log
 
@@ -96,31 +94,31 @@ Sources: SEC = security-reviewer, ARC = architecture-reviewer, DOM = domain-tran
 
 | F# | Source | Sev | Location (SPEC-01) | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
-| F1 | SEC F1, DOM F9, SEC F12 | CRITICAL | :682, :703, :712 | No criterion that the employee's department equals the shift's department before eligibility; reason codes for another department's employee leak (BR-001, BR-011); OQ-2 rationale contradicts BR-001 | decided OD-1; fixing |
-| F2 | DOM F1, ARC F6 | WARNING | :633, :602 | Worker's proposal insert takes FK `FOR KEY SHARE` on shifts/employees in undefined order; deadlock with `FOR UPDATE` writers; NFR-1 wrong | decided OD-2; fixing |
-| F3 | ARC F7, DOM F5 | WARNING | :529, :630 | No mechanism for "503 leaves no job row" with commit-then-submit | fixing |
-| F4 | DOM F4, ARC F11 | WARNING | :428, :637, :716 | Seed migrations on a persistent volume are writers outside the guard; Flyway profile switches fail validation | decided OD-3; fixing |
-| F5 | SEC F2, SEC F3 | WARNING | :687, :566, :653 | Out-of-scope vs unknown ID must be indistinguishable; check order role → scoped lookup → replay → business not pinned | fixing |
-| F6 | SEC F4 | WARNING | :569 | Password criterion admits `{noop}` and legacy hashes | fixing |
-| F7 | SEC F5, ARC F8 | WARNING | :296, :622 | Scope must be applied in queries via Access api; unscoped internal reads named; session vs scope changes | fixing |
-| F8 | SEC F6 | WARNING | :430, :567 | Owner-only job visibility untestable with current seed; need same-department non-owner fixture | fixing |
-| F9 | ARC F1 | WARNING | :620, :667 | Scheduling writes Audit's table; needs `audit.api` append, MANDATORY propagation | fixing |
-| F10 | ARC F2 | WARNING | :622 | Transaction propagation for cross-module operations undefined | fixing |
-| F11 | ARC F3 | WARNING | :664 | Rollback-only / flush timing can turn 409 into 500 | fixing |
-| F12 | ARC F4 | WARNING | :397 | Fingerprint, window and BerlinWeek need one home (Scheduling api / shared) | fixing |
-| F13 | ARC F5 | WARNING | :315 | `can_apply` must also pass shared revalidation at generation | fixing |
-| F14 | ARC F9 | WARNING | :444 | DM-3 lock operation: fail on missing IDs, sort, single statement, MANDATORY, Scheduling-only | fixing |
-| F15 | ARC F10 | WARNING | glossary | Glossary drift (`reasonCodes`, `AssignmentCommand`, minutes, `assignedHeadcount`); S8 must run right after SPEC-01 approval | fix (plan order + S8) |
-| F16 | ARC F12, DOM F23 | WARNING | :717, :713 | Result availability decided by `expires_at`, not cleanup | fixing |
-| F17 | ARC F13 | WARNING | :52, :606 | Insert-only persistence for client-ID entities; single version mechanism | fixing |
-| F18 | DOM F2 | WARNING | :628, :488 | Post-lock re-read of shift version, capacity and facts; new concurrent criterion | fixing |
-| F19 | DOM F3 | WARNING | :683, :407 | Apply replay-first on any 23505/23P01 via receipt re-read | fixing |
-| F20 | DOM F6 | WARNING | :497–500 | Concurrency criteria "at most one" too weak; add cross-path and competing-proposal cases | fixing |
-| F21 | DOM F7 | WARNING | :504, :507 | Guard compares snapshot-time values, not COMPLETED-time | fixing |
-| F22 | DOM F8 | WARNING | :510 | Live evidence for joint batch revalidation | fixing |
-| F23 | DOM F10 | WARNING | :754 | Live DST and week-boundary workload evidence for AC-019 | fixing |
-| F24 | DOM F11 | WARNING | :478 | 23P01 criteria need a named fault-injection seam | fixing |
-| S1–S25 | SEC F7–F11, F13–F18; ARC F14–F17; DOM F12–F22, F24 | SUGGESTION | various | ID-reuse static detail; log minimization; server trace_id; failure_code CHECK; restart reconciliation; fingerprint exposure/retention; stale category limits; uniform login failures; DB role without UPDATE/DELETE; GET read-only; demo local-only; single clock; policy via scheduling api; ordinals for receipt arrays; contract naming list; lock/transaction probes; clock pinning for expiry race; minute-alignment expression; can_apply CHECK; context form version; queue-timeout writer; 40P01/55P03 → 503; ER diagram uniqueness; seed-test wording; adjacent qualification rows; fingerprint row-added test | OD-4 apply all; fixing |
+| F1 | SEC F1, DOM F9, SEC F12 | CRITICAL | :682, :703, :712 | No criterion that the employee's department equals the shift's department before eligibility; reason codes for another department's employee leak (BR-001, BR-011); OQ-2 rationale contradicts BR-001 | closed (round 2) |
+| F2 | DOM F1, ARC F6 | WARNING | :633, :602 | Worker's proposal insert takes FK `FOR KEY SHARE` on shifts/employees in undefined order; deadlock with `FOR UPDATE` writers; NFR-1 wrong | closed (round 2) |
+| F3 | ARC F7, DOM F5 | WARNING | :529, :630 | No mechanism for "503 leaves no job row" with commit-then-submit | closed (round 2) |
+| F4 | DOM F4, ARC F11 | WARNING | :428, :637, :716 | Seed migrations on a persistent volume are writers outside the guard; Flyway profile switches fail validation | closed (round 2) |
+| F5 | SEC F2, SEC F3 | WARNING | :687, :566, :653 | Out-of-scope vs unknown ID must be indistinguishable; check order role → scoped lookup → replay → business not pinned | closed (round 2) |
+| F6 | SEC F4 | WARNING | :569 | Password criterion admits `{noop}` and legacy hashes | closed (round 2) |
+| F7 | SEC F5, ARC F8 | WARNING | :296, :622 | Scope must be applied in queries via Access api; unscoped internal reads named; session vs scope changes | closed (round 2) |
+| F8 | SEC F6 | WARNING | :430, :567 | Owner-only job visibility untestable with current seed; need same-department non-owner fixture | closed (round 2) |
+| F9 | ARC F1 | WARNING | :620, :667 | Scheduling writes Audit's table; needs `audit.api` append, MANDATORY propagation | closed (round 2) |
+| F10 | ARC F2 | WARNING | :622 | Transaction propagation for cross-module operations undefined | closed (round 2) |
+| F11 | ARC F3 | WARNING | :664 | Rollback-only / flush timing can turn 409 into 500 | closed (round 2) |
+| F12 | ARC F4 | WARNING | :397 | Fingerprint, window and BerlinWeek need one home (Scheduling api / shared) | closed (round 2) |
+| F13 | ARC F5 | WARNING | :315 | `can_apply` must also pass shared revalidation at generation | closed (round 2) |
+| F14 | ARC F9 | WARNING | :444 | DM-3 lock operation: fail on missing IDs, sort, single statement, MANDATORY, Scheduling-only | closed (round 2) |
+| F15 | ARC F10 | WARNING | glossary | Glossary drift (`reasonCodes`, `AssignmentCommand`, minutes, `assignedHeadcount`); S8 must run right after SPEC-01 approval | closed (round 2) |
+| F16 | ARC F12, DOM F23 | WARNING | :717, :713 | Result availability decided by `expires_at`, not cleanup | closed (round 2) |
+| F17 | ARC F13 | WARNING | :52, :606 | Insert-only persistence for client-ID entities; single version mechanism | closed (round 2) |
+| F18 | DOM F2 | WARNING | :628, :488 | Post-lock re-read of shift version, capacity and facts; new concurrent criterion | closed (round 2) |
+| F19 | DOM F3 | WARNING | :683, :407 | Apply replay-first on any 23505/23P01 via receipt re-read | closed (round 2) |
+| F20 | DOM F6 | WARNING | :497–500 | Concurrency criteria "at most one" too weak; add cross-path and competing-proposal cases | closed (round 3) |
+| F21 | DOM F7 | WARNING | :504, :507 | Guard compares snapshot-time values, not COMPLETED-time | closed (round 2) |
+| F22 | DOM F8 | WARNING | :510 | Live evidence for joint batch revalidation | closed (round 2) |
+| F23 | DOM F10 | WARNING | :754 | Live DST and week-boundary workload evidence for AC-019 | closed (round 2) |
+| F24 | DOM F11 | WARNING | :478 | 23P01 criteria need a named fault-injection seam | closed (round 2) |
+| S1–S25 | SEC F7–F11, F13–F18; ARC F14–F17; DOM F12–F22, F24 | SUGGESTION | various | ID-reuse static detail; log minimization; server trace_id; failure_code CHECK; restart reconciliation; fingerprint exposure/retention; stale category limits; uniform login failures; DB role without UPDATE/DELETE; GET read-only; demo local-only; single clock; policy via scheduling api; ordinals for receipt arrays; contract naming list; lock/transaction probes; clock pinning for expiry race; minute-alignment expression; can_apply CHECK; context form version; queue-timeout writer; 40P01/55P03 → 503; ER diagram uniqueness; seed-test wording; adjacent qualification rows; fingerprint row-added test | applied in revision 2 (OD-4; mapping below); spot-checked by `plan-verifier` round 2 |
 
 GAP rows: no OpenAPI (slice 2); no code, Spring Security config or Testcontainers run (slice 3 and later); module enforcement undecided (slice 3); Timefold placement (S6); each reviewer read only part of the sources (see their reports).
 
@@ -137,7 +135,7 @@ F1 → AC-103, AC-115–AC-120, DM-8 · F2 → AC-121, AC-122, AC-128, AC-129, N
 | W3 | ARC F11-a | WARNING | Replay/mapping boundary must be a separate non-transactional application bean | closed (round 3) |
 | W4 | SEC R2-1 | WARNING | CSRF before authentication with cookie token repository; 401 after restart | closed (round 3) |
 | W5 | DOM R2-2, R2-3 | WARNING | One protecting fault switch per NFR-4 criterion; AC-137 fixture pinned | closed (round 3) |
-| S1–S29 | all three | SUGGESTION | See review-round2 file | OD-4 apply; fixing (rev 3) |
+| S1–S29 | all three | SUGGESTION | See review-round2 file | applied in revision 3 (OD-4); spot-checked by `plan-verifier` round 2 |
 
 ## Review ledger (round 3)
 
@@ -165,3 +163,27 @@ Next steps, in order:
 3. Re-run `plan-verifier` with only its open rows (S6, S8, D2, OD-4, X1–X14) — verify round 2/2.
 4. `/pr-self-review`, then push `plan/foundation-data-model` and open the PR; after merge, update the Notion status (API design section 11 gates 2 and 4).
 
+### Resume log (2026-11-29, second session)
+
+- Step 1 checked by the main session (targeted `grep`, static): W4 items 1–12 all present in SPEC-01; revision 3.3 line at `specs/2026-11-28-data-model.md:6`; AC-299–AC-326 each defined once; struck AC-111, AC-262, AC-297 (and earlier AC-222, AC-239) appear only in revision lines and the struck list; `specs/README.md:11` reads "approved 2026-11-28 (revision 3.3)". No `spec-creator` run needed. New OQ-11 (restart marking meets 55P03/40P01) is open for the owner before the Timefold slice; it does not block this slice.
+- Step 2 started: `doc-writer` could not write to the main checkout (the agent definition isolates it in a worktree started from `main`, without the ADRs); no file changed. It returned a verified edit plan and two questions. Resumed in its worktree: it copies the ADRs from the main checkout and edits them there, and the main session copies the result back.
+- Owner decisions 2026-11-29: **OD-8** restart marking completes before the scheduled writers start, before HTTP serves requests and before the executor accepts a task (ADR-0003 placement; SPEC-01 criterion added when OQ-11 closes). **OD-9** AC-312 and AC-313 are owed by the manual workflow slice; the Timefold slice extends AC-312 to its transactions. **OD-10** the OPT-AC-07 JUnit/Timefold fixtures and Playwright run are owed by the Timefold slice.
+- Step 2 done: `doc-writer` applied every ADR item of the W4 fix list plus OD-8–OD-10 in its worktree (ADR-0001 +15 lines changed, ADR-0002 55, ADR-0003 79); the main session checked that the main-checkout ADRs had not changed since the agent read them (`git status` clean) and copied them back. Unverifiable in SPEC-01 (agent note): ADR-0003 section 9 bean placement (from A4, DM-16 and the layer map) and startup ordering (OD-8 only, criterion owed when OQ-11 closes); ADR-0002 wording on the 15 s test timeout. Checks 8 and 9.
+- Step 3 started: `plan-verifier` round 2/2 on open rows only.
+- Step 3 done: `plan-verifier` round 2/2 verdict partial. Closed: S6, S8, D2, X1–X4, X6–X11, X13, X14, AC-022 owner. Open: OD-4 and X12 (ledger statuses), X5 (AC-293/AC-298 placement), new X15 (plan owed checks), X16 (plan phase), X17 (empty evidence tables), X18 (revision 3.3 approval record), U7 (`review-w4.md` outside owned paths), C9 (`/pr-self-review`), C10 (no independent review of revision 3.3 and the W4 ADR edits).
+- Owner decisions 2026-11-29: **SPEC-01 revision 3.3 approved** (X18); **one extra delta review round** by the three specialist reviewers on the revision 3.3 and ADR diffs and the R3-1–R3-3 fixes (C10, X12); **move AC-293/294/297/298 under Job lifecycle** (X5).
+- Main-session fixes (verify rounds exhausted, so recorded here instead of a third verifier round): X5 — four criterion lines moved unchanged to the end of "Job lifecycle" (`specs/2026-11-28-data-model.md:808-811`); OD-4/X12 — round-1 and round-2 ledger statuses set to closed/applied; X15, X16 — plan owed-checks table and phase; X17 — empty template tables removed; X18 — `specs/README.md` date; U7 — `review-w4.md` accepted as a slice working file under `docs/plans/` (same kind as the round-1/round-2 fix lists). `eval:static` exit 0 (88/88) after these fixes.
+- Extra delta review done (SEC, ARC, DOM in parallel): no CRITICAL; 13 merged WARNINGs E1–E13, 18 SUGGESTIONs S-1–S-18, gaps. Ledger: `2026-11-28-foundation-data-model.review-extra.md`. Waiting for owner triage.
+- Owner decisions 2026-11-29: OD-11 fix all E1–E13 (SPEC-01 rev 3.4, ADRs, ac-map); OD-12 apply all S-1–S-18 (S-9 → OQ-7); OD-13 `worker.hung` = timeout with no worker status write; OD-14 permit count derived only. Details in `review-extra.md`. `spec-creator` revision 3.4 started.
+- SPEC-01 revision 3.4 written by `spec-creator` (one continuation after the 40-turn limit): E1–E9, E12, E13 and S-1, S-2, S-4, S-6–S-12, S-15–S-18 applied; AC-327–AC-382 new; 19 struck (AC-60, 295, 296, 298, 301, 303, 310–312, 314–316, 318–320, 322–325); DM-23–DM-26 new; OQ-7 and OQ-11 extended. Main-session static check: every new criterion defined once; no live reference to a struck ID in SPEC-01; 28 references to newly struck IDs remain in ADRs and ac-map (for `doc-writer`); `eval:static` exit 0 (88/88).
+- Owner 2026-11-29: **SPEC-01 revision 3.4 text approved**; **AC-351 raised to `must`** (API design 10.4 item 5), applied by the main session as a one-word small fix. `doc-writer` ADR update for revision 3.4 started.
+- ADRs aligned with revision 3.4 by `doc-writer` (worktree, copied back by the main session after confirming the base matched): struck IDs replaced; S-3, S-5, S-13, S-14 and E1–E13 reflected. Agent-chosen, unverified until slice 3: OD-8 hook `SmartInitializingSingleton.afterSingletonsInstantiated` (ADR-0003 :170; consistent with Spring's refresh order, confirmed by AC-352–AC-354); owner slices for AC-327–AC-336, AC-367, AC-368, AC-372, AC-373 (slice 3) and AC-378 (manual workflow); BR-011 added to ADR-0002 Requirements.
+- OD-11 closing check (main session, static, targeted `grep`; checks 10–11): every E1–E13 key criterion defined once in SPEC-01 and cited in at least one ADR or ac-map; E10 in ADR-0001 :64–76 and ac-map :35; E11 in ADR-0002 :186–199 and ac-map :24, :27. ADR links resolve, no struck ID cited as live, all cited criteria defined, ADRs `Proposed`; `eval:static` exit 0 (88/88). E1–E13 and S-1–S-18 closed (S-9 → OQ-7).
+- Close: `/pr-self-review` verdict approve (0 CRITICAL, 0 WARNING, 3 SUGGESTION: harness skills `spring-boot-best-practices` rule 11 and `hrm-postgres` locking rule do not yet carry DM-12 `lock_anchor`, DM-23, DM-26, AC-380, OD-14; agent worktree not removed). Gate `check` PASS. Checks: `npm --prefix evals ci` 0, `typecheck` 0, `eval:static` 0 (88/88); contract, core-api, database, web skipped (no command in profile, not touched). Notion impact: status update after merge (API design section 11 gates 2 and 4; SPEC-01 rev 3.4, ADR-0001–0003 Proposed). ADR statuses stay Proposed until the owner accepts them. Commit, push and PR wait for owner authorization.
+
+- Owner 2026-11-29: fix the three self-review SUGGESTIONs before commit. Main session (small fix, 2 files): `spring-boot-best-practices` rule 11 gains derived permit count (DM-20, OD-14), startup ordering (DM-23), fixed-delay scheduler with at least 3 threads and `SKIP LOCKED` (DM-26, AC-380); `hrm-postgres` locking section gains the `lock_anchor` row-lock grant (DM-12, OD-5) and `SKIP LOCKED` for scheduled job writers (AC-380). Leftover `.claude/worktrees/agent-a076a2c413cce17f6` (no longer a registered git worktree, no branch; three ADR copies byte-identical to the main checkout) removed. No test possible (harness text); checked by `eval:static` and a rerun of `/pr-self-review`.
+- Owner 2026-11-29: **ADR-0001 and ADR-0002 accepted** (status lines, `docs/adr/README.md` index, `docs/architecture/overview.md` rows, plan phase updated). ADR-0003 stays `Proposed` until OQ-11 is decided and AC-352–AC-354 confirm the OD-8 hook in slice 3. Further changes to ADR-0001/0002 go through a superseding ADR.
+- Owner 2026-11-29, direction approved (final decision in the named slice, recorded in SPEC-01 there):
+  - **OQ-7 → slice 2 contract:** temporary database failures (connection-acquisition timeout, SQLSTATE class `08`, `57P01`, `53300`) map to `503` (optional `Retry-After`), per API design 10.5; other unexpected failures stay `500` with the static DM-22 body and `traceId`; login while the database is unavailable returns `503`, not `401`.
+  - **OQ-11 → SPEC-01 revision before the Timefold slice:** restart marking retries a bounded number of times on lock timeout or another database error (for example 3 attempts at the 2 s lock wait timeout), then fails application startup; it never skips marking (DM-23).
+  - **Slice 3 plan input:** first step is an assumption check on real PostgreSQL (tests first): the SQL `@Lock` emits, `RETURNING` with PgJDBC, the default scheduler pool, `deadlock_timeout` vs `lock_timeout`, and the startup-order test AC-352–AC-354 shown failing with marking moved to `ApplicationReadyEvent`; fallback hook `SmartLifecycle` with an early phase.

@@ -1,6 +1,6 @@
 # Plan: Foundation slice 1 — Data Model and foundation ADRs
 
-Slug: `2026-11-28-foundation-data-model` · Type: design · Status: approved 2026-11-28 · Phase: W3 (SPEC-01 approved)
+Slug: `2026-11-28-foundation-data-model` · Type: design · Status: approved 2026-11-28 · Phase: close (SPEC-01 rev 3.4 approved; ADR-0001 and ADR-0002 Accepted, ADR-0003 Proposed; self-review approve)
 Baseline: `docs/product/v0.2/` · API design sections: 11, 4, 3, 10.3–10.4, 2, 10.2
 Brief: `docs/plans/2026-11-28-foundation-data-model.brief.md` · Planner: `implementation-planner`, 2026-11-28
 
@@ -148,13 +148,18 @@ The main session runs the static checks after each writing step.
 | AC | Missing mode | Owner slice | Reason |
 | --- | --- | --- | --- |
 | AC-003 | unit + api-live | slice 3 / manual workflow | Constraints designed only |
-| AC-014, AC-015 | api-live concurrent | manual workflow | Lock protocol designed only |
+| AC-014, AC-015 (manual-only races AC-134–AC-136) | api-live concurrent | manual workflow | Lock protocol designed only |
+| AC-015 (manual vs apply: SPEC-01 AC-139, AC-140, AC-242, AC-243) | api-live concurrent | Timefold slice | ADR-0002 design only |
 | AC-016, AC-017, AC-021 | api-live | manual workflow | Replay and audit designed only |
 | AC-018 | api-live security | manual workflow | Scope designed only |
 | AC-019 | unit + api-live | manual workflow | Time storage designed only |
 | OPT-AC-01, 02, 03 | api-live, Timefold tests | Timefold slice | ADR-0003 design only |
 | OPT-AC-05, 06 | api-live concurrent | Timefold slice | ADR-0002 design only |
-| OPT-AC-07, AC-022 | contract | slice 2 | ADR-0001 design only |
+| OPT-AC-07, AC-022 | contract (mock conformance) | slice 2 | ADR-0001 design only |
+| OPT-AC-07 | live conformance | first slice with a running core-api | ADR-0001 design only |
+| OPT-AC-07 | JUnit/Timefold fixtures, Playwright, measured run | Timefold slice (OD-10) | ADR-0001 design only |
+| AC-022 | UI mode disclosure (manual/review) | manual-coverage frontend slice | ADR-0001 design only |
+| SPEC-01 AC-312, AC-313 | api-live lock-timeout probes | manual workflow (OD-9); Timefold extends AC-312 | ADR-0002 design only |
 
 ## Documentation and Notion impact
 
