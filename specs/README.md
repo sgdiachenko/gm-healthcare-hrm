@@ -8,3 +8,4 @@ Technical specifications written by `spec-creator`: Data Model, UI flow and stat
 
 | Spec ID | File | Status | Covers |
 | --- | --- | --- | --- |
+| SPEC-01 | [Data Model](2026-11-28-data-model.md) | approved 2026-11-28; revision 3.3 approved 2026-11-29 | BR-001–012, OPT-BR-01/02, OPT-FR-01–03, AC-003, AC-007, AC-013–019, AC-021, OPT-AC-01/02/03/05/06 |

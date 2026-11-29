@@ -34,7 +34,10 @@ Check versions in the build file before applying a rule; record them in `docs/sd
 
 ## Async optimization
 
-11. Bounded `ThreadPoolTaskExecutor` with a fixed queue; reject overload with 503. Jobs persist state; on startup mark abandoned `QUEUED`/`RUNNING` jobs `FAILED`. Timefold runs with a termination budget outside any transaction (API design sections 10.4 and 11).
+11. Bounded asynchronous work: a permit (semaphore) is the only bound and decides overload (503 with no job row); the `ThreadPoolTaskExecutor` queue holds at least the permit count so the executor never rejects while a permit is held. Submit after commit; release the permit on rollback, task end or failed submission. Jobs persist state; on startup mark abandoned `QUEUED`/`RUNNING` jobs `FAILED`. Timefold runs with a termination budget outside any transaction (SPEC-01 DM-10, ADR-0003).
+    - The permit count is derived (worker threads + queue capacity); no permit-count property exists. One validated Optimization properties type binds the rest and fails startup on inconsistent values (SPEC-01 DM-20, OD-14).
+    - Restart marking completes before the scheduled writers start, before HTTP serves requests and before the executor accepts a task; `ApplicationRunner` and `ApplicationReadyEvent` run too late (SPEC-01 DM-23, ADR-0003 section 9).
+    - The three scheduled writers (queue timeout, execution timeout, retention cleanup) use fixed-delay triggers on a task scheduler with at least 3 threads, not the default single thread (SPEC-01 DM-26), and lock job rows with `FOR UPDATE SKIP LOCKED` (AC-380, `hrm-postgres`).
 
 ## Tests
 

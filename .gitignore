@@ -13,3 +13,6 @@ target/
 
 # PR self-review reports describe one working tree; never commit them
 .claude/pr-self-review/
+
+# Agent worktrees (isolation: worktree); merged by the main session, never committed
+.claude/worktrees/
