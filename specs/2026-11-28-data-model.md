@@ -380,7 +380,7 @@ A job is "applied" when its receipt row exists; `status` stays COMPLETED (API de
 2. After the check order (Module interactions), a start reserves one permit before it inserts the job row. If no permit is free, the start returns 503 and no row is written (AC-59).
 3. The job row is inserted as QUEUED. The task is submitted with the reserved permit only after the insert transaction commits. The permit is released in exactly three cases:
    - the insert transaction rolls back, for example on a 23505 from a concurrent duplicate start (AC-164);
-   - the task ends, whatever its outcome (AC-222, AC-224);
+   - the task ends, whatever its outcome (AC-294, AC-224);
    - the submission fails after commit (AC-225). The job row then stays QUEUED until the queue-timeout writer marks it (AC-166). The start still answers 202 with the job `Location`, because the job row exists (AC-59 forbids a 503 that leaves a row), and logs exactly one `executor.submit.failed` event with the job ID and `traceId` (AC-293).
 
    The loser of a duplicate start re-reads by `optimizationId` in a new transaction and answers replay or `OPTIMIZATION_ID_REUSED`.
@@ -568,7 +568,7 @@ Terms used by the criteria (revision 3):
 - Log capture: an in-memory appender records every log event of a test. The test runs with the log levels of the production configuration, so a test-only level can neither hide nor add an event (round 2 suggestion 2; AC-110, AC-153, AC-223, AC-244).
 - Time-zone probe (round 2 suggestion 25): the test starts the JVM with default zone `America/New_York` and sets the session `TimeZone` `Asia/Kathmandu` on every pooled connection after connect (for example the pool's connection init SQL). Before the measured requests it asserts `ZoneId.systemDefault()` and `SHOW TimeZone` on a pooled connection (AC-287, AC-288).
 - Call spies (test-only): count, per request, the Access caller lookups (AC-272), the invocations of `*Unscoped` read methods (AC-258) and the password encoder comparisons (AC-268).
-- Executor probes (test-only): a task-end latch and a free-permit gauge (AC-222–AC-226).
+- Executor probes (test-only): a task-end latch and a free-permit gauge (AC-223–AC-226, AC-294).
 - Constraint-drop migration (round 3): the AC-242 failing run drops the `assignment` exclusion constraint with a migration that lives only under test resources, in a Flyway location enabled only for that run, applied to its own fresh Testcontainers database. No other test shares that database, so the real-23P01 evidence of AC-20, AC-110 and AC-113 never depends on test order (AC-295, AC-296).
 - Direct-write proposal fixture (round 2 suggestion 24): for AC-70's replacement AC-289, AC-120, AC-150, AC-151, AC-155 and AC-290, the test inserts a COMPLETED job and its proposal rows directly. Target versions come from the current shift rows, policy values from the running properties, and fingerprints and windows are computed through `scheduling.api` from current state. Before the apply under test, the test first recomputes each fixture fingerprint with the apply-time inputs and asserts equality. A rejection then comes from the case under test and not from fixture drift.
 - Live 55P03 (round 2 suggestion 29): a test connection holds the target shift row lock. The writer runs with a lock wait timeout shorter than the per-iteration test timeout (the ADR-0002 value or a test override). Its lock request then ends with 55P03 (AC-110, AC-111, AC-114).
@@ -765,9 +765,9 @@ Terms used by the criteria (revision 3):
 - ~~SPEC-01-AC-172 [Unwanted behavior, must, verify: api-live; refines OPT-AC-01] IF two starts with one `optimizationId` and a different department or week run concurrently, THEN exactly one shall return 202 and the other 409 `OPTIMIZATION_ID_REUSED`.~~ Replaced by AC-281 (round 2 suggestion 20).
 - ~~SPEC-01-AC-173 [Event-driven, must, verify: api-live; refines OPT-AC-01] WHEN the race of AC-172 has finished, exactly one job row shall exist, carrying the department and week of the request that returned 202.~~ Replaced by AC-282.
 - ~~SPEC-01-AC-222 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN 20 starts are accepted one after another on an executor configured with 1 worker thread and queue capacity 0, each start issued once the previous job's test solver has returned and repeated after a 503 until it returns 202, every accepted job shall reach COMPLETED.~~ Replaced by AC-294 (round 3).
-- SPEC-01-AC-223 [Event-driven, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] WHEN the run of AC-222 has finished, the log capture shall contain no task-rejection event from the executor.
-- SPEC-01-AC-224 [Event-driven, must, verify: api-live; refines OPT-AC-01] WHEN the run of AC-222 has finished and the task-end latch shows the last task ended, a further start shall return 202.
-- SPEC-01-AC-225 [Unwanted behavior, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] IF task submission fails once after the job insert committed (`FAIL_TASK_SUBMIT`), THEN a following start on the otherwise idle executor of AC-222 shall return 202.
+- SPEC-01-AC-223 [Event-driven, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] WHEN the run of AC-294 has finished, the log capture shall contain no task-rejection event from the executor.
+- SPEC-01-AC-224 [Event-driven, must, verify: api-live; refines OPT-AC-01] WHEN the run of AC-294 has finished and the task-end latch shows the last task ended, a further start shall return 202.
+- SPEC-01-AC-225 [Unwanted behavior, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] IF task submission fails once after the job insert committed (`FAIL_TASK_SUBMIT`), THEN a following start on the otherwise idle executor of AC-294 shall return 202.
 - SPEC-01-AC-226 [Ubiquitous, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] The executor's internal work-queue capacity shall be at least the executor permit count.
 - SPEC-01-AC-278 [Unwanted behavior, must, verify: api-live; refines OPT-FR-01] IF a snapshot read operation is called inside a READ COMMITTED transaction, THEN it shall raise an error before issuing any statement.
 - SPEC-01-AC-279 [Unwanted behavior, must, verify: api-live; refines OPT-FR-01] IF a snapshot read operation is called inside a read-write transaction, THEN it shall raise an error before issuing any statement.
@@ -1399,7 +1399,7 @@ Each criterion line carries its own approved IDs and evidence mode. Struck crite
 | AC-019 | AC-1, AC-8, AC-9, AC-98–AC-101, AC-287, AC-288 | AC-9, AC-98–AC-101 | unit, api-live |
 | AC-021 | AC-78, AC-82, AC-189, AC-190, AC-192, AC-244 | AC-78 | api-live |
 | OPT-AC-01 | AC-11, AC-59, AC-60, AC-76, AC-77, AC-164, AC-183, AC-184, AC-223–AC-226, AC-248, AC-281, AC-282, AC-293 | AC-76 | api-live |
-| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-222, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294 | AC-56, AC-222 | api-live |
+| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294 | AC-56, AC-222 | api-live |
 | OPT-AC-03 | AC-65, AC-152, AC-154 | — (not-applicable row) | unit, api-live |
 | OPT-AC-05 | AC-39, AC-42, AC-43, AC-62, AC-113, AC-120, AC-129, AC-139–AC-146, AC-148–AC-151, AC-155, AC-176, AC-227, AC-231, AC-242, AC-243, AC-289, AC-290 | AC-146 | unit, api-live |
 | OPT-AC-06 | AC-61–AC-64, AC-73, AC-75, AC-79, AC-81, AC-104, AC-112, AC-142, AC-174–AC-177, AC-180–AC-182, AC-186, AC-187, AC-191, AC-232, AC-234, AC-235, AC-253, AC-261, AC-275–AC-277, AC-290 | AC-73 | unit, api-live, static |

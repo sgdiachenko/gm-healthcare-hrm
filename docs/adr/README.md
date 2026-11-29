@@ -20,8 +20,10 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 <checks and evidence mode that will show the decision holds>
 ```
 
-## Planned for the foundation
+## Index
 
-- Contract-first delivery
-- Transactional scheduling consistency (lock order, revisions, replay)
-- Async optimization (bounded executor, detached snapshot, immutable proposal, versioned apply)
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-contract-first-delivery.md) | Contract-first delivery | Proposed |
+| [0002](0002-transactional-scheduling-consistency.md) | Transactional scheduling consistency | Proposed |
+| [0003](0003-async-optimization.md) | Async optimization | Proposed |

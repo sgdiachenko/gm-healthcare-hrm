@@ -10,14 +10,14 @@ Business context (vision, discovery, roadmap, product rationale) is owned in Not
 | --- | --- | --- |
 | Repository | Polyglot monorepo: `apps/web`, `services/core-api`, `contracts/`, `docs/`, `infra` if needed; Angular CLI, no Nx, no SSR; no P0 BFF | decided |
 | Frontend | Angular standalone SPA, Angular Material + CDK, Tailwind, Signals for UI state, TanStack Query for server state, RxJS for orchestration; FullCalendar Standard (no paid resources), Material Table, Chart.js (selective registration) | decided; versions pinned after compatibility check |
-| API | OpenAPI (`contracts/openapi.yaml`) is the source of truth; typed Angular client generated from it; contract-compatible mock for tests and fallback | pending ADR (contract-first) |
+| API | OpenAPI (`contracts/openapi.yaml`) is the source of truth; typed Angular client generated from it; contract-compatible mock for tests and fallback | [ADR-0001](../adr/0001-contract-first-delivery.md) (Proposed) |
 | Backend | Java / Spring Boot modular monolith, Spring Data JPA, Flyway | decided; versions open |
 | Database | PostgreSQL 19 target, 18 fallback, chosen after JDBC/Flyway/container check (ARM64 included) | open |
 | Security | Spring Security session authentication, HttpOnly cookie, CSRF, same-origin proxy, role and department scope, hashed synthetic demo passwords | decided |
 | Runtime | macOS development, Linux containers via Compose; no cloud or Kubernetes | decided |
 | Tests | Vitest, Playwright (mock and live labelled), JUnit, Testcontainers PostgreSQL integration | decided; commands set at scaffold |
-| Consistency | Short READ COMMITTED transactions, deterministic row locks, revisions and exact replay (API design section 11) | pending ADR (transactional scheduling consistency) |
-| Optimization | Embedded Timefold Solver Community Edition (Apache 2.0) inside Spring Boot; bounded asynchronous job on a detached snapshot; immutable proposal; explicit versioned apply; never auto-apply; enterprise features and the managed scheduling API are out of scope | pending ADR (async optimization) |
+| Consistency | Short READ COMMITTED transactions, deterministic row locks, revisions and exact replay (API design section 11) | [ADR-0002](../adr/0002-transactional-scheduling-consistency.md) (Proposed) |
+| Optimization | Embedded Timefold Solver Community Edition (Apache 2.0) inside Spring Boot; bounded asynchronous job on a detached snapshot; immutable proposal; explicit versioned apply; never auto-apply; enterprise features and the managed scheduling API are out of scope | [ADR-0003](../adr/0003-async-optimization.md) (Proposed) |
 
 ## Delivery order (P0)
 

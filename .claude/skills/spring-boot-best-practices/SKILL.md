@@ -34,7 +34,7 @@ Check versions in the build file before applying a rule; record them in `docs/sd
 
 ## Async optimization
 
-11. Bounded `ThreadPoolTaskExecutor` with a fixed queue; reject overload with 503. Jobs persist state; on startup mark abandoned `QUEUED`/`RUNNING` jobs `FAILED`. Timefold runs with a termination budget outside any transaction (API design sections 10.4 and 11).
+11. Bounded asynchronous work: a permit (semaphore) is the only bound and decides overload (503 with no job row); the `ThreadPoolTaskExecutor` queue holds at least the permit count so the executor never rejects while a permit is held. Submit after commit; release the permit on rollback, task end or failed submission. Jobs persist state; on startup mark abandoned `QUEUED`/`RUNNING` jobs `FAILED`. Timefold runs with a termination budget outside any transaction (SPEC-01 DM-10, ADR-0003).
 
 ## Tests
 
