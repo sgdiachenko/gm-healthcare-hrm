@@ -1,7 +1,9 @@
 # Spec: Data Model
 
-Spec ID: SPEC-01 · Status: approved (owner, 2026-11-28, revision 3.1; revision 3.2 change approved 2026-11-29) · Supersedes: none
+Spec ID: SPEC-01 · Status: approved (owner, 2026-11-28, revision 3.1; revision 3.2 and 3.3 changes approved 2026-11-29) · Supersedes: none
 Covers approved IDs: BR-001–BR-012, OPT-BR-01, OPT-BR-02, OPT-FR-01–OPT-FR-03, AC-003, AC-007, AC-013–AC-019, AC-021, OPT-AC-01, OPT-AC-02, OPT-AC-03, OPT-AC-05, OPT-AC-06
+
+Revision 3.3 (2026-11-29, owner-approved change after approval; [W4 fix list](../docs/plans/2026-11-28-foundation-data-model.review-w4.md) items 1–12, owner decisions OD-5–OD-7): `employee.lock_anchor` replaces `display_name` as the lock-grant column (OD-5); `worker.hung` event and hung-worker consequence (OD-6); execution-timeout writer interval 30 s, AC-297 bound and its race with the worker (OD-7, D2); executor core size = maximum size (D4); validated Optimization properties type (A6); per-attempt lock timeout, `deadlock_timeout` assertion and lock-wait handling outside HTTP (D1); 500 catch-all for unmapped SQLSTATEs (S3); catalog grant test with an exact allow-list (S2); `Cache-Control: no-store` (S5); display-name-free snapshot types and worker log minimization (S4); stale references fixed (verifier X1–X4); start-overload 503 in OQ-7 (A2). New criteria AC-299–AC-326; AC-111, AC-262 and AC-297 struck. New OQ-11.
 
 Revision 3.2 (2026-11-29, owner-approved change after approval): execution-timeout writer for a hung worker (lifecycle item 6, lock matrix row, AC-297, AC-298); initial numbers accepted in ADR-0002 and ADR-0003.
 
@@ -51,7 +53,7 @@ Goals:
 Non-goals:
 
 - SQL DDL, Flyway files, JPA mappings, OpenAPI (slices 2 and 3). Constraint expressions appear only where the plan, the W1 decisions or the review round 1 fix list name them.
-- Executor size, queue capacity, queue and execution timeouts, queue-timeout check interval, cleanup schedule (ADR-0003); lock wait timeout value (ADR-0002).
+- Values of executor size, queue capacity, solver budget, queue and execution timeouts, the two timeout-writer intervals and the cleanup schedule (ADR-0003); lock wait timeout value (ADR-0002). This spec fixes only the relations these values must satisfy (Optimization properties, revision 3.3) and names the accepted initial values where a criterion needs them.
 - Error code names and problem payloads beyond the codes approved in API design sections 4, 5 and 10.5 (slice 2, OQ-7).
 - Job cancellation, durable queue, sessions table, write paths for workforce facts, shifts, users or scopes (none exist in P0).
 - P1 copilot, generative UI, A2UI.
@@ -121,6 +123,7 @@ erDiagram
     text display_name
     text job_role_code FK
     boolean active
+    smallint lock_anchor "always 0; lock grant only"
   }
   employee_qualification {
     uuid id PK
@@ -247,9 +250,10 @@ Departments are owned by Workforce (review item 2). An employee's job role (`job
 | `employee` | `id` | `uuid` | PK; also the employee lock target (DM-3) |
 | | `department_id` | `uuid` | FK → `department`; index; one department per employee (BR-001, same department only) |
 | | | | UNIQUE `(id, department_id)`: target of the assignment department FK (OD-1) |
-| | `display_name` | `text` | synthetic name; the only personal attribute stored |
+| | `display_name` | `text` | synthetic name; the only personal attribute stored; the runtime role has no `UPDATE` on it (OD-5, AC-300) |
 | | `job_role_code` | `text` | FK → `job_role`; index |
 | | `active` | `boolean` | BR-004 |
+| | `lock_anchor` | `smallint` | `NOT NULL DEFAULT 0`, `CHECK (lock_anchor = 0)` (OD-5). It carries no data and exists only because PostgreSQL requires an `UPDATE` privilege on at least one column for `FOR NO KEY UPDATE`: it is the one `employee` column the runtime role may update (NFR-9). It is in no key, foreign key, rule input, canonical form, DTO or log. No runtime path updates it (AC-107), and the `CHECK` makes any update that changes it fail (AC-302) |
 | `employee_qualification` | `id` | `uuid` | PK |
 | | `employee_id` | `uuid` | FK → `employee` |
 | | `qualification_code` | `text` | FK → `qualification`; index |
@@ -378,7 +382,7 @@ A job is "applied" when its receipt row exists; `status` stays COMPLETED (API de
 
 #### Job start, executor permit and queue timeout (F3, DM-10, round 2 W1)
 
-1. Only the permit bounds the work. The permit count equals the configured worker threads plus the configured queue capacity (ADR-0003). The executor's internal work queue holds at least the permit count, so the executor never rejects a submission while the submitter holds a permit. This includes the moment when a finished task has released its permit but its thread has not yet returned to the pool (AC-223, AC-226).
+1. Only the permit bounds the work. The permit count equals the configured worker threads plus the configured queue capacity (ADR-0003). The executor's internal work queue holds at least the permit count, so the executor never rejects a submission while the submitter holds a permit. This includes the moment when a finished task has released its permit but its thread has not yet returned to the pool (AC-223, AC-226). The executor's core pool size and maximum pool size both equal the configured worker threads (D4, AC-308). A pool whose core size is below its maximum adds a thread only when its work queue is full, and under the permit bound the queue never fills, so the pool would run fewer tasks at once than configured (AC-309).
 2. After the check order (Module interactions), a start reserves one permit before it inserts the job row. If no permit is free, the start returns 503 and no row is written (AC-59).
 3. The job row is inserted as QUEUED. The task is submitted with the reserved permit only after the insert transaction commits. The permit is released in exactly three cases:
    - the insert transaction rolls back, for example on a 23505 from a concurrent duplicate start (AC-164);
@@ -388,8 +392,23 @@ A job is "applied" when its receipt row exists; `status` stays COMPLETED (API de
    The loser of a duplicate start re-reads by `optimizationId` in a new transaction and answers replay or `OPTIMIZATION_ID_REUSED`.
 4. A worker whose QUEUED → RUNNING compare-and-set fails does not solve, and its task ends (AC-169).
 5. The queue-timeout writer is a scheduled writer and runs one job per transaction. It locks the job row and sets QUEUED → FAILED with `QUEUE_TIMEOUT` only if the status is still QUEUED and `created_at` is older than the queue timeout (AC-167). It cleans up jobs whose submission failed after commit (AC-166) and races the worker's QUEUED → RUNNING (AC-168). Jobs are never deleted.
-6. The execution-timeout writer (revision 3.2) is a scheduled writer, one job per transaction. It locks the job row and sets RUNNING → FAILED with `EXECUTION_TIMEOUT` only if the status is still RUNNING and `started_at` is older than the execution timeout (AC-297). A worker that returns later loses its RUNNING → COMPLETED compare-and-set and writes nothing (AC-298). The permit stays held until the worker thread actually ends, so the executor bound stays truthful.
-6. Every job status change is an `UPDATE` whose predicate includes the expected prior status. The affected-row count decides the winner, so the predicate alone settles the worker vs queue-timeout race. The job lock additionally serializes status changes with apply and cleanup (AC-54, AC-168, NFR-4).
+6. The execution-timeout writer (revision 3.2) is a scheduled writer, one job per transaction, run every execution-timeout writer interval (initial value 30 s, OD-7, ADR-0003). It locks the job row and sets RUNNING → FAILED with `EXECUTION_TIMEOUT` only if the status is still RUNNING and `started_at` is older than the execution timeout. A hung job is therefore FAILED at the latest at `started_at` + execution timeout + writer interval (AC-306). A worker that returns later loses its RUNNING → COMPLETED compare-and-set and writes nothing (AC-298, AC-307). For each job it marks, the writer logs exactly one `worker.hung` defect event carrying the job ID and `traceId`, with no exception text (OD-6, AC-303). The permit stays held until the worker thread actually ends, so the executor bound stays truthful.
+
+   Hung-worker consequence (OD-6, D3): a hung thread keeps its thread and permit until it ends or the service restarts. While every worker thread is hung, a start with a free permit still answers 202 (no admission rule refuses starts because workers are hung), its job stays QUEUED and ends FAILED `QUEUE_TIMEOUT` (AC-304, AC-305). Such a queued task keeps its permit too, so once the queue capacity is used up, further starts answer 503 until restart. The queue-timeout bound of the Optimization properties (below) holds only for workers that return.
+7. Every job status change is an `UPDATE` whose predicate includes the expected prior status. The affected-row count decides the winner, so the predicate alone settles the worker vs queue-timeout race and the worker vs execution-timeout race. The job lock additionally serializes status changes with apply and cleanup (AC-54, AC-168, AC-307, NFR-4).
+8. Lock waits outside HTTP (D1, DM-21): the worker's status transactions, the queue-timeout writer, the execution-timeout writer and retention cleanup set the lock wait timeout like every runtime read-write transaction (NFR-3). If one of them ends with 55P03 or 40P01, PostgreSQL has aborted it and it rolls back. The service logs exactly one locking-defect event with the job ID, the SQLSTATE and `traceId` (AC-314). The worker does not retry inside the task: the task ends and releases its permit, and the job keeps its prior status until the queue-timeout writer (from QUEUED) or the execution-timeout writer (from RUNNING) marks it FAILED (AC-315). A scheduled writer leaves the job for its next run, which processes it again (AC-316). Restart marking: OQ-11.
+
+Events outside a request (worker, scheduled writers, restart marking) carry a server-generated `traceId` for that run, in the same 32-hex form as a request `traceId`. No job row stores a request trace ID.
+
+Worker logs (S4): a worker failure is logged as exactly one event carrying the job ID, the failure code and the exception class name (AC-326). The event contains no exception message, of the exception or of any cause, and attaches no throwable, because the appender would print its message (AC-325). Snapshot and planning types carry IDs and rule facts only (Reviewed planning context guard, AC-324).
+
+Optimization properties (A6, DM-20): one validated configuration properties type owned by Optimization binds the worker threads, queue capacity, executor internal work-queue capacity, solver budget, execution timeout, queue timeout and the queue-timeout and execution-timeout writer intervals (AC-310). Values are set in ADR-0003. The application context refuses to start unless all of the following hold (AC-311):
+
+- worker threads ≥ 1, queue capacity ≥ 0, and every duration is positive;
+- the permit count equals worker threads + queue capacity. It is derived from them; a separately configured permit count that differs fails the start;
+- the executor internal work-queue capacity is at least the permit count;
+- the execution timeout is greater than the solver budget;
+- the queue timeout is greater than the longest legitimate wait in the queue, ⌈queue capacity ÷ worker threads⌉ × execution timeout. A queued task at position k starts after at most ⌈k ÷ worker threads⌉ rounds of tasks that each return within the execution timeout. With the ADR-0003 values (2 threads, queue 2, 30 s, 120 s) the bound is 30 s.
 
 #### Generation and `can_apply` (F13)
 
@@ -405,7 +424,7 @@ The receipt's `assignmentIds[]` follows the order of `changes[]`: receipt ordina
 
 ### Audit
 
-Recommended shape, pending open question OQ-4 (review item 11):
+Shape per DM-5: one row per committed assignment (OQ-4 closed 2026-11-28, O1; review item 11):
 
 | Table | Column | Type | Constraint and meaning |
 | --- | --- | --- | --- |
@@ -428,7 +447,7 @@ Audit stores no name, free text, request body, reason code or absence data. Shif
 - `BerlinWeek(weekStart)` returns `[weekStart 00:00 Europe/Berlin, weekStart + 7 days 00:00 Europe/Berlin)` as UTC instants. It is not `weekStart + 168 h`: the week of 2026-10-19 lasts 169 h and the week of 2027-03-22 lasts 167 h. `BerlinWeek` and the half-open interval value object live in `shared` (F12).
 - A shift belongs to a department-week when `starts_at < week end` and `ends_at > week start` (intersection, API design 2).
 - An employee's planned minutes in a week are a sum over the employee's assignments that intersect the week. Each contributes the minutes in `[max(shift_starts_at, week start), min(shift_ends_at, week end))` (BR-010, AC-019). Results do not depend on the JVM default zone or the PostgreSQL session `TimeZone` (NFR-11).
-- Minute alignment of stored instants is open (OQ-5). The integer-minute contract (API design 3) assumes it. The recommended check is `date_trunc('minute', x AT TIME ZONE 'UTC') = x AT TIME ZONE 'UTC'`, which does not depend on the session `TimeZone` (suggestion 18).
+- Stored instants are minute-aligned (OQ-5 closed 2026-11-28: O1, with O2's seed validation test as fallback). The integer-minute contract (API design 3) relies on it. The instant columns of `shift`, `employee_availability`, `employee_absence` and `employee_qualification` carry `CHECK (date_trunc('minute', x AT TIME ZONE 'UTC') = x AT TIME ZONE 'UTC')`, which does not depend on the session `TimeZone` (suggestion 18, AC-96). The assignment copy inherits alignment through the composite FK.
 
 ### Reviewed planning context guard (S1 = O3 hybrid)
 
@@ -454,13 +473,15 @@ The encoding is unambiguous (part tags, counts and length prefixes). Instants ke
 
 Snapshot load window: for every employee of the department, the snapshot transaction loads the facts intersecting `[start of the earliest Berlin week intersected by any target shift − minimum rest, end of the latest such week + minimum rest)`. Every employee window lies inside it, so fingerprints are computed from the snapshot without a second read. All snapshot reads join the one read-only `REPEATABLE READ` transaction (AC-53, AC-163). Each snapshot read operation checks that the current transaction is `REPEATABLE READ` and read-only, and raises an error before any statement otherwise (round 2 suggestion 16, AC-278, AC-279).
 
+Snapshot and planning types (S4): the snapshot read results of `workforce.api` and `scheduling.api`, the `scheduling.api` input types and Optimization's planning model carry IDs and rule facts only. None of them has a display-name field, so a solver exception or a log statement in the worker cannot carry a name from these types (AC-324). A UI that shows names reads them through the scoped Workforce reads.
+
 Phantom rule: per-row versions do not cover set membership. P0 has no runtime writer that creates, deletes or re-times shifts, or changes workforce facts. Seed migrations never insert, update or delete shifts or assignments in an existing department-week (OD-3, AC-283). Any new writer of that kind needs a review of this guard first (API design 11).
 
 ### Overlap guard (S2 = O1 exclusion constraint)
 
 The copied interval, the composite FK with `ON UPDATE RESTRICT` and the `EXCLUDE` constraint make a double booking of one employee impossible at the database level, even if a writer skips the employee lock. The domain overlap rule stays the single source for eligibility and reason codes. The constraint covers BR-006 and the double-booking part of BR-009 only. Capacity, rest, weekly limit, eligibility and scope stay in the locked revalidation. `btree_gist` is created in the first migration and recorded in ADR-0002.
 
-Violation handling (F11, F19, round 2 W3): a `23P01`, or a `23505` on `(shift_id, employee_id)`, is not caught inside the transaction. It propagates unmapped out of the transactional bean to the operation's application boundary bean (DM-16), and the transaction rolls back. Only then does the boundary re-read in a new transaction. Manual confirmation re-reads by `assignmentId`: a replay or `ASSIGNMENT_ID_REUSED` wins; otherwise it answers the ineligible-candidate 409 with reason `OVERLAP`. Apply re-reads the receipt by `job_id`: an exact match returns 200 with the stored receipt, a receipt for another version returns 409 `PROPOSAL_VERSION_CONFLICT`, and no receipt returns 409 `PROPOSAL_STALE`. A `23503` from an `assignment` composite FK takes the same path. For manual confirmation it answers the fixed response for an unknown or other-department employee, concealment-equal for random and other-department UUIDs (round 2 suggestion 14, AC-274). For apply it answers like a `23P01`. No SQLSTATE, database message, constraint name or other record reaches the response (AC-111). The event is logged once as a locking defect (AC-110). The api-live tests produce a real `23P01` and a real `23503` with the test-only fault-injection seam (Evidence probes).
+Violation handling (F11, F19, round 2 W3): a `23P01`, or a `23505` on `(shift_id, employee_id)`, is not caught inside the transaction. It propagates unmapped out of the transactional bean to the operation's application boundary bean (DM-16), and the transaction rolls back. Only then does the boundary re-read in a new transaction. Manual confirmation re-reads by `assignmentId`: a replay or `ASSIGNMENT_ID_REUSED` wins; otherwise it answers the ineligible-candidate 409 with reason `OVERLAP`. Apply re-reads the receipt by `job_id`: an exact match returns 200 with the stored receipt, a receipt for another version returns 409 `PROPOSAL_VERSION_CONFLICT`, and no receipt returns 409 `PROPOSAL_STALE`. A `23503` from an `assignment` composite FK takes the same path. For manual confirmation it answers the fixed response for an unknown or other-department employee, concealment-equal for random and other-department UUIDs (round 2 suggestion 14, AC-274). For apply it answers like a `23P01`. The event is logged once as a locking defect (AC-110). Any other SQLSTATE, and any `DataAccessException` without a mapped SQLSTATE, answers 500 with one static problem body and the `traceId`, logged once with the SQLSTATE only (S3, DM-22, AC-318, AC-319). No SQLSTATE, database message, constraint name or other record reaches any response (AC-317). The api-live tests produce a real `23P01` and a real `23503` with the test-only fault-injection seam (Evidence probes).
 
 ### Replay identity and the assignment-ID namespace (review item 7)
 
@@ -482,7 +503,7 @@ After a restart (D7) the client re-authenticates. The same user replaying the or
 - Cleanup handles one unapplied proposal per transaction. It locks the job row and then re-reads receipt existence and `expires_at` in a separate statement (suggestion 17, AC-177). If the proposal has expired and has no receipt, cleanup deletes its child rows (`proposal_change`, `proposal_remaining_gap`, `proposal_workload_change`, `proposal_employee_context`, `proposal_target_shift`) and sets `body_purged_at`.
 - Apply reads the clock, `body_purged_at` and the proposal rows after the job lock (suggestion 17). It refuses an expired proposal by `expires_at` whether or not cleanup has run (409 `PROPOSAL_NOT_APPLICABLE`), so correctness does not depend on the cleanup schedule (AC-64, AC-176).
 - Result availability (F16) is decided by `expires_at` at read time, as for apply, never by whether cleanup has run. An unapplied result whose `expires_at` has passed is unavailable (API design 11 "expired result unavailable") and returns the same response before and after cleanup (AC-174, AC-175). OQ-7 names only its code and body.
-- Applied proposal bodies, including their fingerprints, windows and target versions: OQ-3.
+- Applied proposal bodies, including their fingerprints, windows and target versions, are kept indefinitely in P0 (OQ-3 closed 2026-11-28, O1). Unapplied ones are purged with the body.
 
 ### Seed data (review item 14, OD-3)
 
@@ -521,7 +542,8 @@ Unverified until the slice 3 run on the pinned image:
 - The lock clause Hibernate's PostgreSQL dialect emits for the chosen lock mode (OD-2, AC-128).
 - The effect of PgJDBC `logServerErrorDetail=false` on the pinned driver.
 - That `SELECT id … WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE` acquires its row locks in `ORDER BY` order also under a sort plan (`enable_indexscan = off`). The PostgreSQL documentation states that the locking clause is applied after `ORDER BY` (AC-230, AC-231).
-- That a column-level `UPDATE` grant on one column suffices for `FOR NO KEY UPDATE` and `FOR UPDATE` on the table. It also needs confirming that foreign-key checks on insert need no `UPDATE` grant on the referenced table (NFR-9, AC-259–AC-262).
+- That a column-level `UPDATE` grant on one column (`employee.lock_anchor`) suffices for `FOR NO KEY UPDATE` and `FOR UPDATE` on the table (AC-301). It also needs confirming that foreign-key checks on insert need no `UPDATE` grant on the referenced table (NFR-9, AC-259–AC-261, AC-299).
+- That an insert into `audit_record` with its generated identity needs no privilege on the identity sequence, and that `information_schema.role_table_grants`, `information_schema.column_privileges` and `has_table_privilege(…, 'TRUNCATE')` report the NFR-9 grants as the catalog test expects (AC-320).
 - Which session is aborted with 40P01 in the live deadlock probe, given the `deadlock_timeout` settings of the two sessions (Evidence probes).
 
 ### Decisions recorded by this spec
@@ -532,14 +554,14 @@ Unverified until the slice 3 run on the pinned image:
 | DM-2 | Policy values in one validated Scheduling properties type, read by Optimization through `scheduling.api`, recorded per proposal in minutes at snapshot time, no table, no lock (D6, suggestion 13) | versioned policy table with a lock | accepted (owner, 2026-11-28) |
 | DM-3 | Employee lock target is the `employee` row, locked `FOR NO KEY UPDATE` through one `workforce.api` operation (F14, round 2 W2). The operation deduplicates the requested IDs and issues one statement `SELECT id FROM employee WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE`, so PostgreSQL's `uuid` order fixes the lock order, not a Java sort. It fails if the returned IDs differ from the distinct requested IDs. It has propagation MANDATORY, may be called only by Scheduling, and returns IDs only. Scheduling locks shift rows with the same statement form on `shift` | a Scheduling-owned one-row-per-employee lock table | accepted (owner, 2026-11-28) |
 | DM-4 | In-memory `HttpSession` holding the user ID; role, `enabled` and scope re-read from Access per request (D7, F7) | JDBC session table; authorities cached in the session with session invalidation by every future Access writer | accepted (owner, 2026-11-28) |
-| DM-5 | One audit row per committed assignment via `audit.api` append (pending OQ-4) | one row per batch; both | accepted (owner, 2026-11-28) |
+| DM-5 | One audit row per committed assignment via `audit.api` append (OQ-4 closed, O1) | one row per batch; both | accepted (owner, 2026-11-28) |
 | DM-6 | Shared assignment-ID namespace; manual receipt is the assignment row | separate receipt table | accepted (owner, 2026-11-28) |
 | DM-7 | No database capacity constraint; capacity under the shift lock. Capacity and overlap differ. Capacity concerns one shift row: both writers compare a shift version under that row's lock (manual `expectedShiftVersion`, apply the recorded target version), so every concurrent addition to the shift is serialized and detected. A double booking spans two shift rows that no single version covers, so the employee lock is its only protocol guard, and S2 backs that lock with a constraint (suggestion 27) | denormalized `assigned_headcount` with `CHECK (assigned_headcount <= required_headcount)` | accepted (owner, 2026-11-28) |
 | DM-8 | `assignment.department_id` with composite FKs to `shift (id, department_id)` and `employee (id, department_id)`; department check before eligibility evaluation | no database constraint (former OQ-2 O1) | accepted (owner, 2026-11-28) |
 | DM-9 | `demo` profile with its own database and volume; seed migrations in the shared version sequence, never touching an existing department-week | one database for all profiles | accepted (owner, 2026-11-28) |
-| DM-10 | Executor permit as the only bound, with the executor's internal queue at least the permit count. The permit is reserved before the job insert, the task is submitted after commit, and the permit is released on rollback, on task end and on a failed submission. A queue-timeout writer marks orphans FAILED (round 2 W1) | submit inside the insert transaction; insert after submit; executor rejection as the bound | accepted (owner, 2026-11-28) |
+| DM-10 | Executor permit as the only bound, with the executor's internal queue at least the permit count. The permit is reserved before the job insert, the task is submitted after commit, and the permit is released on rollback, on task end and on a failed submission. A queue-timeout writer marks orphans FAILED (round 2 W1). The executor's core pool size equals its maximum pool size, both the worker threads (revision 3.3, D4) | submit inside the insert transaction; insert after submit; executor rejection as the bound; core size below maximum size | accepted (owner, 2026-11-28; core = maximum 2026-11-29) |
 | DM-11 | Stored ordinals for `changes[]`, `remainingGaps[]`, `workloadChanges[]`, `assignmentIds[]`, sorted with one pinned unsigned-byte UUID comparator (round 2 suggestion 15) | pinned `ORDER BY` on natural keys owned by other modules | accepted (owner, 2026-11-28) |
-| DM-12 | Runtime database role separate from the Flyway owner, with column-level `UPDATE` grants only as NFR-9 lists them, and no `UPDATE`, `DELETE` or `TRUNCATE` on `audit_record` and `assignment`; recorded in ADR-0002 (suggestion 9, round 2 suggestion 8) | application-only discipline; table-level `UPDATE` grants | accepted (owner, 2026-11-28) |
+| DM-12 | Runtime database role separate from the Flyway owner, with grants exactly as the NFR-9 allow-list lists them (catalog test AC-320), column-level `UPDATE` grants only, and no `UPDATE`, `DELETE` or `TRUNCATE` on `audit_record` and `assignment`. The `employee` lock grant is `UPDATE (lock_anchor)` on a dedicated data-free column, not `display_name` (OD-5, revision 3.3); recorded in ADR-0002 (suggestion 9, round 2 suggestion 8) | application-only discipline; table-level `UPDATE` grants; `UPDATE (display_name)` as the lock grant | accepted (owner, 2026-11-28; `lock_anchor` 2026-11-29) |
 | DM-13 | Qualification rows of one code merged like availability before evaluation (suggestion 25) | forbid touching and overlapping rows by constraint | accepted (owner, 2026-11-28) |
 | DM-14 | Lock modes: `FOR NO KEY UPDATE` on shift and employee rows, `FOR UPDATE` on job rows | `FOR UPDATE` on all rows | accepted (owner, 2026-11-28) |
 | DM-15 | Version before capacity in manual confirmation. Two confirmations with the same `expectedShiftVersion` give the loser `SHIFT_VERSION_CONFLICT`, also for the last slot. `SHIFT_FULL` answers only a request with the current version on a full shift (AC-130, AC-132, AC-291). Follow-up for slice 2 and the frontend: the last-slot loser sees `SHIFT_VERSION_CONFLICT`, refreshes, and may then see the shift as full (round 2 suggestion 27) | capacity before version, so the last-slot loser gets `SHIFT_FULL` | accepted (owner, 2026-11-28) |
@@ -547,6 +569,9 @@ Unverified until the slice 3 run on the pinned image:
 | DM-17 | Mutating requests check CSRF before authentication (the framework's default filter order), with `CookieCsrfTokenRepository` (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). The token survives a restart, so a POST with a pre-restart session gets 401, not 403 (round 2 W4) | a session-stored CSRF token, which answers 403 after a restart and hides the need to re-authenticate | accepted (owner, 2026-11-28) |
 | DM-18 | Login: one failure handler for every `AuthenticationException`; `enabled` evaluated after the password comparison (round 2 suggestion 10) | the framework's default pre-authentication `enabled` check, with the timing residual recorded | accepted (owner, 2026-11-28) |
 | DM-19 | Apply assignment-ID collision, found by the post-lock check or as `23505` on the `assignment` primary key, answers 409 `PROPOSAL_STALE` after the receipt re-read (round 2 suggestion 26) | a dedicated collision code (former OQ-7 item) | accepted (owner, 2026-11-28) |
+| DM-20 | One validated Optimization properties type for executor and timeout settings; the context refuses to start unless permits = threads + queue capacity, internal queue ≥ permits, execution timeout > solver budget and queue timeout > ⌈queue capacity ÷ threads⌉ × execution timeout (A6) | unchecked settings spread over several beans | accepted (owner, 2026-11-29, revision 3.3) |
+| DM-21 | Lock waits outside HTTP: the worker does not retry a 55P03 or 40P01 and leaves the job to the matching timeout writer; scheduled writers retry the job on their next run; both log one locking-defect event (D1) | in-task retry loop in the worker | accepted (owner, 2026-11-29, revision 3.3) |
+| DM-22 | Every SQLSTATE or `DataAccessException` without a mapped outcome answers 500 with one static problem body and the `traceId`, logged once with the SQLSTATE only (S3) | framework default error body | accepted (owner, 2026-11-29, revision 3.3) |
 
 ## Technical acceptance criteria (EARS)
 
@@ -556,7 +581,7 @@ Terms used by the criteria (revision 3):
 
 - Concealment-equal (round 2 suggestion 5): two responses are concealment-equal when their status codes are equal, their problem bodies are equal after removing `traceId` and `instance`, and their sets of response header names are equal.
 - Mutating request: `POST` (all P0 writes, login and logout). Safe request: `GET`.
-- Structural criteria that issue SQL directly and expect a constraint SQLSTATE (AC-3, AC-4, AC-5, AC-7, AC-11, AC-15–AC-19, AC-23, AC-24, AC-81, AC-96, AC-103, AC-154, AC-170, AC-189, AC-266) run as the schema owner. The constraint then answers, not a missing grant: AC-17 and AC-23 would otherwise meet 42501. Privilege criteria (AC-206, AC-259–AC-262), application-level persistence criteria (AC-104, AC-105) and every request-level test run as the runtime role (AC-207).
+- Structural criteria that issue SQL directly and expect a constraint SQLSTATE (AC-3, AC-4, AC-5, AC-7, AC-11, AC-15–AC-19, AC-23, AC-24, AC-81, AC-96, AC-103, AC-154, AC-170, AC-189, AC-266) run as the schema owner. The constraint then answers, not a missing grant: AC-17 and AC-23 would otherwise meet 42501. Privilege criteria (AC-206, AC-259–AC-261, AC-299–AC-302, AC-320, AC-321), application-level persistence criteria (AC-104, AC-105) and every request-level test run as the runtime role (AC-207).
 
 ### Evidence probes (suggestion 16, F24, round 2)
 
@@ -567,22 +592,25 @@ Terms used by the criteria (revision 3):
   - In GET handlers, `isCurrentTransactionReadOnly()` and `SHOW transaction_read_only` confirm a read-only transaction (AC-208).
   - When the application boundary starts a post-failure re-read, `isActualTransactionActive()` is false (AC-234).
 - Snapshot consistency: the seam switch `COMMIT_BETWEEN_SNAPSHOT_READS` commits an assignment from another connection between two snapshot queries (AC-53, AC-163).
-- Clock: a controllable `Clock` bean drives expiry, queue timeout and the expiry race (AC-62, AC-64, AC-166, AC-167, AC-174–AC-176).
-- Log capture: an in-memory appender records every log event of a test. The test runs with the log levels of the production configuration, so a test-only level can neither hide nor add an event (round 2 suggestion 2; AC-110, AC-153, AC-223, AC-244).
+- Clock: a controllable `Clock` bean drives expiry, queue timeout, execution timeout and the expiry race (AC-62, AC-64, AC-166, AC-167, AC-174–AC-176, AC-305–AC-307). In these tests the queue-timeout and execution-timeout writers are triggered once per writer interval of controllable-clock time, so "timeout + writer interval" is measured on that clock (revision 3.3).
+- Log capture: an in-memory appender records every log event of a test. The test runs with the log levels of the production configuration, so a test-only level can neither hide nor add an event (round 2 suggestion 2; AC-110, AC-153, AC-223, AC-244, AC-303, AC-314, AC-319, AC-325, AC-326).
+- Lock-timeout probe (revision 3.3): the test binding of the fault-injection seam reads `current_setting('lock_timeout')` on the transaction's own connection immediately before the first locking statement of each transaction listed in NFR-3 (AC-312). The concurrency suite reads `deadlock_timeout` on a pooled application connection before its first race (AC-313).
+- Catalog grant test (revision 3.3, S2): connected as the runtime role, the test reads `information_schema.role_table_grants`, `information_schema.column_privileges` and `has_table_privilege(…, 'TRUNCATE')` for every table of the application schema and `flyway_schema_history`, and compares the result with the NFR-9 allow-list as sets (AC-320).
 - Time-zone probe (round 2 suggestion 25): the test starts the JVM with default zone `America/New_York` and sets the session `TimeZone` `Asia/Kathmandu` on every pooled connection after connect (for example the pool's connection init SQL). Before the measured requests it asserts `ZoneId.systemDefault()` and `SHOW TimeZone` on a pooled connection (AC-287, AC-288).
 - Call spies (test-only): count, per request, the Access caller lookups (AC-272), the invocations of `*Unscoped` read methods (AC-258) and the password encoder comparisons (AC-268).
-- Executor probes (test-only): a task-end latch and a free-permit gauge (AC-223–AC-226, AC-294).
+- Executor probes (test-only): a task-end latch, a free-permit gauge and a solver-entered latch per job (AC-223–AC-226, AC-294, AC-304, AC-309).
 - Constraint-drop migration (round 3): the AC-242 failing run drops the `assignment` exclusion constraint with a migration that lives only under test resources, in a Flyway location enabled only for that run, applied to its own fresh Testcontainers database. No other test shares that database, so the real-23P01 evidence of AC-20, AC-110 and AC-113 never depends on test order (AC-295, AC-296).
 - Direct-write proposal fixture (round 2 suggestion 24): for AC-70's replacement AC-289, AC-120, AC-150, AC-151, AC-155 and AC-290, the test inserts a COMPLETED job and its proposal rows directly. Target versions come from the current shift rows, policy values from the running properties, and fingerprints and windows are computed through `scheduling.api` from current state. Before the apply under test, the test first recomputes each fixture fingerprint with the apply-time inputs and asserts equality. A rejection then comes from the case under test and not from fixture drift.
-- Live 55P03 (round 2 suggestion 29): a test connection holds the target shift row lock. The writer runs with a lock wait timeout shorter than the per-iteration test timeout (the ADR-0002 value or a test override). Its lock request then ends with 55P03 (AC-110, AC-111, AC-114).
-- Live 40P01 (round 2 suggestion 29): a test connection locks the employee row. The manual confirmation locks the shift row and blocks on the employee row. When `pg_locks` shows the writer waiting, the test connection requests the writer's shift row. The test connection's session uses a `deadlock_timeout` longer than the writer's, so the writer's deadlock check runs first and the writer receives 40P01 (design intent, confirmed in slice 3; AC-110, AC-111, AC-114).
+- Live 55P03 (round 2 suggestion 29): a test connection holds the target shift row lock. The writer runs with a lock wait timeout shorter than the per-iteration test timeout (the ADR-0002 value or a test override). Its lock request then ends with 55P03 (AC-110, AC-114, AC-317).
+- Live 40P01 (round 2 suggestion 29): a test connection locks the employee row. The manual confirmation locks the shift row and blocks on the employee row. When `pg_locks` shows the writer waiting, the test connection requests the writer's shift row. The test connection's session uses a `deadlock_timeout` longer than the writer's, so the writer's deadlock check runs first and the writer receives 40P01 (design intent, confirmed in slice 3; AC-110, AC-114, AC-317). This needs the writer's `deadlock_timeout` below its lock wait timeout (AC-313).
 - Fault-injection seam `WritePathFaultInjection`, not shipped (F24): a hook inside the Scheduling and Optimization write paths. Its production binding does nothing, and only the test sources contain the switching implementation (AC-109). The switches are:
   - `SKIP_OVERLAP_CHECK`, `SKIP_SHIFT_LOCK`, `SKIP_EMPLOYEE_LOCK`, `SKIP_JOB_LOCK`, `SKIP_DEPARTMENT_CHECK` (the employee lookup is no longer filtered by the shift's department).
   - `LOCK_FOR_UPDATE`: shift and employee locks in the pre-OD-2 mode.
   - `LOCK_PER_ID_IN_INPUT_ORDER`: the shift and employee batch locks issue one statement per ID in the caller's input order.
   - `PRE_LOCK_ENTITY_LOAD`: checks use a shift entity loaded before the lock.
   - `SKIP_POST_LOCK_REREAD`, `SKIP_POST_FAILURE_REREAD` (the boundary maps a SQLSTATE without the new-transaction re-read), `SKIP_REPLAY_BEFORE_STALE`, `FAIL_TASK_SUBMIT`, `COMMIT_BETWEEN_SNAPSHOT_READS`.
-  - Pause points, each released by the test: `PAUSE_AFTER_SCOPED_LOOKUP` (manual confirmation, after the scoped shift lookup), `PAUSE_AFTER_POST_LOCK_READS` (apply, after its post-lock reads and clock read), `PAUSE_BETWEEN_CHILD_INSERTS` (worker RUNNING → COMPLETED, after its first child insert that references a `shift` or `employee` row).
+  - `WRITE_UNGRANTED_COLUMN` (revision 3.3, S3): the manual confirmation transaction also issues an `UPDATE` of `shift.required_headcount`, which the runtime role may not update, so the request meets a real 42501 (AC-318, AC-319).
+  - Pause points, each released by the test: `PAUSE_AFTER_SCOPED_LOOKUP` (manual confirmation, after the scoped shift lookup), `PAUSE_AFTER_POST_LOCK_READS` (apply, after its post-lock reads and clock read), `PAUSE_BETWEEN_CHILD_INSERTS` (worker RUNNING → COMPLETED, after its first child insert that references a `shift` or `employee` row), `PAUSE_BEFORE_COMPLETED` (revision 3.3: worker, after the solver returned and the worker's own execution-deadline check passed, before its RUNNING → COMPLETED transaction begins; AC-307).
 
   Tests also use a blocking test solver with scripted output. A real `23P01` (AC-20, AC-110, AC-113) comes from `SKIP_OVERLAP_CHECK` in a sequential test or from `SKIP_EMPLOYEE_LOCK` in a concurrent one. A real `23503` (AC-274) comes from `SKIP_DEPARTMENT_CHECK` with an other-department employee. A real `23505` on the `assignment` primary key at apply (AC-290) comes from `PAUSE_AFTER_POST_LOCK_READS`: while the apply is paused, a manual confirmation commits one of the proposal's assignment IDs on a non-target shift for an employee the proposal does not select. NFR-4 maps each concurrency criterion to its switch set.
 
@@ -604,7 +632,7 @@ Terms used by the criteria (revision 3):
 - SPEC-01-AC-14 [Unwanted behavior, must, verify: api-live; refines BR-007] IF the configured minimum rest or weekly planned limit is missing or not positive, THEN the service shall fail at startup.
 - SPEC-01-AC-94 [Event-driven, must, verify: unit; refines BR-004] WHEN qualification validity is evaluated for a shift `[s, e)`, the domain shall accept it only if the union of the employee's rows for the required qualification, with touching and overlapping rows merged, contains `[s, e)`.
 - SPEC-01-AC-95 [Event-driven, must, verify: unit; refines BR-004] WHEN the employee's rows for the required qualification are `[a, b)` and `[b, open end)` and the shift starts before `b` and ends after `b`, the domain shall report the qualification rule as satisfied.
-- SPEC-01-AC-96 [Unwanted behavior, must, verify: api-live; refines BR-002, BR-010; pending OQ-5] IF an instant with non-zero seconds or microseconds is inserted into an instant column of `shift`, `employee_availability`, `employee_absence` or `employee_qualification`, THEN the database shall reject the row with SQLSTATE 23514 under session `TimeZone` `UTC` and under `Asia/Kathmandu`.
+- SPEC-01-AC-96 [Unwanted behavior, must, verify: api-live; refines BR-002, BR-010; OQ-5 closed, O1] IF an instant with non-zero seconds or microseconds is inserted into an instant column of `shift`, `employee_availability`, `employee_absence` or `employee_qualification`, THEN the database shall reject the row with SQLSTATE 23514 under session `TimeZone` `UTC` and under `Asia/Kathmandu`.
 - SPEC-01-AC-97 [Ubiquitous, must, verify: static; refines BR-007] The minimum rest and weekly planned limit shall be bound by exactly one validated configuration properties type, owned by Scheduling.
 - SPEC-01-AC-98 [Event-driven, must, verify: api-live; refines AC-019, BR-010] WHEN the workload of week 2026-10-19 is read for an employee whose only assignment is 2026-10-24 22:00 → 2026-10-25 06:00 Europe/Berlin, the API shall return 540 planned minutes.
 - SPEC-01-AC-99 [Event-driven, must, verify: api-live; refines AC-019, BR-010] WHEN the workload of week 2027-03-22 is read for an employee whose only assignment is 2027-03-27 22:00 → 2027-03-28 06:00 Europe/Berlin, the API shall return 420 planned minutes.
@@ -634,11 +662,14 @@ Terms used by the criteria (revision 3):
 - SPEC-01-AC-108 [Ubiquitous, must, verify: static; refines BR-008, BR-009] The assignment persistence type shall be immutable, with no setter and no participation in dirty checking.
 - SPEC-01-AC-109 [Ubiquitous, must, verify: static; refines BR-009] The production artifact shall contain no implementation of the fault-injection seam that skips a check, a lock or a re-read.
 - SPEC-01-AC-110 [Unwanted behavior, must, verify: api-live; refines BR-009] IF a writer receives SQLSTATE 23P01, 40P01 or 55P03, THEN the service shall log exactly one locking-defect event carrying the request's `traceId`.
-- SPEC-01-AC-111 [Unwanted behavior, must, verify: api-live; refines BR-011, BR-001] IF a write fails with SQLSTATE 23505, 23P01, 23503, 40P01 or 55P03, THEN the problem body shall contain no SQLSTATE, constraint, table or column name and no database message.
+- ~~SPEC-01-AC-111 [Unwanted behavior, must, verify: api-live; refines BR-011, BR-001] IF a write fails with SQLSTATE 23505, 23P01, 23503, 40P01 or 55P03, THEN the problem body shall contain no SQLSTATE, constraint, table or column name and no database message.~~ Replaced by AC-317 (revision 3.3, S3: every SQLSTATE).
 - SPEC-01-AC-112 [Unwanted behavior, must, verify: api-live; refines OPT-AC-06, OPT-BR-02, BR-009] IF an apply transaction fails with SQLSTATE 23505 or 23P01 and the receipt re-read by `job_id` in a new transaction finds a receipt with the caller and the requested `proposal_version`, THEN the API shall return 200 with that stored receipt.
 - SPEC-01-AC-113 [Unwanted behavior, must, verify: api-live; refines OPT-AC-05, BR-009] IF an apply transaction fails with SQLSTATE 23505 or 23P01 and the receipt re-read finds no receipt, THEN the API shall return 409 `PROPOSAL_STALE` and persist no row of the batch.
 - SPEC-01-AC-114 [Unwanted behavior, must, verify: api-live; refines BR-009, BR-012] IF a write transaction ends with SQLSTATE 40P01 or 55P03, THEN the API shall return 503 and persist no row from that transaction.
 - SPEC-01-AC-290 [Unwanted behavior, must, verify: api-live; refines OPT-AC-05, OPT-AC-06, BR-009] IF an apply transaction fails with SQLSTATE 23505 on the `assignment` primary key and the receipt re-read finds no receipt, THEN the API shall return 409 `PROPOSAL_STALE` and persist no row of the batch.
+- SPEC-01-AC-317 [Unwanted behavior, must, verify: api-live; refines BR-011, BR-001] IF a request fails with any SQLSTATE or with any `DataAccessException`, THEN the problem body shall contain no SQLSTATE, constraint, table or column name and no database message. Test: the SQLSTATEs of AC-20, AC-112–AC-114, AC-274 and AC-290, plus 42501 from `WRITE_UNGRANTED_COLUMN`.
+- SPEC-01-AC-318 [Unwanted behavior, must, verify: api-live; refines BR-011, BR-001] IF a request fails with a SQLSTATE that the Response mapping table does not list, or with a `DataAccessException` that carries no listed SQLSTATE, THEN the API shall return 500 with a problem body that carries the request's `traceId` and is otherwise equal for every such cause. Probe: `WRITE_UNGRANTED_COLUMN` (42501).
+- SPEC-01-AC-319 [Unwanted behavior, must, verify: api-live; refines BR-011] IF the API returns the 500 of AC-318, THEN the log capture shall contain exactly one event for that request, carrying the SQLSTATE (the exception class name when there is none) and the `traceId`, and no database message.
 
 ### Department isolation (OD-1)
 
@@ -664,7 +695,7 @@ Terms used by the criteria (revision 3):
 - SPEC-01-AC-294 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN 20 starts are accepted one after another on an executor configured with 1 worker thread and queue capacity 0, each start issued once the previous job's test solver has returned and repeated with the same `optimizationId` after a 503 until it returns 202, the number of `optimization_job` rows shall equal the number of 202 responses and every one of those jobs shall reach COMPLETED. Failing run: an executor whose internal queue is a `SynchronousQueue` with rejection mapped to 503 makes this criterion fail (a retry then returns 200 for a row that never ran, or the row count exceeds the 202 count).
 - SPEC-01-AC-295 [Ubiquitous, must, verify: static; refines BR-006, BR-009] The production artifact shall contain no migration that drops or alters the `assignment` exclusion constraint; the test-only migration used by the AC-242 failing run lives only under test resources.
 - SPEC-01-AC-296 [Event-driven, must, verify: api-live; refines BR-006, BR-009] WHEN a test that relies on a real 23P01 (AC-20, AC-110, AC-113) starts, it shall first assert in `pg_constraint` that the `assignment` exclusion constraint exists (`contype = 'x'`).
-- SPEC-01-AC-297 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN a job has been RUNNING for longer than the execution timeout because its worker has not returned, the execution-timeout writer shall set it to FAILED with `failure_code = EXECUTION_TIMEOUT` and `finished_at`, and GET status shall report FAILED. Test: blocking test solver that never returns, controllable `Clock`.
+- ~~SPEC-01-AC-297 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN a job has been RUNNING for longer than the execution timeout because its worker has not returned, the execution-timeout writer shall set it to FAILED with `failure_code = EXECUTION_TIMEOUT` and `finished_at`, and GET status shall report FAILED. Test: blocking test solver that never returns, controllable `Clock`.~~ Replaced by AC-306 (revision 3.3, OD-7: bound by execution timeout + writer interval).
 - SPEC-01-AC-298 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, OPT-BR-02] IF a worker reaches its RUNNING → COMPLETED step after the execution-timeout writer has marked the job FAILED, THEN the worker shall write no proposal row and leave the job FAILED, and the permit shall be released when the worker thread ends. Failing run: `SKIP_JOB_LOCK` with the compare-and-set predicate removed in a test-only variant.
 
 ### Lock coverage
@@ -779,6 +810,32 @@ Terms used by the criteria (revision 3):
 - SPEC-01-AC-281 [Unwanted behavior, must, verify: api-live; refines OPT-AC-01] IF two starts with one `optimizationId` and a different department or week run concurrently while at least two executor permits are free, THEN exactly one shall return 202 and the other 409 `OPTIMIZATION_ID_REUSED`.
 - SPEC-01-AC-282 [Event-driven, must, verify: api-live; refines OPT-AC-01] WHEN the race of AC-281 has finished, exactly one job row shall exist, carrying the department and week of the request that returned 202.
 
+Hung workers, execution timeout and executor (revision 3.3; OD-6, OD-7, D2, D3, D4, A6):
+
+- SPEC-01-AC-303 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN the execution-timeout writer sets a job to FAILED with `EXECUTION_TIMEOUT`, the log capture shall contain exactly one `worker.hung` event for that job, carrying the job ID and a `traceId` and no exception text.
+- SPEC-01-AC-304 [Complex, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] WHILE both worker threads of an executor configured with 2 worker threads and queue capacity 2 are held by test solvers that never return, WHEN a third start arrives, the API shall return 202.
+- SPEC-01-AC-305 [Complex, must, verify: api-live; refines OPT-AC-02] WHILE the hung workers of AC-304 still hold both threads, WHEN the controllable Clock has passed the third job's `created_at` + queue timeout + queue-timeout writer interval, the third job shall be FAILED with `failure_code = QUEUE_TIMEOUT`.
+- SPEC-01-AC-306 [Complex, must, verify: api-live; refines OPT-AC-02] WHILE a job's worker is held by a test solver that never returns, WHEN the controllable Clock has passed the job's `started_at` + execution timeout + execution-timeout writer interval, the job shall be FAILED with `failure_code = EXECUTION_TIMEOUT` and `finished_at` set, in the database and in GET status.
+- SPEC-01-AC-307 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, OPT-BR-02] IF the worker's RUNNING → COMPLETED transaction and the execution-timeout writer's RUNNING → FAILED transaction run concurrently for one job, THEN the end state shall be either COMPLETED with exactly one `optimization_proposal` row or FAILED with `failure_code = EXECUTION_TIMEOUT` and no `optimization_proposal` row. Test (NFR-4): the worker is held at `PAUSE_BEFORE_COMPLETED`, the controllable Clock is moved past `started_at` + execution timeout, then the worker and one writer run are released together at a barrier, 20 iterations.
+- SPEC-01-AC-308 [Ubiquitous, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] The optimization executor's core pool size and maximum pool size shall each equal the configured worker-thread count.
+- SPEC-01-AC-309 [Event-driven, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] WHEN two starts are accepted on an executor configured with 2 worker threads and queue capacity 2 and each job's blocking test solver waits for release, both jobs shall be RUNNING at the same time, with both solver-entered latches open before either solver is released. Failing run: core size 1 and maximum size 2 with an internal queue of 4 leave the second job QUEUED.
+- SPEC-01-AC-310 [Ubiquitous, must, verify: static; refines OPT-AC-01, OPT-AC-02] The worker-thread count, queue capacity, executor internal work-queue capacity, solver budget, execution timeout, queue timeout and the two timeout-writer intervals shall be bound by exactly one validated configuration properties type, owned by Optimization.
+- SPEC-01-AC-311 [Unwanted behavior, must, verify: api-live; refines OPT-AC-01, OPT-AC-02] IF the Optimization properties break any startup rule listed under "Optimization properties" (worker threads below 1, queue capacity below 0, a non-positive duration, a configured permit count other than worker threads + queue capacity, an internal work-queue capacity below the permit count, an execution timeout not greater than the solver budget, or a queue timeout not greater than ⌈queue capacity ÷ worker threads⌉ × execution timeout), THEN the application context shall fail to start. Test: one context start per rule.
+
+Lock waits outside HTTP (revision 3.3, D1):
+
+- SPEC-01-AC-312 [Event-driven, must, verify: api-live; refines BR-009, OPT-AC-02] WHEN a transaction listed in NFR-3 issues its first locking statement, the effective `lock_timeout` of its connection shall equal the configured lock wait timeout (lock-timeout probe).
+- SPEC-01-AC-313 [Event-driven, must, verify: api-live; refines BR-009] WHEN the concurrency suite starts, it shall first assert that `deadlock_timeout` on a pooled application connection is less than the configured lock wait timeout.
+- SPEC-01-AC-314 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, BR-009] IF a transaction of the worker, the queue-timeout writer, the execution-timeout writer or retention cleanup ends with SQLSTATE 55P03 or 40P01, THEN the log capture shall contain exactly one locking-defect event carrying the job ID, the SQLSTATE and a `traceId`.
+- SPEC-01-AC-315 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02] IF the worker's QUEUED → RUNNING or RUNNING → COMPLETED transaction ends with SQLSTATE 55P03, THEN the job shall end FAILED with `QUEUE_TIMEOUT` (from QUEUED) or `EXECUTION_TIMEOUT` (from RUNNING) and no `optimization_proposal` row once the matching timeout writer has run after its timeout. Test: a test connection holds the job row `FOR UPDATE` until the worker's 55P03.
+- SPEC-01-AC-316 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, OPT-AC-06] IF the queue-timeout writer, the execution-timeout writer or retention cleanup cannot change a due job in one run because another transaction holds that job's row lock, THEN its first run after the lock is released shall change that job.
+
+Worker logs and snapshot types (revision 3.3, S4):
+
+- SPEC-01-AC-324 [Ubiquitous, must, verify: static; refines BR-011, AC-021] No snapshot read result type of `workforce.api` or `scheduling.api`, no input type of `scheduling.api` and no type of Optimization's planning model shall declare a field named `displayName` or `display_name`.
+- SPEC-01-AC-325 [Unwanted behavior, must, verify: api-live; refines BR-011, AC-021] IF the test solver throws an exception whose message contains a fixture employee's display name, THEN the log capture shall not contain that display name.
+- SPEC-01-AC-326 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, BR-011] IF the solver throws for a RUNNING job, THEN the log capture shall contain exactly one worker-failure event carrying the job ID, `SOLVER_ERROR` and the exception class name.
+
 ### Retention and applicability
 
 - SPEC-01-AC-61 [Event-driven, must, verify: api-live; refines OPT-AC-06] WHEN retention cleanup processes a job, the service shall delete its proposal child rows under the job row lock only if no apply receipt exists and `expires_at` has passed.
@@ -830,7 +887,7 @@ Terms used by the criteria (revision 3):
 ### Audit
 
 - SPEC-01-AC-78 [Event-driven, must, verify: api-live; refines AC-021, BR-012] WHEN a manual confirmation commits, its transaction shall contain exactly one `audit_record` row with actor, assignment, `occurred_at`, `action = ASSIGNMENT_CONFIRMED` and `outcome = SUCCEEDED`.
-- SPEC-01-AC-79 [Event-driven, must, verify: api-live; refines OPT-AC-06, BR-012] WHEN an apply commits n additions, its transaction shall contain exactly n `audit_record` rows carrying its `optimization_id` (DM-5; revised if OQ-4 resolves otherwise).
+- SPEC-01-AC-79 [Event-driven, must, verify: api-live; refines OPT-AC-06, BR-012] WHEN an apply commits n additions, its transaction shall contain exactly n `audit_record` rows carrying its `optimization_id` (DM-5; OQ-4 closed, O1).
 - SPEC-01-AC-80 [Unwanted behavior, must, verify: api-live; refines BR-012, AC-013] IF a write transaction rolls back, THEN no `audit_record` row from it shall persist.
 - SPEC-01-AC-81 [Unwanted behavior, must, verify: api-live; refines OPT-AC-06, AC-016] IF a second `audit_record` row for one `assignment_id` is inserted, THEN the database shall reject it with SQLSTATE 23505.
 - SPEC-01-AC-82 [Ubiquitous, must, verify: api-live; refines AC-021, BR-011] The `audit_record` and `employee_absence` tables shall have no column for names, free text, request payloads, reason codes or absence reasons.
@@ -905,7 +962,18 @@ Column-level grants (round 2 suggestion 8):
 - SPEC-01-AC-259 [Unwanted behavior, must, verify: api-live; refines BR-009, OPT-BR-02] IF the runtime database role issues an `UPDATE` of a `shift` column other than `version`, THEN the database shall reject it with SQLSTATE 42501.
 - SPEC-01-AC-260 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02] IF the runtime database role issues an `UPDATE` of an `optimization_job` column other than `status`, `started_at`, `finished_at` and `failure_code`, THEN the database shall reject it with SQLSTATE 42501.
 - SPEC-01-AC-261 [Unwanted behavior, must, verify: api-live; refines OPT-AC-06, OPT-BR-02] IF the runtime database role issues an `UPDATE` of an `optimization_proposal` column other than `body_purged_at`, THEN the database shall reject it with SQLSTATE 42501.
-- SPEC-01-AC-262 [Unwanted behavior, must, verify: api-live; refines BR-001, BR-009] IF the runtime database role issues an `UPDATE` of any column of a Workforce or Access table other than the one `employee` column that ADR-0002 grants for row locking, THEN the database shall reject it with SQLSTATE 42501.
+- ~~SPEC-01-AC-262 [Unwanted behavior, must, verify: api-live; refines BR-001, BR-009] IF the runtime database role issues an `UPDATE` of any column of a Workforce or Access table other than the one `employee` column that ADR-0002 grants for row locking, THEN the database shall reject it with SQLSTATE 42501.~~ Replaced by AC-299 (revision 3.3, OD-5: the column is named).
+- SPEC-01-AC-299 [Unwanted behavior, must, verify: api-live; refines BR-001, BR-009] IF the runtime database role issues an `UPDATE` of any column of a Workforce or Access table other than `employee.lock_anchor`, THEN the database shall reject it with SQLSTATE 42501.
+- SPEC-01-AC-300 [Unwanted behavior, must, verify: api-live; refines BR-009, AC-021] IF the runtime database role issues `UPDATE employee SET display_name = …`, THEN the database shall reject it with SQLSTATE 42501.
+- SPEC-01-AC-301 [Event-driven, must, verify: api-live; refines BR-009, AC-015] WHEN the runtime database role issues `SELECT id FROM employee WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE` inside a transaction, in the same test as AC-300, the database shall return the requested IDs without error.
+- SPEC-01-AC-302 [Unwanted behavior, must, verify: api-live; refines BR-009] IF the runtime database role issues an `UPDATE` that sets `employee.lock_anchor` to a value other than 0, THEN the database shall reject it with SQLSTATE 23514.
+- SPEC-01-AC-320 [Event-driven, must, verify: api-live; refines BR-009, BR-012] WHEN the catalog grant test runs as the runtime database role, the table privileges from `information_schema.role_table_grants`, the column privileges from `information_schema.column_privileges` and the result of `has_table_privilege(…, 'TRUNCATE')` for every table of the application schema and `flyway_schema_history` shall equal the NFR-9 allow-list exactly.
+- SPEC-01-AC-321 [Unwanted behavior, must, verify: api-live; refines OPT-BR-02, OPT-AC-05] IF the runtime database role issues an `UPDATE` of any column of `proposal_change`, THEN the database shall reject it with SQLSTATE 42501.
+
+Response caching (revision 3.3, S5):
+
+- SPEC-01-AC-322 [Event-driven, must, verify: api-live; refines BR-001, AC-018] WHEN the API answers an authenticated GET of job status, job result, an assignment receipt (`/shifts/{shiftId}/assignments/{assignmentId}`) or shift candidates, with 200 and with 404, the response shall carry a `Cache-Control` header that contains `no-store`.
+- SPEC-01-AC-323 [Ubiquitous, must, verify: static; refines BR-001, AC-018] No class in a `web` package shall set, add or override the `Cache-Control` header.
 
 Passwords and login (round 2 suggestions 9, 10):
 
@@ -958,6 +1026,14 @@ Revocation during a session and the caller snapshot (round 2 suggestion 11):
 | Finished task has released its permit, its thread is still busy | The executor queues the next submission instead of rejecting it (AC-223, AC-226) |
 | Task submission fails after the job committed | The permit is released at once (AC-225). The job stays QUEUED until the queue-timeout writer sets FAILED `QUEUE_TIMEOUT` (AC-166) |
 | Worker and queue-timeout writer race | Compare-and-set predicate on the expected prior status; exactly one wins, with or without the job lock (AC-168, AC-169) |
+| Worker never returns | The execution-timeout writer sets FAILED `EXECUTION_TIMEOUT` by `started_at` + execution timeout + writer interval and logs one `worker.hung` event (AC-306, AC-303). The thread and permit stay held |
+| Two hung workers on 2 threads (OD-6) | A third start with a free permit answers 202 and its job ends FAILED `QUEUE_TIMEOUT` (AC-304, AC-305). Later starts do the same until the queue permits are used up, then answer 503 until restart. No admission rule |
+| Worker reaches COMPLETED while the execution-timeout writer marks the job | Compare-and-set on RUNNING: COMPLETED with one proposal, or FAILED `EXECUTION_TIMEOUT` with none (AC-307, AC-298) |
+| Two starts on 2 idle threads | Both run at once; core pool size equals maximum size (AC-308, AC-309) |
+| Inconsistent Optimization properties | The application context does not start (AC-311) |
+| Lock timeout or deadlock in the worker or a scheduled writer | Rollback and one locking-defect event (AC-314). The worker does not retry, and the timeout writer settles the job (AC-315). A scheduled writer retries on its next run (AC-316). Restart marking: OQ-11 |
+| Unmapped SQLSTATE or `DataAccessException` in a request | 500 with one static problem body and the `traceId`, logged once with the SQLSTATE only (AC-318, AC-319, AC-317) |
+| Solver exception message contains a name | The worker logs job ID, `SOLVER_ERROR` and exception class only (AC-326, AC-325) |
 | POST with a pre-restart session and a valid `XSRF-TOKEN` | CSRF passes because the token lives in the cookie, then authentication answers 401 (AC-238) |
 | User disabled during a session | 401 on the next request and the session is invalidated (AC-269, AC-270) |
 | Department removed from a user's scope during a session | Unknown-ID 404 for that department's resources (AC-271) |
@@ -984,7 +1060,7 @@ Revocation during a session and the caller snapshot (round 2 suggestion 11):
 
 - NFR-1 Deadlock freedom (OD-2, DM-14, round 2 W2): writers take row locks in the partial order job (`FOR UPDATE`) → shift (`FOR NO KEY UPDATE`) → employee (`FOR NO KEY UPDATE`). Each set is locked in one statement of the form `SELECT id FROM <shift | employee> WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE`. PostgreSQL's `uuid` order therefore fixes the lock order. No Java sort determines it, because `java.util.UUID.compareTo` differs from that order for IDs at or above `80…` in either half. The requested IDs are deduplicated first, and the distinct requested IDs are compared with the returned IDs (set semantics; AC-124, AC-229). Inserts that reference shift or employee rows (assignment, proposal children) take implicit `FOR KEY SHARE` locks. These are compatible with `FOR NO KEY UPDATE` and never wait for a writer, in any order. They conflict only with `FOR UPDATE`, `DELETE` or a key-column `UPDATE`, and no runtime writer issues those on these tables (`shift.version` is in no unique constraint). The job lock stays `FOR UPDATE` because every insert that references a job row runs in a transaction that already holds that job's lock. Evidence: AC-126, AC-128, AC-129, AC-228, AC-230, AC-231 and the races of NFR-4 end without SQLSTATE 40P01 and without a hang beyond the per-iteration test timeout (OQ-9).
 - NFR-2 Bounded lock scope: no external call, solver run or HTTP request inside a write transaction. An apply locks at most the department-week target shifts and at most 20 employees on the seed dataset.
-- NFR-3 Bounded lock wait: writers use a lock wait timeout (value proposed in ADR-0002, owner to accept). Expiry (55P03) or a detected deadlock (40P01) rolls the transaction back, answers 503 without database detail per API design 5, and logs one locking-defect event (AC-110, AC-111, AC-114). The client reconciles before retrying.
+- NFR-3 Bounded lock wait (revision 3.3, D1): every runtime read-write transaction sets the lock wait timeout, 2 s per lock attempt (accepted initial value, ADR-0002; OQ-9 closed). These are manual confirmation, the start insert, apply, the worker's QUEUED → RUNNING, RUNNING → COMPLETED and RUNNING → FAILED transactions, the queue-timeout writer, the execution-timeout writer, restart marking and retention cleanup (AC-312). Read-only transactions (GET handlers, snapshot capture) and the post-failure re-reads take no row lock. PostgreSQL applies `lock_timeout` to each lock acquisition attempt separately, not to a statement or a transaction. A statement that locks several rows can wait once per row, so no per-apply or per-transaction bound on the total lock wait is derived from the timeout. `deadlock_timeout` stays below the lock wait timeout, so a lock cycle ends with 40P01 from the deadlock check before a 55P03 can hide it; the concurrency suite asserts this before its first race (AC-313). In a request, expiry (55P03) or a detected deadlock (40P01) rolls the transaction back, answers 503 without database detail per API design 5, and logs one locking-defect event (AC-110, AC-114, AC-317). The client reconciles before retrying. Outside a request, the worker and the scheduled writers follow lifecycle item 8 (AC-314–AC-316).
 - NFR-4 Concurrency evidence (round 2 W5): every criterion in the table below runs 20 iterations with fresh data. Two workers (three for AC-129) are released together at a barrier, and outcomes are collected with a timeout (`.claude/skills/hrm-postgres/references/concurrency-tests.md`). State is read in a fresh transaction. Each criterion maps to exactly one switch set: the one that removes the mechanism that protects it. A switch set is one switch, or one switch plus the removal of a second mechanism that would mask it. The evidence file names, per criterion, the switch set and the recorded failing outcome. If another mechanism turns out to mask the removed one, the failing run also removes it in a test-only variant and the evidence records this, as the table already does for AC-242. This applies, for example, if the slice 3 version-increment mechanism compares the old version in its `UPDATE`. The end-state criteria AC-131, AC-133, AC-136, AC-140, AC-142, AC-179, AC-181, AC-243 and AC-282 share the switch set of their race.
 
   | Criterion | Protecting mechanism | Switch set for the failing run | Recorded failing outcome |
@@ -1001,22 +1077,35 @@ Revocation during a session and the caller snapshot (round 2 suggestion 11):
   | AC-242 | employee lock; the exclusion constraint masks its absence (F20) | `SKIP_EMPLOYEE_LOCK` plus a test-only migration that drops the exclusion constraint (test resources only, in a Flyway location used only by this failing run, on its own fresh database; AC-295, AC-296). The pinned fixture keeps the two writers on different shift rows, so no shift lock serializes them | two overlapping assignment rows for E |
   | AC-141 | shift lock | `SKIP_SHIFT_LOCK`. Fixture: the two proposals fill the same last open slot of a shared target shift with different employees and share no selected employee | both applies return 200; the shared shift holds `required_headcount` + 1 assignments |
   | AC-168 | compare-and-set predicate on the expected prior status | none. The predicate protects the race without the job lock, so no failing run is required | — |
+  | AC-307 | compare-and-set predicate on RUNNING, serialized by the job lock (revision 3.3, D2) | `SKIP_JOB_LOCK` plus the compare-and-set predicate removed in a test-only variant, as for AC-298. `PAUSE_BEFORE_COMPLETED` and the clock move as in AC-307 | in at least one iteration, a FAILED `EXECUTION_TIMEOUT` job with an `optimization_proposal` row |
   | AC-281 | post-failure re-read by `optimizationId` | `SKIP_POST_FAILURE_REREAD` | the loser does not return 409 `OPTIMIZATION_ID_REUSED` |
   | AC-178 | post-lock re-read by `assignmentId` | `SKIP_POST_LOCK_REREAD` | the loser returns 409 `SHIFT_VERSION_CONFLICT` instead of 200 |
   | AC-180 | job lock, backed by replay before rejection | `SKIP_JOB_LOCK` + `SKIP_REPLAY_BEFORE_STALE` | the loser returns 409 `PROPOSAL_STALE` |
   | AC-182 | replay before rejection (the criterion's state already skips the job lock) | `SKIP_REPLAY_BEFORE_STALE` | the loser returns 409 `PROPOSAL_STALE` |
 
   Outside the table, `PRE_LOCK_ENTITY_LOAD` (F18, formerly listed for AC-130 and AC-132) backs AC-286. That is a paused, deterministic test, and its failing run shows the paused confirmation not returning `SHIFT_VERSION_CONFLICT` (round 2 suggestion 23).
-- NFR-5 Runtime mutability: P0 runtime `UPDATE` statements touch only `shift.version`, the status columns of `optimization_job` (`status`, `started_at`, `finished_at`, `failure_code`) and `optimization_proposal.body_purged_at`. Runtime `DELETE` statements touch only proposal child rows during cleanup. Each of these writes can be reached only from a POST handler, the worker, startup restart marking or a scheduled writer (cleanup, queue timeout). GET handlers run read-only transactions (AC-107, AC-208).
+- NFR-5 Runtime mutability: P0 runtime `UPDATE` statements touch only `shift.version`, the status columns of `optimization_job` (`status`, `started_at`, `finished_at`, `failure_code`) and `optimization_proposal.body_purged_at`. Runtime `DELETE` statements touch only proposal child rows during cleanup. Each of these writes can be reached only from a POST handler, the worker, startup restart marking or a scheduled writer (cleanup, queue timeout, execution timeout). No runtime statement updates `employee.lock_anchor`; its grant serves the employee lock only (NFR-9). GET handlers run read-only transactions (AC-107, AC-208).
 - NFR-6 Data minimization: the only personal attribute is a synthetic `display_name`; no email, birth date, address, absence reason or free-text column exists in any table.
 - NFR-7 Index coverage: every foreign key, including the three composite FKs of `assignment`, has an index per the Conventions rule. The two hot reads (shifts by `(department_id, starts_at)`, assignments by `(employee_id, shift_starts_at)`) have an index. No performance figure is claimed before a measured run (OPT-AC-07).
-- NFR-8 Log minimization (suggestion 2): log events carry only actor user ID, target IDs, SQLSTATE, outcome and `traceId`. They never contain display names, failed-login usernames, passwords, request bodies, bind values, PostgreSQL `DETAIL`, fingerprints, windows or proposal target-shift versions. PgJDBC runs with `logServerErrorDetail=false`. Evidence: log capture in every api-live test at the production log levels (AC-244, AC-215).
-- NFR-9 Database privileges (suggestion 9, DM-12, round 2 suggestion 8): Flyway runs as the schema owner. The application connects as a separate role that owns no table (AC-207). Its grants follow NFR-5 at column level and are recorded in ADR-0002:
-  - `SELECT` on the tables it reads; `INSERT` on the tables it inserts into.
-  - `UPDATE (version)` on `shift`; `UPDATE (status, started_at, finished_at, failure_code)` on `optimization_job`; `UPDATE (body_purged_at)` on `optimization_proposal`.
-  - `UPDATE` on one named column of `employee`, only because PostgreSQL requires an `UPDATE` privilege on at least one column for `FOR NO KEY UPDATE`. ADR-0002 names the column. Recommended: `display_name`, which is in no key, foreign key, rule input or canonical form. No runtime path issues that `UPDATE` (AC-107). The grants on `shift` and `optimization_job` already cover their locks.
-  - `DELETE` only on the proposal child tables (cleanup).
-  - No `UPDATE`, `DELETE` or `TRUNCATE` on `audit_record` and `assignment` (AC-206). No other `UPDATE` on a Workforce or Access column, or on `shift`, `optimization_job` and `optimization_proposal` (AC-259–AC-262).
+- NFR-8 Log minimization (suggestion 2, revision 3.3 S4): log events carry only actor user ID, target IDs (including the job ID), SQLSTATE, failure code, exception class name, outcome and `traceId`. They never contain display names, failed-login usernames, passwords, request bodies, bind values, PostgreSQL `DETAIL`, database or exception messages, fingerprints, windows or proposal target-shift versions. PgJDBC runs with `logServerErrorDetail=false`. Evidence: log capture in every api-live test at the production log levels (AC-244, AC-215, AC-303, AC-319, AC-325, AC-326).
+- NFR-9 Database privileges (suggestion 9, DM-12, round 2 suggestion 8, revision 3.3 OD-5 and S2): Flyway runs as the schema owner. The application connects as a separate role that owns no table (AC-207). Its grants follow NFR-5 at column level, are recorded in ADR-0002, and equal this allow-list exactly (catalog grant test, AC-320):
+
+  | Table | `SELECT` | `INSERT` | `UPDATE` (columns) | `DELETE` |
+  | --- | --- | --- | --- | --- |
+  | `department`, `job_role`, `qualification`, `employee_qualification`, `employee_availability`, `employee_absence`, `app_user`, `user_department_scope` | yes | no | none | no |
+  | `employee` | yes | no | `lock_anchor` only (OD-5) | no |
+  | `shift` | yes | no | `version` | no |
+  | `assignment`, `optimization_apply_receipt`, `apply_receipt_assignment` | yes | yes | none | no |
+  | `audit_record` | `id` only | yes | none | no |
+  | `optimization_job` | yes | yes | `status`, `started_at`, `finished_at`, `failure_code` | no |
+  | `optimization_proposal` | yes | yes | `body_purged_at` | no |
+  | `proposal_target_shift`, `proposal_employee_context`, `proposal_change`, `proposal_remaining_gap`, `proposal_workload_change` | yes | yes | none | yes (cleanup) |
+  | `flyway_schema_history` | no | no | none | no |
+
+  - No table grants `TRUNCATE`, `REFERENCES` or `TRIGGER`. The allow-list includes privileges held through `PUBLIC`.
+  - `UPDATE (lock_anchor)` exists only because PostgreSQL requires an `UPDATE` privilege on at least one column for `FOR NO KEY UPDATE` (AC-301). `lock_anchor` carries no data, its `CHECK` pins it to 0 (AC-302), and no runtime path updates it (AC-107). `display_name` has no `UPDATE` grant (AC-300). The grants on `shift` and `optimization_job` already cover their locks.
+  - No `UPDATE`, `DELETE` or `TRUNCATE` on `audit_record` and `assignment` (AC-206). No other `UPDATE` on a Workforce or Access column, on `shift`, `optimization_job` and `optimization_proposal`, or on a proposal child table (AC-259–AC-261, AC-299, AC-321).
+  - `SELECT (id)` on `audit_record` serves only the generated-identity insert, which returns `id`. No runtime path reads audit rows in P0, and tests read them as the schema owner (design intent, confirmed in slice 3).
 - NFR-10 Insert-only persistence (F17): `assignment`, `optimization_job`, `optimization_proposal`, proposal child rows, `optimization_apply_receipt`, `apply_receipt_assignment` and `audit_record` are written with insert (persist) semantics, never merge or upsert. An existing client-generated or server-issued ID therefore raises 23505 instead of being overwritten (AC-104, AC-105). The assignment persistence type is immutable (AC-108). Exactly one mechanism, chosen in slice 3, increments `shift.version`, giving one `UPDATE` per committing transaction (AC-26, AC-106).
 - NFR-11 Time-zone independence (F23, suggestion 18): stored values, constraint results and planned minutes do not depend on the JVM default time zone or the PostgreSQL session `TimeZone` (AC-96, AC-287, AC-288).
 
@@ -1028,7 +1117,7 @@ Revocation during a session and the caller snapshot (round 2 suggestion 11):
 | --- | --- | --- |
 | Workforce | `department`, `job_role`, `qualification`, `employee`, `employee_qualification`, `employee_availability`, `employee_absence` | none; exposes the employee lock operation to Scheduling only (DM-3) |
 | Scheduling | `shift`, `assignment` | manual confirmation; batch apply on behalf of Optimization |
-| Optimization | `optimization_job`, `optimization_proposal`, `proposal_*`, `optimization_apply_receipt`, `apply_receipt_assignment` | start, worker, queue-timeout writer, restart marking, cleanup, apply |
+| Optimization | `optimization_job`, `optimization_proposal`, `proposal_*`, `optimization_apply_receipt`, `apply_receipt_assignment` | start, worker, queue-timeout writer, execution-timeout writer, restart marking, cleanup, apply |
 | Access | `app_user`, `user_department_scope` | none |
 | Audit | `audit_record` | only the `audit.api` append operation. Scheduling and Optimization write audit only via `audit.api`, inside the owning manual or apply transaction (F9) |
 | `shared` | none | — (holds `BerlinWeek` and the half-open interval value object, F12, and the `PermittedDepartments` value type that only `access` constructs, AC-255) |
@@ -1041,7 +1130,7 @@ Every module reaches another module only through its `api` package and never map
 | --- | --- | --- | --- | --- |
 | Caller snapshot: user ID, role, `enabled`, `PermittedDepartments` (`access.api`) | the HTTP security layer, once per request; the snapshot is then passed to the application boundary | REQUIRED; read-only when it starts a transaction | not declared | read per request, exactly once (DM-4, AC-204, AC-272); `access` is the only constructor of `PermittedDepartments` (AC-255) |
 | Scoped employee reads: directory, employee by ID within a department (`workforce.api`) | Scheduling application services, Workforce web | REQUIRED | not declared | takes `PermittedDepartments`, never a raw department collection (AC-254, AC-256) |
-| Lock employees `FOR NO KEY UPDATE` (`workforce.api`) | Scheduling only (manual, batch apply) | MANDATORY | not declared | deduplicates IDs; one statement `SELECT id FROM employee WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE`; fails if the returned IDs differ from the distinct requested IDs; returns IDs only (AC-123–AC-127, AC-228–AC-230) |
+| Lock employees `FOR NO KEY UPDATE` (`workforce.api`) | Scheduling only (manual, batch apply) | MANDATORY | not declared | deduplicates IDs; one statement `SELECT id FROM employee WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE`; fails if the returned IDs differ from the distinct requested IDs; returns IDs only; needs the runtime role's `UPDATE (lock_anchor)` grant and no other `employee` `UPDATE` privilege (OD-5, NFR-9; AC-123–AC-127, AC-228–AC-230, AC-301) |
 | Post-lock employee facts, `...Unscoped` (`workforce.api`) | Scheduling | MANDATORY | not declared | issued after the employee lock as fresh reads (F18, round 2 suggestion 23) |
 | Candidate-listing employee facts, `...Unscoped` (`workforce.api`; round 2 suggestion 18) | Scheduling candidate listing, for the employees of the shift that the scoped shift lookup returned | MANDATORY | none declared; joins the GET's read-only READ COMMITTED transaction (AC-208) | no lock; the result is advisory, and confirmation revalidates under the locks |
 | Snapshot reads of employees and facts, `...Unscoped` (`workforce.api`) | Optimization snapshot capture | MANDATORY; raises unless the current transaction is `REPEATABLE READ` and read-only (round 2 suggestion 16) | none declared; joins the caller's read-only `REPEATABLE READ` | AC-53, AC-163, AC-278, AC-279 |
@@ -1051,7 +1140,7 @@ Every module reaches another module only through its `api` package and never map
 | Policy values (`scheduling.api`) | Optimization snapshot capture and apply | none | — | one properties type (AC-97) |
 | Append audit rows: assignment IDs, actor, action, instant, optional `optimizationId`, `traceId` (`audit.api`) | Scheduling (manual and batch) | MANDATORY | not declared | the only audit writer (AC-188) |
 
-Top-level transactions are owned by the caller. The manual confirmation and the apply run READ COMMITTED. The snapshot capture runs read-only `REPEATABLE READ`. Worker status changes, the queue-timeout writer, restart marking and cleanup each run one transaction per job. The post-failure re-reads run in a new transaction after the failed one ended, started by the application boundary (DM-16). An isolation level is declared only on a top-level transaction, never on a joined one. Each MANDATORY operation raises an error when called outside a transaction (AC-123).
+Top-level transactions are owned by the caller. The manual confirmation and the apply run READ COMMITTED. The snapshot capture runs read-only `REPEATABLE READ`. Worker status changes, the queue-timeout writer, the execution-timeout writer, restart marking and cleanup each run one transaction per job. Every read-write transaction named here sets the lock wait timeout (NFR-3, AC-312). The post-failure re-reads run in a new transaction after the failed one ended, started by the application boundary (DM-16). An isolation level is declared only on a top-level transaction, never on a joined one. Each MANDATORY operation raises an error when called outside a transaction (AC-123).
 
 ### Application boundary (round 2 W3, DM-16)
 
@@ -1071,6 +1160,7 @@ Top-level transactions are owned by the caller. The manual confirmation and the 
   - Optimization snapshot capture: the department and week of a job row that a scoped start created. It runs in the worker, without a request.
 
   A request whose scoped lookup misses invokes no `*Unscoped` read (AC-258).
+- Response caching (revision 3.3, S5): every response to an authenticated request carries `Cache-Control` with `no-store`, set once by the HTTP security layer. No controller sets, adds or overrides `Cache-Control` (AC-322, AC-323), so scoped data never stays in a browser or proxy cache after logout or a scope change.
 - Authorization data is re-read per request (DM-4). A user disabled or removed from a department during a session meets the new state on the next request (AC-269–AC-271). If a future Access writer is introduced, it needs a review, and if authorities ever move into the session, that writer must invalidate the affected sessions.
 
 ### Check order (F5, F1, suggestion 1, round 2 W4 and suggestions 3, 4)
@@ -1105,6 +1195,7 @@ Within manual confirmation, the version check precedes the capacity check (DM-15
 - Scheduling's batch apply returns a typed outcome: `Applied(assignmentIds)` or `Stale`. A business rejection never throws across a transactional proxy, so a caught exception can never mark the shared transaction rollback-only and turn a 409 into a 500. Manual confirmation uses the same pattern inside Scheduling.
 - Scheduling flushes its inserts (assignments, version increments, audit appends) before it returns `Applied`, so a constraint violation surfaces inside the call. Optimization then inserts and flushes the receipt and its assignment rows.
 - Database exceptions (23505, 23P01, 23503, 40P01, 55P03) are not caught inside the transaction. They propagate unmapped out of the transactional bean to the operation's application boundary bean (DM-16). Only after the transaction has ended does the boundary map the SQLSTATE and run any re-read, in a new transaction (AC-234, AC-235). The controller receives only the typed outcome.
+- Catch-all (revision 3.3, S3, DM-22): the boundary maps every other SQLSTATE, and every `DataAccessException` without a mapped SQLSTATE, to one typed internal-failure outcome. The controller answers it with 500 and one static problem body that differs per request only in `traceId` and `instance`. The boundary logs it once with the SQLSTATE (or, without one, the exception class name) and the `traceId`, never the message (AC-317–AC-319).
 - Replay before rejection (API design 11: an exact replay returns the receipt before stale-state rejection). Before the apply boundary answers 409 `PROPOSAL_STALE`, from a typed outcome or a mapped 23505, 23P01 or 23503, it re-reads the receipt by `job_id` in a new transaction:
 
   | Receipt found by the re-read | Response |
@@ -1127,13 +1218,13 @@ Within manual confirmation, the version check precedes the capacity check (DM-15
 | Worker RUNNING → COMPLETED | `FOR UPDATE` | implicit `FOR KEY SHARE` from child FKs, any order | implicit `FOR KEY SHARE` from child FKs, any order | proposal header and children, `status`, `finished_at` | compare-and-set on RUNNING. `FOR KEY SHARE` is compatible with the writers' `FOR NO KEY UPDATE`, so the worker never waits for a manual confirmation or an apply and cannot join a lock cycle with them (OD-2, AC-129) |
 | Worker RUNNING → FAILED (execution timeout, solver error) | `FOR UPDATE` | none | none | `status`, `finished_at`, `failure_code` | compare-and-set on RUNNING |
 | Queue-timeout writer QUEUED → FAILED | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | `status`, `finished_at`, `failure_code = QUEUE_TIMEOUT` | compare-and-set on QUEUED and `created_at` older than the queue timeout; races the worker's QUEUED → RUNNING, one wins (suggestion 21, AC-167, AC-168) |
-| Execution-timeout writer RUNNING → FAILED | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | `status`, `finished_at`, `failure_code = EXECUTION_TIMEOUT` | compare-and-set on RUNNING and `started_at` older than the execution timeout; races the worker's RUNNING → COMPLETED, one wins (revision 3.2, AC-297, AC-298) |
+| Execution-timeout writer RUNNING → FAILED | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | `status`, `finished_at`, `failure_code = EXECUTION_TIMEOUT` | compare-and-set on RUNNING and `started_at` older than the execution timeout; runs every writer interval (30 s initial, OD-7); races the worker's RUNNING → COMPLETED, one wins; logs one `worker.hung` event per job it marks (revision 3.2 and 3.3, AC-298, AC-303, AC-306, AC-307) |
 | Restart FAILED marking | `FOR UPDATE`, ascending ID | none | none | `status`, `finished_at`, `failure_code = SERVICE_RESTARTED` | runs before the executor accepts a task |
 | Retention cleanup | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | delete proposal child rows, `body_purged_at` | re-reads "no receipt and expired" in a statement after the lock (AC-177) |
 | Demo seed (Flyway) | none | none | none | inserts in new department-weeks only (AC-283) | migration time, demo database only, before requests are served |
 | Login and logout | none | none | none | none | in-memory session (D7); `app_user` unchanged (AC-210) |
 
-Inserting an `assignment` also takes `FOR KEY SHARE` on the referenced `shift`, `employee` and `app_user` rows. The writer already holds `FOR NO KEY UPDATE` on the first two in the same transaction, so the order is unchanged. Manual confirmation never locks a job row, and Optimization writers always take the job lock first, so no cycle exists between the two write paths. The `hrm-postgres` skill carries the lock mode, the `ORDER BY id` statement form and the set semantics (main session, rounds 1 and 2).
+Inserting an `assignment` also takes `FOR KEY SHARE` on the referenced `shift`, `employee` and `app_user` rows. The writer already holds `FOR NO KEY UPDATE` on the first two in the same transaction, so the order is unchanged. Manual confirmation never locks a job row, and Optimization writers always take the job lock first, so no cycle exists between the two write paths. The employee lock runs as the runtime role through its only `employee` `UPDATE` privilege, `UPDATE (lock_anchor)` (OD-5, AC-301); every transaction in the matrix that writes sets the lock wait timeout (NFR-3). The `hrm-postgres` skill carries the lock mode, the `ORDER BY id` statement form and the set semantics (main session, rounds 1 and 2).
 
 Post-lock reads (F18, round 2 suggestion 23) are fresh reads: DTO projections, native queries or an explicit `refresh` of the entity. A check never uses the managed entity instance that the pre-lock lookup loaded. The persistence context would return that instance's cached state even after a later lock statement or lookup by ID. The lock statements return IDs only, so they cannot refresh an entity by accident. Evidence: AC-286, with `PRE_LOCK_ENTITY_LOAD` as its failing run.
 
@@ -1248,7 +1339,7 @@ A job lookup miss (unknown ID, another owner, out of scope) answers the unknown-
 | Condition | Manual confirmation | Apply |
 | --- | --- | --- |
 | Check order (first failing check answers, AC-236) | CSRF → authentication → role → syntax → role re-check → shift lookup by scope → replay → employee in the shift's department → locks → replay re-read → version → capacity → eligibility | CSRF → authentication → role → syntax → role re-check → job lookup by owner and scope → job lock → receipt → status → version → expiry and applicability → form version → shift and employee locks → employee department → ID collision → guard → joint revalidation |
-| CSRF token missing or invalid | 403, checked first, no row (AC-239, AC-240) | 403, checked first, no row |
+| CSRF token missing or invalid | 403, checked first, no row (AC-292, AC-240) | 403, checked first, no row (AC-292, AC-240) |
 | Unauthenticated, including a pre-restart session with a valid `XSRF-TOKEN` | 401 (AC-238) | 401 (AC-238) |
 | User disabled during the session | 401 concealment-equal to AC-241, session invalidated (AC-269, AC-270) | same |
 | Wrong role | 403, concealment-equal for any ID, a malformed path ID and a malformed body (AC-245) | same |
@@ -1262,8 +1353,9 @@ A job lookup miss (unknown ID, another owner, out of scope) answers the unknown-
 | Ineligible | 409 ineligible-candidate code with `reasonCodes` (OQ-7) | 409 `PROPOSAL_STALE` |
 | `23P01`, or `23505` on `(shift_id, employee_id)` | after rollback, re-read by ID: replay or `ASSIGNMENT_ID_REUSED`, else ineligible-candidate with `OVERLAP` | after rollback, receipt re-read: 200, `PROPOSAL_VERSION_CONFLICT` or `PROPOSAL_STALE` |
 | `23505` on the assignment PK | re-read: replay or `ASSIGNMENT_ID_REUSED` | receipt re-read, else 409 `PROPOSAL_STALE` (DM-19, AC-290) |
-| `23503` from an `assignment` composite FK (a check was skipped; defect) | after rollback, the fixed employee response, concealment-equal for random and other-department UUIDs; no SQLSTATE in the body (AC-274, AC-111) | after rollback, receipt re-read: 200, `PROPOSAL_VERSION_CONFLICT` or `PROPOSAL_STALE` |
+| `23503` from an `assignment` composite FK (a check was skipped; defect) | after rollback, the fixed employee response, concealment-equal for random and other-department UUIDs; no SQLSTATE in the body (AC-274, AC-317) | after rollback, receipt re-read: 200, `PROPOSAL_VERSION_CONFLICT` or `PROPOSAL_STALE` |
 | `40P01` or `55P03` | 503 | 503 |
+| Any other SQLSTATE, or a `DataAccessException` without one of the SQLSTATEs above | 500, one static problem body with `traceId`, no database detail (AC-317, AC-318) | same |
 | Expired, infeasible or empty proposal | — | 409 `PROPOSAL_NOT_APPLICABLE` |
 | Unsupported context form version | — | 409 `PROPOSAL_STALE` |
 | Job not COMPLETED | — | 409 `OPTIMIZATION_NOT_READY` or `OPTIMIZATION_FAILED` |
@@ -1306,8 +1398,8 @@ Context map deltas:
 Follow-ups outside this spec:
 
 - `hrm-postgres` skill: lock mode, `ORDER BY id` statement form, set semantics, separate demo database (main session, rounds 1 and 2; done).
-- ADR-0002: `btree_gist`, lock modes, database roles and column-level grants with the named `employee` lock column (DM-12, NFR-9), lock wait timeout.
-- ADR-0003: executor permit as the only bound, internal queue at least the permit count, queue timeout, failure codes (DM-10).
+- ADR-0002: `btree_gist`, lock modes, database roles and the exact grant allow-list with `employee.lock_anchor` as the lock column (DM-12, NFR-9, OD-5), lock wait timeout per lock attempt and `deadlock_timeout` below it (NFR-3, D1), SQLSTATE catch-all (DM-22).
+- ADR-0003: executor permit as the only bound, internal queue at least the permit count, core size = maximum size, queue timeout, failure codes (DM-10); validated properties type (DM-20); execution-timeout writer interval 30 s and `worker.hung` (OD-6, OD-7); lock waits outside HTTP (DM-21); worker log minimization (S4).
 - Slice 2 (contract): the last-slot loser gets `SHIFT_VERSION_CONFLICT` (DM-15); apply ID collision is `PROPOSAL_STALE` (DM-19); a 400 `detail` names the field, never the value (AC-248, AC-249).
 - Frontend slice: the last-slot loser is handled as a version conflict (DM-15); pending-command rules of OQ-10.
 
@@ -1331,14 +1423,15 @@ The evidence file marks these PostgreSQL facts as verified (2026-11-28): `btree_
 - CSRF token and session cookie are validated by Spring Security before any lookup: on mutating requests CSRF first, then authentication (DM-17). The check order is fixed (AC-236, AC-237), and the replay check runs only after the CSRF, authentication, role, syntax and scoped-lookup checks.
 - Login input: the submitted username is never logged on failure (AC-244). Failures are concealment-equal (AC-267).
 - Solver output is treated as a proposal, not as a fact. Generation revalidates it jointly (AC-152), constraints on the proposal tables reject malformed rows, and apply revalidates every addition on re-read state.
-- Database errors are mapped to contract codes only after the failed transaction ended. Messages, constraint names and other records never reach a response or a log (AC-111, AC-244, AC-215).
+- Database errors are mapped to contract codes only after the failed transaction ended; an unmapped one answers the static 500 (AC-318). Messages, constraint names and other records never reach a response or a log (AC-317, AC-319, AC-244, AC-215).
+- Solver exceptions are untrusted text: the worker logs only their class name (AC-325, AC-326).
 - Seed files are repository-controlled synthetic data and are still checked by the seed validation tests (AC-92, AC-198, AC-220, AC-283, AC-284).
 
 Accepted residuals (recorded, not fixed):
 
 - ID reuse (round 2 suggestion 1): a 409 `*_ID_REUSED` reveals only that a UUID the caller already holds exists. The start stays 409 for reconciliation (Replay identity).
 - Login timing (round 2 suggestion 10): every failure path runs exactly one password comparison (AC-268). The other timing differences (user lookup, session handling) are not measured in P0, and no timing-equality claim is made.
-- Lock-column grant (round 2 suggestion 8): the runtime role can technically update the one `employee` column it needs for row locks. No code path does so (AC-107), and the column is in no rule input or fingerprint.
+- Lock-column grant (round 2 suggestion 8, revision 3.3 OD-5): the runtime role can technically issue `UPDATE employee SET lock_anchor = 0`. That changes no data, because the `CHECK` admits only 0 (AC-302); it only locks the row and leaves a new row version. No code path issues it (AC-107), and `display_name` and every other `employee` column stay without `UPDATE` (AC-299, AC-300).
 
 ## Open questions
 
@@ -1357,27 +1450,30 @@ Accepted residuals (recorded, not fixed):
   - Code and body of the expired-result response. Availability itself is fixed here by `expires_at` (F16).
   - Contract names of `failure_code`. The stored values are pinned now.
   - The 401 code for login failures and the 503 code for lock timeout or deadlock.
+  - The 503 problem `code` for a start rejected because no executor permit is free (AC-59), and whether that response carries an optional `Retry-After` header, with its value (revision 3.3, A2).
+  - `code`, `title` and `detail` of the static 500 for an unmapped SQLSTATE (AC-318).
   - Additions from suggestion 15: job role vs user role schemas; `shiftVersion` as a canonical decimal string; `proposalVersion` as a plain string; null vs omitted for optional status fields; the `shiftType` and `failureCode` enums.
 
   Decided now, not open: apply replay before rejection (F19, extended in "Batch outcome and failure mapping"); apply ID collision code (DM-19); version before capacity (DM-15).
-- OQ-8 [Closed 2026-11-28 (owner approval): DM-3 kept with the round-1 F14 conditions.] Employee lock target (S1 open item, found). DM-3 locks the `employee` row through a narrow `workforce.api` operation under the F14 conditions. The alternative is a Scheduling-owned lock row per employee, which keeps the lock inside Scheduling at the cost of a second table seeded 1:1. Reviewers agree with DM-3 (round 1), and OD-2 resolves the foreign-key interaction for both shifts and employees. Open only for owner confirmation with SPEC-01 approval.
-- OQ-9 [Deferred to ADR-0002 (owner approval 2026-11-28).] Lock wait timeout value and the test timeout per concurrency iteration (NFR-3, NFR-4). Recommendation: propose both in ADR-0002 as "proposed, owner to accept", because no value is in the approved sources. The mapping of 40P01 and 55P03 is fixed (suggestion 22, AC-114). Reviewers agree (round 1); open for the owner.
+- OQ-8 [Closed 2026-11-28 (owner approval): DM-3 kept with the round-1 F14 conditions.] Employee lock target (S1 open item, found). DM-3 locks the `employee` row through a narrow `workforce.api` operation under the F14 conditions. The alternative is a Scheduling-owned lock row per employee, which keeps the lock inside Scheduling at the cost of a second table seeded 1:1. Reviewers agree with DM-3 (round 1), and OD-2 resolves the foreign-key interaction for both shifts and employees. Confirmed with SPEC-01 approval; the lock grant column is `lock_anchor` (OD-5, revision 3.3).
+- OQ-9 [Closed 2026-11-29 (owner accepted the ADR-0002 initial values).] Lock wait timeout value and the test timeout per concurrency iteration (NFR-3, NFR-4). ADR-0002 sets a lock wait timeout of 2 s per lock attempt and a per-iteration test timeout of 15 s, both initial values tuned by measurement. The lock wait timeout bounds each lock attempt, not a transaction (D1, NFR-3). The mapping of 40P01 and 55P03 is fixed (suggestion 22, AC-114).
 - OQ-10 [Open for the frontend slice (owner approval 2026-11-28).] 401 vs pending command (suggestion 5; frontend slice). API design 4 says to keep the original command identity and payload while an outcome is unknown and to replay it "under valid auth". API design 5 maps 401 to "reauthenticate, clear session-bound data". After a restart (D7), every pending command meets a 401 (AC-238 for a POST with a valid `XSRF-TOKEN`, AC-241 for reads). If the pending command counts as session-bound data, the client loses the identity it needs to reconcile. The server side is fixed here (AC-185, AC-186, AC-67, AC-253). Recommendation for the frontend slice: keep the pending command identity and payload across re-authentication of the same user, and clear it on logout or when a different user logs in.
 
   Rationale (round 2 suggestion 12): a pending command with an unknown outcome may never have committed. If it were replayed under another user, the server would commit a confirmation that this user never made, with that user as `confirmed_by_user_id` and audit actor. That would break explicit confirmation (BR-008) and audit attribution (BR-012), and the server cannot tell such a replay from a genuine first request. A pending uncommitted command must therefore never be replayed under another user. Proposed criteria for the frontend slice, not criteria of this spec:
   - The client stores the pending command together with the server `userId` of the session that issued it.
   - After re-authentication it replays the command only if the new session's `userId` equals the stored `userId`. Otherwise it discards the command without replay.
   - It replays only after the CSRF token has been refreshed for the new session (API design 5), so the replay does not fail with 403.
+- OQ-11 [NEEDS CLARIFICATION, revision 3.3; owner, before the Timefold slice.] Restart marking meets 55P03 or 40P01 (D1). The W4 fix list names the handling for the worker and the scheduled writers (DM-21) but not for restart marking, which must finish before the executor accepts a task (AC-57). O1: the application context fails to start, so no executor runs while a stale QUEUED or RUNNING job remains. O2: restart marking logs the locking defect and leaves the job, and the queue-timeout or execution-timeout writer later marks it with `QUEUE_TIMEOUT` or `EXECUTION_TIMEOUT` instead of `SERVICE_RESTARTED`, which weakens AC-57. Recommendation: O1. At startup only a transaction that holds a job lock against the startup ordering (ADR-0003, A4) can cause the wait, so a failure there is a defect. No criterion is written until the owner decides.
 
 No change request is drafted: every option above stays inside the approved behavior.
 
 ## Traceability
 
-Each criterion line carries its own approved IDs and evidence mode. Struck criteria are omitted below; each names its replacement. Struck in revision 2: AC-12, 21, 22, 30, 32–38, 40, 41, 46, 69, 74, 84, 85, 87, 89. Struck in revision 3: AC-28, 70, 86, 102, 115, 116, 122, 137, 138, 165, 172, 173, 193, 195, 196, 197, 199, 200, 205, 212, 217. Per approved ID:
+Each criterion line carries its own approved IDs and evidence mode. Struck criteria are omitted below; each names its replacement. Struck in revision 2: AC-12, 21, 22, 30, 32–38, 40, 41, 46, 69, 74, 84, 85, 87, 89. Struck in revision 3: AC-28, 70, 86, 102, 115, 116, 122, 137, 138, 165, 172, 173, 193, 195, 196, 197, 199, 200, 205, 212, 217. Struck in revision 3.1: AC-222, 239. Struck in revision 3.3: AC-111, 262, 297. Per approved ID:
 
 | Approved ID | Criteria | Happy path | Evidence modes owed |
 | --- | --- | --- | --- |
-| BR-001 | AC-29, AC-71, AC-103, AC-111, AC-117–AC-120, AC-194, AC-198, AC-201–AC-204, AC-209–AC-211, AC-213, AC-214, AC-220, AC-221, AC-236–AC-241, AC-247, AC-249–AC-258, AC-262–AC-274 | AC-29, AC-71, AC-119 | api-live, static, contract |
+| BR-001 | AC-29, AC-71, AC-103, AC-117–AC-120, AC-194, AC-198, AC-201–AC-204, AC-209–AC-211, AC-213, AC-214, AC-220, AC-221, AC-236–AC-238, AC-240, AC-241, AC-247, AC-249–AC-258, AC-263–AC-274, AC-292, AC-299, AC-317, AC-318, AC-322, AC-323 | AC-29, AC-71, AC-119 | api-live, static, contract |
 | BR-002 | AC-3, AC-4, AC-6, AC-91, AC-96 | AC-91 | unit, api-live |
 | BR-003 | AC-15, AC-25, AC-91, AC-132, AC-133, AC-291 | AC-25 | api-live |
 | BR-004 | AC-7, AC-94, AC-95 | AC-94, AC-95 | unit, api-live |
@@ -1385,12 +1481,12 @@ Each criterion line carries its own approved IDs and evidence mode. Struck crite
 | BR-006 | AC-7, AC-16, AC-17, AC-18, AC-19, AC-20, AC-242, AC-243, AC-295, AC-296 | AC-19 | api-live |
 | BR-007 | AC-14, AC-48, AC-97, AC-134–AC-136, AC-139, AC-140, AC-147, AC-158, AC-288 | AC-48, AC-147 | unit, api-live, static |
 | BR-008 | AC-24, AC-29, AC-58, AC-83, AC-107, AC-108, AC-208, AC-236, AC-245, AC-246 | AC-29 | api-live, static |
-| BR-009 | AC-15, AC-17, AC-23, AC-26, AC-27, AC-31, AC-66, AC-88, AC-90, AC-93, AC-104–AC-110, AC-112–AC-114, AC-121, AC-123–AC-131, AC-151, AC-178, AC-179, AC-206, AC-208, AC-218, AC-219, AC-227–AC-235, AC-259, AC-262, AC-283, AC-284, AC-286, AC-290, AC-295, AC-296 | AC-26, AC-66 | api-live, static, contract |
+| BR-009 | AC-15, AC-17, AC-23, AC-26, AC-27, AC-31, AC-66, AC-88, AC-90, AC-93, AC-104–AC-110, AC-112–AC-114, AC-121, AC-123–AC-131, AC-151, AC-178, AC-179, AC-206, AC-208, AC-218, AC-219, AC-227–AC-235, AC-259, AC-283, AC-284, AC-286, AC-290, AC-295, AC-296, AC-299–AC-302, AC-312–AC-314, AC-320 | AC-26, AC-66 | api-live, static, contract |
 | BR-010 | AC-1, AC-2, AC-8, AC-9, AC-10, AC-96, AC-98–AC-101, AC-162, AC-287, AC-288 | AC-8, AC-9, AC-98–AC-101 | unit, api-live, static |
-| BR-011 | AC-20, AC-82, AC-111, AC-117, AC-119, AC-215, AC-233, AC-244, AC-251, AC-252, AC-274 | AC-82, AC-119 | api-live, static |
-| BR-012 | AC-23, AC-29, AC-78, AC-79, AC-80, AC-114, AC-118, AC-123, AC-131, AC-133, AC-136, AC-140, AC-142, AC-179, AC-181, AC-185, AC-188–AC-192, AC-206, AC-207, AC-240, AC-243 | AC-78 | api-live, static |
+| BR-011 | AC-20, AC-82, AC-117, AC-119, AC-215, AC-233, AC-244, AC-251, AC-252, AC-274, AC-317–AC-319, AC-324–AC-326 | AC-82, AC-119 | api-live, static |
+| BR-012 | AC-23, AC-29, AC-78, AC-79, AC-80, AC-114, AC-118, AC-123, AC-131, AC-133, AC-136, AC-140, AC-142, AC-179, AC-181, AC-185, AC-188–AC-192, AC-206, AC-207, AC-240, AC-243, AC-320 | AC-78 | api-live, static |
 | OPT-BR-01 | AC-43, AC-44, AC-92, AC-120, AC-150, AC-152, AC-153, AC-160, AC-161, AC-280 | AC-44 | unit, api-live, static |
-| OPT-BR-02 | AC-39, AC-42, AC-45, AC-47–AC-50, AC-65, AC-88, AC-112, AC-141, AC-145–AC-149, AC-152, AC-154–AC-160, AC-180, AC-182, AC-211, AC-213, AC-214, AC-244, AC-259, AC-261, AC-280, AC-283–AC-285 | AC-45, AC-47, AC-146, AC-147 | unit, api-live, static, contract |
+| OPT-BR-02 | AC-39, AC-42, AC-45, AC-47–AC-50, AC-65, AC-88, AC-112, AC-141, AC-145–AC-149, AC-152, AC-154–AC-160, AC-180, AC-182, AC-211, AC-213, AC-214, AC-244, AC-259, AC-261, AC-280, AC-283–AC-285, AC-307, AC-321 | AC-45, AC-47, AC-146, AC-147 | unit, api-live, static, contract |
 | OPT-FR-01 | AC-52, AC-53, AC-91, AC-163, AC-216, AC-278, AC-279 | AC-53 | api-live |
 | OPT-FR-02 | AC-44, AC-56, AC-187, AC-275, AC-276 | AC-56 | unit, api-live |
 | OPT-FR-03 | AC-73, AC-146, AC-186, AC-227, AC-277 | AC-146 | unit, api-live |
@@ -1398,16 +1494,16 @@ Each criterion line carries its own approved IDs and evidence mode. Struck crite
 | AC-007 | AC-18, AC-19 | AC-19 | api-live |
 | AC-013 | AC-26, AC-27, AC-80, AC-106, AC-130, AC-131, AC-286, AC-291 | AC-26 | api-live |
 | AC-014 | AC-121, AC-132, AC-133 | AC-132 | api-live |
-| AC-015 | AC-121, AC-134–AC-136, AC-139, AC-242 | AC-134 | api-live |
+| AC-015 | AC-121, AC-134–AC-136, AC-139, AC-242, AC-301 | AC-134 | api-live |
 | AC-016 | AC-66, AC-67, AC-68, AC-81, AC-104, AC-105, AC-178, AC-179, AC-183, AC-184 | AC-66 | api-live |
 | AC-017 | AC-71, AC-72, AC-185 | AC-71 | api-live |
-| AC-018 | AC-83, AC-194, AC-201, AC-204, AC-220, AC-236–AC-239, AC-292, AC-241, AC-245–AC-250, AC-254, AC-256, AC-258, AC-265, AC-267–AC-272 | — (denial row) | api-live, static |
+| AC-018 | AC-83, AC-194, AC-201, AC-204, AC-220, AC-236–AC-238, AC-241, AC-245–AC-250, AC-254, AC-256, AC-258, AC-265, AC-267–AC-272, AC-292, AC-322, AC-323 | — (denial row) | api-live, static |
 | AC-019 | AC-1, AC-8, AC-9, AC-98–AC-101, AC-287, AC-288 | AC-9, AC-98–AC-101 | unit, api-live |
-| AC-021 | AC-78, AC-82, AC-189, AC-190, AC-192, AC-244 | AC-78 | api-live |
-| OPT-AC-01 | AC-11, AC-59, AC-60, AC-76, AC-77, AC-164, AC-183, AC-184, AC-223–AC-226, AC-248, AC-281, AC-282, AC-293 | AC-76 | api-live |
-| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294, AC-297, AC-298 | AC-56, AC-222 | api-live |
+| AC-021 | AC-78, AC-82, AC-189, AC-190, AC-192, AC-244, AC-300, AC-324, AC-325 | AC-78 | api-live, static |
+| OPT-AC-01 | AC-11, AC-59, AC-60, AC-76, AC-77, AC-164, AC-183, AC-184, AC-223–AC-226, AC-248, AC-281, AC-282, AC-293, AC-304, AC-308–AC-311 | AC-76 | api-live, static |
+| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294, AC-298, AC-303–AC-312, AC-314–AC-316, AC-326 | AC-56, AC-294 | api-live, static |
 | OPT-AC-03 | AC-65, AC-152, AC-154 | — (not-applicable row) | unit, api-live |
-| OPT-AC-05 | AC-39, AC-42, AC-43, AC-62, AC-113, AC-120, AC-129, AC-139–AC-146, AC-148–AC-151, AC-155, AC-176, AC-227, AC-231, AC-242, AC-243, AC-289, AC-290 | AC-146 | unit, api-live |
-| OPT-AC-06 | AC-61–AC-64, AC-73, AC-75, AC-79, AC-81, AC-104, AC-112, AC-142, AC-174–AC-177, AC-180–AC-182, AC-186, AC-187, AC-191, AC-232, AC-234, AC-235, AC-253, AC-261, AC-275–AC-277, AC-290 | AC-73 | unit, api-live, static |
+| OPT-AC-05 | AC-39, AC-42, AC-43, AC-62, AC-113, AC-120, AC-129, AC-139–AC-146, AC-148–AC-151, AC-155, AC-176, AC-227, AC-231, AC-242, AC-243, AC-289, AC-290, AC-321 | AC-146 | unit, api-live |
+| OPT-AC-06 | AC-61–AC-64, AC-73, AC-75, AC-79, AC-81, AC-104, AC-112, AC-142, AC-174–AC-177, AC-180–AC-182, AC-186, AC-187, AC-191, AC-232, AC-234, AC-235, AC-253, AC-261, AC-275–AC-277, AC-290, AC-316 | AC-73 | unit, api-live, static |
 
 Criterion numbers in the table omit the `SPEC-01-` prefix. Approved AC verdicts in `docs/plans/ac-map.md` do not change: this spec is design evidence only.

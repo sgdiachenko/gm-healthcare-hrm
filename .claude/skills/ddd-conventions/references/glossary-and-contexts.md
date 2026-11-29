@@ -47,7 +47,7 @@ Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, ru
 | --- | --- | --- |
 | Workforce | Departments, employees, job roles, qualifications, availability, absences (P0 seed facts, no runtime writer); the employee lock operation, exposed to Scheduling only (MANDATORY, deduplicated IDs, one statement ordered by `id`, fails on a missing ID) | — |
 | Scheduling | Shifts, assignments, coverage, eligibility, manual confirmation, policy values; canonical form, fingerprint, affected window and joint revalidation as pure functions in `scheduling.api` over Scheduling-owned input types | Workforce (`workforce.api`), Access (caller snapshot), Audit (`audit.api` append) |
-| Optimization | Jobs, proposals and their child rows, apply receipts; Timefold inside | `scheduling.api` (write rules, revalidation, fingerprint, policy), `workforce.api` (snapshot values mapped into Scheduling input types), Access, Audit |
+| Optimization | Jobs, proposals and their child rows, apply receipts; Timefold inside | `scheduling.api` (write rules, revalidation, fingerprint, policy), `workforce.api` (snapshot values mapped into Scheduling input types), Access; audit rows for apply are written by Scheduling |
 | Access | Users, roles, department scope; in-memory sessions (no table); builds the caller snapshot once per request and is the only constructor of `PermittedDepartments` | — |
 | Audit | Append-only records of successful writes, written only through `audit.api` append (MANDATORY) inside the owning transaction | — |
 | shared | `BerlinWeek`, half-open interval, `PermittedDepartments` | — |

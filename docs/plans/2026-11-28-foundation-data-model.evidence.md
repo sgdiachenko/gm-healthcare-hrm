@@ -1,14 +1,23 @@
 # Evidence: Foundation slice 1 — Data Model and foundation ADRs
 
-Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Phase: implement (S8 glossary, then W3 ADRs)
-Verify round: 0/2 · Review round: 3/3 · Extra instructions: <none>
+Plan: `docs/plans/2026-11-28-foundation-data-model.md` · Phase: review (W4 fixes, in progress — see "Resume here")
+Verify round: 1/2 · Review round: 3/3 · Extra instructions: <none>
 
 ## Environment
 
 - Claude Code: 2.1.332 · OS: macOS
-- Runtimes used: none yet (design slice)
+- Runtimes used: Node.js 24.15.0 for `evals/` checks only; no JDK, PostgreSQL or browser (design slice)
 
 ## Checks run
+
+| # | Command | Exit | Mode | Runtime | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `npm --prefix evals ci` | 0 | static | Node 24.15.0 | 2026-11-29, S8 done-when |
+| 2 | `npm --prefix evals run typecheck` | 0 | static | Node 24.15.0 | 2026-11-29, S8 done-when |
+| 3 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 88/88; also after each commit of the slice |
+| 4 | targeted grep: no `services/`, `contracts/`, `apps/` code, DDL, Flyway or OpenAPI in the diff | 0 findings | static | zsh | S3 absence check (eval fixtures under `.claude/` excepted) |
+| 5 | link check of ADR-0001–0003 relative links | all resolve | static | zsh | S4–S7 |
+| 6 | grep `pending ADR` in `docs/architecture/overview.md` | legend only | static | zsh | S7 |
 
 | # | Command | Exit | Mode | Runtime | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -17,8 +26,15 @@ Verify round: 0/2 · Review round: 3/3 · Extra instructions: <none>
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
+| Every runtime criterion of SPEC-01 (api-live, contract, unit) | design slice; no code | slices 2, 3, manual workflow, Timefold (see `ac-map.md`) |
+| PostgreSQL facts marked unverified in SPEC-01 | no database yet | slice 3 |
+
+| Check | Reason | Owner slice |
+| --- | --- | --- |
 
 ## AC status
+
+All in-scope rows: `partial (design only)`, mode `static`, owed checks per row in `docs/plans/ac-map.md`. Verifier report: `2026-11-28-foundation-data-model.verification.md`.
 
 | AC | Verdict (met / partial / unmet / not verified) | Mode | Evidence (`path:line`, test, check #) |
 | --- | --- | --- | --- |
@@ -132,4 +148,20 @@ F1 → AC-103, AC-115–AC-120, DM-8 · F2 → AC-121, AC-122, AC-128, AC-129, N
 | R3-3 | DOM | WARNING | Test-only constraint-drop migration location and isolation undefined | fixed by main session (AC-295, AC-296, Evidence probes) |
 
 Accepted residuals noted by reviewers (no change): host-run demo binds all interfaces (compose is local-only); concealment equality ignores header values and `instance`; cookie tossing on form login/logout (from approved API design 5); AC-272 "exactly once" wording vs CSRF-rejected requests. Pending api-live checks are listed per reviewer report and in SPEC-01's unverified list.
+
+## W4 (verification and ADR reviews)
+
+- 2026-11-29 `plan-verifier`: partial (S8 checks unrecorded, S6 partial, D2 and OD-4 partial, stale references X1–X14). Reviews of ADR-0001–0003: architecture 6, security 6, domain-transaction 7 WARNINGs, no CRITICAL. Owner decisions OD-5 (`lock_anchor` instead of `display_name`), OD-6 (document hung-worker consequence plus `worker.hung` event), OD-7 (execution-timeout writer interval 30 s). Fix list: `2026-11-28-foundation-data-model.review-w4.md`.
+- D2 deviation recorded: ADR-0001 and ADR-0003 were written by `doc-writer` in worktrees that started from `main` and were integrated by copy; writers never ran concurrently, so D2's intent (sequential writing) held.
+- Round-1 ledger: architecture S23 and domain F20 closed in round 3 (all W rows closed); OD-4 suggestions mapped in the revision reports.
+
+## Resume here (2026-11-29)
+
+Context: the previous session ended on context size; the SPEC-01 revision 3.3 run by `spec-creator` stopped on a usage limit mid-way (it had started replacing AC-111 references with a new AC-317), so `specs/2026-11-28-data-model.md` may hold a partial revision 3.3.
+
+Next steps, in order:
+1. Check which items 1–12 of "SPEC-01 revision 3.3" in `2026-11-28-foundation-data-model.review-w4.md` are already in the spec (grep for `lock_anchor`, `worker.hung`, `revision 3.3`, new criterion IDs after AC-298); have `spec-creator` apply only the missing ones and add the revision 3.3 line; update `specs/README.md` to "approved 2026-11-28 (revision 3.3)".
+2. `doc-writer`: apply the "ADR updates" section of the same file to ADR-0001, ADR-0002, ADR-0003 (one agent, sequential; worktrees start from `main`, so pass absolute paths and copy the result back).
+3. Re-run `plan-verifier` with only its open rows (S6, S8, D2, OD-4, X1–X14) — verify round 2/2.
+4. `/pr-self-review`, then push `plan/foundation-data-model` and open the PR; after merge, update the Notion status (API design section 11 gates 2 and 4).
 
