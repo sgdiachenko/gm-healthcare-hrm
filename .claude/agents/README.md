@@ -10,7 +10,7 @@ All agents are project-scoped Markdown definitions. Names follow the standard SD
 | `implementation-planner` | Agents, SDD workflow | Slice plans in the `/hrm-delivery` template; execution-mode question; ADR tasks | opus · read-only | GM Vocabulary `implementation-planner`, sdd-engineering 2.1.0 |
 | `implementer` | Agents | One step or work package in a worktree; Spring/PostgreSQL/Angular skill sets | sonnet · write + Bash, `isolation: worktree` | GM Vocabulary `implementer`, sdd-engineering guardrails |
 | `test-writer` | Agents | Tests first or missing coverage; Testcontainers for DB claims | sonnet · write (tests only) + Bash, worktree | GM Vocabulary `test-writer` |
-| `doc-writer` | Agents | ADRs, design docs, diagrams; verified claims | sonnet · write (docs only), worktree | GM Vocabulary `doc-writer` |
+| `doc-writer` | Agents | ADRs, design docs, diagrams; verified claims | sonnet · write (docs only), main checkout | GM Vocabulary `doc-writer` |
 | `plan-verifier` | Agents | Requirement-to-evidence matrix ranked by evidence mode; writes only its report | sonnet · Read, Grep, Glob, Write | dev-digest `plan-verifier` + HRM draft |
 | `architecture-reviewer` | Agents | Layering, module boundaries, OpenAPI compatibility, Angular data flow | opus · read-only | HRM draft + GM Vocabulary `architecture-reviewer` |
 | `security-reviewer` | Agents | Exploitable authorization, session, CSRF and data-boundary issues | opus · read-only | HRM draft + GM Vocabulary `security-reviewer` |

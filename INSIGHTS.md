@@ -31,6 +31,12 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 
 - **2026-11-28** · harness — The PR self-review gate (`gate.sh`) allows everything while the branch has no commits: `git rev-parse --abbrev-ref HEAD` fails, so `report_path` returns early. Do: do not rely on the gate before the first commit. Evidence: `.claude/skills/pr-self-review/assets/gate.sh` `evaluate()`; `gate.sh base` exit 128 on 2026-11-28.
 
+### 2026-11-29 — Large spec revisions hit spec-creator's turn limit; resuming costs more than a fresh run
+- **Context:** SPEC-01 revisions 3 and 3.4 of the foundation slice (fix lists of 12–31 items on a 1.6k-line spec).
+- **Finding:** both runs used about 105 tool uses, stopped at `maxTurns: 40` and needed a resume via SendMessage. The resumed runs re-read 8.9M and 8.6M cached tokens, against 3.5M for a comparable revision (rev 3.3) that finished without a resume.
+- **Evidence:** `node .claude/skills/workflow-retro/assets/collect.mjs` for sessions c3758510 and 03818b61 (spec-creator a30292, a3a887, ab58c3); `docs/retros/2026-11-29-foundation-data-model.md` H2, D-4.
+- **Action:** `maxTurns` is now 80 and the agent returns `## Done / remaining` near the limit. For a fix list over about 15 items, split it into launches by item range; continue with a fresh agent and the remaining-items list rather than resuming a large context.
+
 ## Recurring Errors & Fixes
 
 ### 2026-11-28 — Agent worktrees start from `main`, not from the current branch
@@ -38,6 +44,7 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **Finding:** the worktree was created from `main` (`d1c0ea6`), so the branch's committed SPEC-01 and plan were absent; the agent read them from the main checkout by absolute path, and its file had to be copied back. `.claude/worktrees/` was also not git-ignored.
 - **Evidence:** `git -C .claude/worktrees/agent-afa3ca327d92fd380 log` showed `d1c0ea6`; `git check-ignore .claude/worktrees` failed before the fix.
 - **Action:** give worktree agents absolute paths to branch-only files and integrate their output by copying into the branch; keep `.claude/worktrees/` in `.gitignore`; remove the worktree and its branch after integration.
+- **Correction 2026-11-29:** the failure recurred in the same slice (doc-writer runs a3ec22 and a076a2: write failures, 5 resumes, $7.79 of doc-writer's $8.96). `doc-writer` no longer uses `isolation: worktree` and edits the main checkout; the action above still applies to `implementer` and `test-writer`. Evidence: `docs/retros/2026-11-29-foundation-data-model.md` H1.
 
 - **2026-11-28** · evals — In the Claude Agent SDK, `allowedTools` only auto-approves; with `bypassPermissions` every other tool still runs. Workflow evals read files with `cat` via Bash, so the trace saw no reads and 3 of 6 cases failed. Do: pass `disallowedTools` for tools a case does not allow (done in `evals/src/runtime/run-claude.ts`). Evidence: SDK `sdk.d.ts` option docs; workflow tier 3/6 → 6/6 with unchanged expectations.
 - **2026-11-28** · evals — A decoy fixture must satisfy every rule of the skill under test: the first `ConfirmAssignmentHandler` decoy lacked a department-scope check, and the model correctly flagged it. Do: review decoys against the skill before blaming the model. Evidence: `.claude/skills/spring-backend-architecture/evals/fixtures/`.
@@ -45,5 +52,7 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **2026-11-28** · harness — An unquoted `: ` inside a skill `description` (for example `Trigger terms: …`) is invalid YAML. Claude Code still listed the skill, but strict parsers (gray-matter in `evals/`) fail. Do: quote descriptions that contain `: `. Evidence: `npm run eval:static` failure on `engineering-insights`, fixed 2026-11-28.
 
 ## Session Notes
+
+- **2026-11-29** · foundation slice 1 closed as PR #2 (SPEC-01 rev 3.4, ADR-0001/0002 accepted); first `/workflow-retro` (`docs/retros/2026-11-29-foundation-data-model.md`) changed doc-writer isolation, spec-creator turns, reviewer delta rules and `/hrm-delivery` review coverage, raw reports and close steps.
 
 ## Open Questions
