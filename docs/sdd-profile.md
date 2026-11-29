@@ -79,7 +79,7 @@ Claims about concurrency, replay, audit atomicity, authorization or Timefold nee
 | `security-reviewer` | CI workflow permissions, secrets, triggers or third-party actions; session, CSRF, authorization, department/role scope, employee data exposure, confirmation/apply, future AI tool boundary | Scope checks, redaction, negative tests |
 | `/code-review` (built-in) | Code slices, on the slice diff | Correctness bugs not covered by the specialist lanes |
 
-Supporting agents: `researcher` (facts), `brainstorm` (options), `spec-creator` (refining specs), `implementation-planner` (plans), `implementer` and `test-writer` (worktree writers), `doc-writer` (ADRs and docs).
+Supporting agents: `researcher` (facts), `brainstorm` (options), `spec-creator` (refining specs), `implementation-planner` (plans), `implementer` and `test-writer` (worktree writers), `doc-writer` (ADRs and docs, in the main checkout).
 
 Mark lanes that do not apply as `n/a` with a reason. Reviewers inspect evidence; the main session runs checks.
 
@@ -114,6 +114,6 @@ Registry with sources and harness stages: `.claude/skills/README.md`, `.claude/a
 
 ## Working in parallel
 
-Stabilize the contract, dependency manifests and scaffold before splitting work. One integration owner updates shared files and merges. Each work package gets source paths, owned paths, dependencies, a done condition and expected checks. Use separate Git worktrees for disjoint packages; give concurrent runtimes separate ports and databases (Testcontainers per test run). Rerun cross-module checks after integrating a wave. Worktree writers: `implementer`, `test-writer`, `doc-writer`; use them for parallel packages only after the foundation slice, when commands exist.
+Stabilize the contract, dependency manifests and scaffold before splitting work. One integration owner updates shared files and merges. Each work package gets source paths, owned paths, dependencies, a done condition and expected checks. Use separate Git worktrees for disjoint packages; give concurrent runtimes separate ports and databases (Testcontainers per test run). Rerun cross-module checks after integrating a wave. Worktree writers: `implementer`, `test-writer`; use them for parallel packages only after the foundation slice, when commands exist.
 
 Pass reviewers the brief path, changed files and line ranges, not whole plans. Each fix carries a test that fails without it, or one line explaining why none is possible. Record module lessons in a module `INSIGHTS.md` once the module exists and there is a real finding.

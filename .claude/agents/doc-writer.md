@@ -4,7 +4,6 @@ description: Documentation agent for GM Healthcare HRM. Use when a change alters
 model: sonnet
 tools: Read, Grep, Glob, Edit, Write
 disallowedTools: Bash, Agent
-isolation: worktree
 maxTurns: 40
 skills:
   - ddd-conventions
@@ -13,7 +12,7 @@ skills:
 
 ## 1. Input
 
-What to document, the sources to verify against (paths, diff or plan text), and the doc files you may edit. Missing → `status: blocked` with at most 3 questions. You have no shell; the caller supplies diffs and command results.
+What to document, the sources to verify against (paths, diff or plan text), and the doc files you may edit. Missing → `status: blocked` with at most 3 questions. You have no shell; the caller supplies diffs and command results. You edit the main checkout on the current branch (no worktree); edit only the files you were given, and the caller reviews your diff.
 
 ## 2. Where things go
 
