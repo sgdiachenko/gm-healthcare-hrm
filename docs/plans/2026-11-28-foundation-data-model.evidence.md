@@ -43,6 +43,7 @@ Verify round: 0/2 · Review round: 3/3 · Extra instructions: <none>
 - 2026-11-29 S5 done: ADR-0002 Transactional scheduling consistency (Proposed) by `doc-writer` (three resumptions after a usage limit and machine sleep; final run wrote in the main checkout on this branch). Links resolve. Owner to accept proposed values: lock wait timeout 2 s, per-iteration concurrency-test timeout 15 s, employee lock column `display_name`. SPEC-01 status cells for DM-1, DM-3, DM-8, DM-9, DM-14 aligned to accepted; closed OQ bodies cleaned. Static eval exit 0 (88/88).
 - 2026-11-29 S6 done: ADR-0003 Async optimization (Proposed) by `doc-writer`, integrated from its worktree. Proposed values for owner: 2 worker threads, queue 2, permits 4, internal queue 4, execution timeout 30 s, queue timeout 120 s, writer interval 30 s, cleanup interval 1 h. Gap found: no writer moves a RUNNING job with a hung worker to FAILED (SPEC-01 change, owner decision). Fixed: AC-223–AC-225 references to struck AC-222 → AC-294; `spring-boot-best-practices` executor rule aligned with DM-10.
 - 2026-11-29 S7 done by the main session: ADR README index with links and statuses; overview rows link ADR-0001–0003 (Proposed). Static eval exit 0 (88/88).
+- 2026-11-29 owner accepted the proposed numbers in ADR-0002/0003 as initial values (tuned by measurement) and approved a SPEC-01 change: execution-timeout writer for a hung RUNNING job (revision 3.2: lifecycle item 6, lock-matrix row, AC-297, AC-298). ADR texts updated. Static eval exit 0 (88/88).
 
 ## Review ledger
 

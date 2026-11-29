@@ -3,7 +3,7 @@
 Status: Proposed · Date: 2026-11-29 · Deciders: owner
 Requirements: OPT-FR-01–OPT-FR-03; OPT-BR-01, OPT-BR-02; OPT-AC-01, OPT-AC-02, OPT-AC-03, OPT-AC-05, OPT-AC-06 · Sources: [API design v0.2](../architecture/api-design-v0.2.md) sections 10.1–10.6 and 11; [SPEC-01 Data Model](../../specs/2026-11-28-data-model.md) (approved, revision 3.1), especially "Optimization", "Job start, executor permit and queue timeout", "Generation and `can_apply`", "Retention", "Lock-coverage matrix", "Cross-module operations and transaction propagation", DM-10, DM-11, DM-19; [slice 1 plan](../plans/2026-11-28-foundation-data-model.md) S6 and requirements review item 9; [slice 1 evidence](../plans/2026-11-28-foundation-data-model.evidence.md), review ledgers rounds 2 and 3; [ADR-0001](0001-contract-first-delivery.md); [ADR-0002](0002-transactional-scheduling-consistency.md); [spring-backend-architecture skill](../../.claude/skills/spring-backend-architecture/SKILL.md)
 
-Nothing in this ADR is implemented. No executor, worker, Timefold model, migration, scheduled writer or test exists yet; `services/core-api/` is scaffolded in slice 3 and the optimization runtime is built in the Timefold slice. No solve duration, throughput or latency has been measured, and none is claimed. Every value marked "proposed, owner to accept" is not in an approved source.
+Nothing in this ADR is implemented. No executor, worker, Timefold model, migration, scheduled writer or test exists yet; `services/core-api/` is scaffolded in slice 3 and the optimization runtime is built in the Timefold slice. No solve duration, throughput or latency has been measured, and none is claimed. Values the owner accepted as initial values on 2026-11-29 come from no approved source and are tuned by measurement.
 
 ## Context
 
@@ -22,7 +22,7 @@ Nothing in this ADR is implemented. No executor, worker, Timefold model, migrati
 - The executor's internal work queue holds at least the permit count. The executor therefore never rejects a submission while the submitter holds a permit, including the moment when a finished task has released its permit but its thread has not yet returned to the pool (SPEC-01-AC-223, SPEC-01-AC-226).
 - Overload answers 503 and writes no job row (SPEC-01-AC-59). The API design allows an optional `Retry-After` and names no problem `code` for this 503 ([API design](../architecture/api-design-v0.2.md) sections 10.2 and 10.5). Both are settled in the slice 2 contract, which comes first ([ADR-0001](0001-contract-first-delivery.md) decision 2).
 
-Initial values (all **proposed, owner to accept**; none is in an approved source):
+Initial values (accepted by the owner as initial values, 2026-11-29; none is in an approved source; tuned by measurement in the Timefold slice):
 
 | Setting | Proposed value | Reason |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Rules for every status writer ([SPEC-01](../../specs/2026-11-28-data-model.md) "
 
 **Failure codes.** `failure_code` is set only on FAILED and is one of `SERVICE_RESTARTED`, `QUEUE_TIMEOUT`, `EXECUTION_TIMEOUT`, `SOLVER_ERROR`, enforced by a `CHECK` (SPEC-01-AC-170). A solver exception stores only `SOLVER_ERROR`, never exception text. Failed computation is a FAILED status, not a perpetual HTTP 500 ([API design](../architecture/api-design-v0.2.md) section 10.5). Contract names are fixed in slice 2 (OQ-7).
 
-Timeouts (all **proposed, owner to accept**):
+Timeouts (accepted by the owner as initial values, 2026-11-29):
 
 | Setting | Proposed value | Reason |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Timeouts (all **proposed, owner to accept**):
 | Queue timeout, measured from `created_at` | 120 s | Must exceed the longest legitimate wait in the queue: with 2 threads and 2 queued tasks a queued task starts within one execution timeout. 4 × 30 s leaves margin, so the writer does not fail a job that would still run |
 | Queue-timeout writer interval | 30 s | An orphan from a failed submission is marked within queue timeout + interval |
 
-The execution timeout is enforced by the worker: the Timefold termination budget bounds the solve, and if the worker reaches its COMPLETED step after the execution timeout, it writes RUNNING → FAILED `EXECUTION_TIMEOUT` instead and stores no proposal. The exact mechanism is chosen in the Timefold slice. A worker thread that never returns is not detected by any writer in the SPEC-01 matrix until the next restart (see Consequences).
+The execution timeout is enforced by the worker: the Timefold termination budget bounds the solve, and if the worker reaches its COMPLETED step after the execution timeout, it writes RUNNING → FAILED `EXECUTION_TIMEOUT` instead and stores no proposal. The exact mechanism is chosen in the Timefold slice. A worker thread that never returns is handled by the execution-timeout writer (SPEC-01 revision 3.2, AC-297, AC-298): it moves the job RUNNING → FAILED `EXECUTION_TIMEOUT` under the job lock; a late worker loses the compare-and-set; the permit is released only when the thread ends.
 
 ### 4. Snapshot: one read-only REPEATABLE READ transaction
 
@@ -130,7 +130,7 @@ Apply is a separate, short READ COMMITTED write transaction started by the manag
 - **Result.** The result request answers `OPTIMIZATION_NOT_READY` while QUEUED or RUNNING (SPEC-01-AC-51). GET status carries the apply receipt once committed ([API design](../architecture/api-design-v0.2.md) section 10.2).
 - **Retention: 7 days**, configurable, for unapplied proposal availability ([API design](../architecture/api-design-v0.2.md) section 11).
 - **Expiry by `expires_at`, not by cleanup.** Apply refuses an expired unapplied proposal with 409 `PROPOSAL_NOT_APPLICABLE`, reading the clock after the job lock (SPEC-01-AC-64, SPEC-01-AC-176). An expired unapplied result returns no proposal content and the same status and `code` before and after cleanup (SPEC-01-AC-174, SPEC-01-AC-175). The code and body are named in slice 2 (OQ-7).
-- **Cleanup** is a scheduled writer, one unapplied proposal per transaction. It locks the job row `FOR UPDATE` (`SKIP LOCKED` allowed), re-reads receipt existence and `expires_at` in a later statement, and only then deletes the proposal child rows and sets `body_purged_at` (SPEC-01-AC-61, SPEC-01-AC-177). The shared job lock makes cleanup and apply end either with a receipt and intact proposal rows or with purged rows and no receipt (SPEC-01-AC-62). Cleanup interval: **1 hour (proposed, owner to accept)**; correctness does not depend on it, because expiry is decided by `expires_at`.
+- **Cleanup** is a scheduled writer, one unapplied proposal per transaction. It locks the job row `FOR UPDATE` (`SKIP LOCKED` allowed), re-reads receipt existence and `expires_at` in a later statement, and only then deletes the proposal child rows and sets `body_purged_at` (SPEC-01-AC-61, SPEC-01-AC-177). The shared job lock makes cleanup and apply end either with a receipt and intact proposal rows or with purged rows and no receipt (SPEC-01-AC-62). Cleanup interval: **1 hour (accepted by the owner as an initial value, 2026-11-29; tuned by measurement in the slice that implements it)**; correctness does not depend on it, because expiry is decided by `expires_at`.
 - **Kept.** The job row, the proposal header, the receipt, its assignment list, assignments and audit are never deleted, and IDs are never recycled (SPEC-01-AC-63). Applied proposal bodies are kept indefinitely in P0 (SPEC-01 OQ-3). An exact apply replay by the job owner returns the stored receipt after expiry, cleanup or a restart (SPEC-01-AC-73, SPEC-01-AC-186).
 
 ## Consequences
@@ -141,7 +141,7 @@ Apply is a separate, short READ COMMITTED write transaction started by the manag
 - The worker never holds a transaction or lock while solving, so a long solve cannot block manual confirmation or apply, and the snapshot never reads a half-committed state. The cost is that a proposal can be stale by the time it is reviewed; apply detects that through the reviewed planning context and answers `PROPOSAL_STALE` ([ADR-0002](0002-transactional-scheduling-consistency.md) section 9).
 - Generation runs the same joint revalidation as apply, so a solver defect shows up as `can_apply = false` before the manager reviews, not first at apply.
 - Expiry does not depend on the cleanup schedule, and receipts survive cleanup, so reconciliation and replay keep working for every applied job.
-- **Open point for the owner.** The SPEC-01 lock matrix has no writer for a RUNNING job whose worker thread never returns. Such a job stays RUNNING until the next restart, and its permit stays held. The Timefold termination budget makes this unlikely, but a scheduled RUNNING → FAILED `EXECUTION_TIMEOUT` writer would need a SPEC-01 change and a review.
+- **Hung worker (decided 2026-11-29).** A scheduled execution-timeout writer moves a RUNNING job whose worker has not returned to FAILED `EXECUTION_TIMEOUT` (SPEC-01 revision 3.2). Its permit stays held until the thread ends, so a truly hung thread still reduces capacity until restart; the job itself no longer looks RUNNING.
 - The proposed numbers are unmeasured. The Timefold slice records actual solve durations and coverage deltas (OPT-AC-07) and the owner may then retune them; each change is a configuration change, not a new decision.
 
 ## Alternatives considered

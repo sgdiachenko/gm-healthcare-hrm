@@ -1,7 +1,9 @@
 # Spec: Data Model
 
-Spec ID: SPEC-01 · Status: approved (owner, 2026-11-28, revision 3.1) · Supersedes: none
+Spec ID: SPEC-01 · Status: approved (owner, 2026-11-28, revision 3.1; revision 3.2 change approved 2026-11-29) · Supersedes: none
 Covers approved IDs: BR-001–BR-012, OPT-BR-01, OPT-BR-02, OPT-FR-01–OPT-FR-03, AC-003, AC-007, AC-013–AC-019, AC-021, OPT-AC-01, OPT-AC-02, OPT-AC-03, OPT-AC-05, OPT-AC-06
+
+Revision 3.2 (2026-11-29, owner-approved change after approval): execution-timeout writer for a hung worker (lifecycle item 6, lock matrix row, AC-297, AC-298); initial numbers accepted in ADR-0002 and ADR-0003.
 
 Revision 3.1 (2026-11-28): review round 3 findings applied by the main session (AC-292–AC-296; AC-222 and AC-239 struck).
 
@@ -386,6 +388,7 @@ A job is "applied" when its receipt row exists; `status` stays COMPLETED (API de
    The loser of a duplicate start re-reads by `optimizationId` in a new transaction and answers replay or `OPTIMIZATION_ID_REUSED`.
 4. A worker whose QUEUED → RUNNING compare-and-set fails does not solve, and its task ends (AC-169).
 5. The queue-timeout writer is a scheduled writer and runs one job per transaction. It locks the job row and sets QUEUED → FAILED with `QUEUE_TIMEOUT` only if the status is still QUEUED and `created_at` is older than the queue timeout (AC-167). It cleans up jobs whose submission failed after commit (AC-166) and races the worker's QUEUED → RUNNING (AC-168). Jobs are never deleted.
+6. The execution-timeout writer (revision 3.2) is a scheduled writer, one job per transaction. It locks the job row and sets RUNNING → FAILED with `EXECUTION_TIMEOUT` only if the status is still RUNNING and `started_at` is older than the execution timeout (AC-297). A worker that returns later loses its RUNNING → COMPLETED compare-and-set and writes nothing (AC-298). The permit stays held until the worker thread actually ends, so the executor bound stays truthful.
 6. Every job status change is an `UPDATE` whose predicate includes the expected prior status. The affected-row count decides the winner, so the predicate alone settles the worker vs queue-timeout race. The job lock additionally serializes status changes with apply and cleanup (AC-54, AC-168, NFR-4).
 
 #### Generation and `can_apply` (F13)
@@ -661,6 +664,8 @@ Terms used by the criteria (revision 3):
 - SPEC-01-AC-294 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN 20 starts are accepted one after another on an executor configured with 1 worker thread and queue capacity 0, each start issued once the previous job's test solver has returned and repeated with the same `optimizationId` after a 503 until it returns 202, the number of `optimization_job` rows shall equal the number of 202 responses and every one of those jobs shall reach COMPLETED. Failing run: an executor whose internal queue is a `SynchronousQueue` with rejection mapped to 503 makes this criterion fail (a retry then returns 200 for a row that never ran, or the row count exceeds the 202 count).
 - SPEC-01-AC-295 [Ubiquitous, must, verify: static; refines BR-006, BR-009] The production artifact shall contain no migration that drops or alters the `assignment` exclusion constraint; the test-only migration used by the AC-242 failing run lives only under test resources.
 - SPEC-01-AC-296 [Event-driven, must, verify: api-live; refines BR-006, BR-009] WHEN a test that relies on a real 23P01 (AC-20, AC-110, AC-113) starts, it shall first assert in `pg_constraint` that the `assignment` exclusion constraint exists (`contype = 'x'`).
+- SPEC-01-AC-297 [Event-driven, must, verify: api-live; refines OPT-AC-02] WHEN a job has been RUNNING for longer than the execution timeout because its worker has not returned, the execution-timeout writer shall set it to FAILED with `failure_code = EXECUTION_TIMEOUT` and `finished_at`, and GET status shall report FAILED. Test: blocking test solver that never returns, controllable `Clock`.
+- SPEC-01-AC-298 [Unwanted behavior, must, verify: api-live; refines OPT-AC-02, OPT-BR-02] IF a worker reaches its RUNNING → COMPLETED step after the execution-timeout writer has marked the job FAILED, THEN the worker shall write no proposal row and leave the job FAILED, and the permit shall be released when the worker thread ends. Failing run: `SKIP_JOB_LOCK` with the compare-and-set predicate removed in a test-only variant.
 
 ### Lock coverage
 
@@ -1122,6 +1127,7 @@ Within manual confirmation, the version check precedes the capacity check (DM-15
 | Worker RUNNING → COMPLETED | `FOR UPDATE` | implicit `FOR KEY SHARE` from child FKs, any order | implicit `FOR KEY SHARE` from child FKs, any order | proposal header and children, `status`, `finished_at` | compare-and-set on RUNNING. `FOR KEY SHARE` is compatible with the writers' `FOR NO KEY UPDATE`, so the worker never waits for a manual confirmation or an apply and cannot join a lock cycle with them (OD-2, AC-129) |
 | Worker RUNNING → FAILED (execution timeout, solver error) | `FOR UPDATE` | none | none | `status`, `finished_at`, `failure_code` | compare-and-set on RUNNING |
 | Queue-timeout writer QUEUED → FAILED | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | `status`, `finished_at`, `failure_code = QUEUE_TIMEOUT` | compare-and-set on QUEUED and `created_at` older than the queue timeout; races the worker's QUEUED → RUNNING, one wins (suggestion 21, AC-167, AC-168) |
+| Execution-timeout writer RUNNING → FAILED | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | `status`, `finished_at`, `failure_code = EXECUTION_TIMEOUT` | compare-and-set on RUNNING and `started_at` older than the execution timeout; races the worker's RUNNING → COMPLETED, one wins (revision 3.2, AC-297, AC-298) |
 | Restart FAILED marking | `FOR UPDATE`, ascending ID | none | none | `status`, `finished_at`, `failure_code = SERVICE_RESTARTED` | runs before the executor accepts a task |
 | Retention cleanup | `FOR UPDATE` (`SKIP LOCKED` allowed), one job per transaction | none | none | delete proposal child rows, `body_purged_at` | re-reads "no receipt and expired" in a statement after the lock (AC-177) |
 | Demo seed (Flyway) | none | none | none | inserts in new department-weeks only (AC-283) | migration time, demo database only, before requests are served |
@@ -1399,7 +1405,7 @@ Each criterion line carries its own approved IDs and evidence mode. Struck crite
 | AC-019 | AC-1, AC-8, AC-9, AC-98–AC-101, AC-287, AC-288 | AC-9, AC-98–AC-101 | unit, api-live |
 | AC-021 | AC-78, AC-82, AC-189, AC-190, AC-192, AC-244 | AC-78 | api-live |
 | OPT-AC-01 | AC-11, AC-59, AC-60, AC-76, AC-77, AC-164, AC-183, AC-184, AC-223–AC-226, AC-248, AC-281, AC-282, AC-293 | AC-76 | api-live |
-| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294 | AC-56, AC-222 | api-live |
+| OPT-AC-02 | AC-51, AC-52, AC-54–AC-58, AC-129, AC-164, AC-166–AC-171, AC-223, AC-225, AC-226, AC-260, AC-293, AC-294, AC-297, AC-298 | AC-56, AC-222 | api-live |
 | OPT-AC-03 | AC-65, AC-152, AC-154 | — (not-applicable row) | unit, api-live |
 | OPT-AC-05 | AC-39, AC-42, AC-43, AC-62, AC-113, AC-120, AC-129, AC-139–AC-146, AC-148–AC-151, AC-155, AC-176, AC-227, AC-231, AC-242, AC-243, AC-289, AC-290 | AC-146 | unit, api-live |
 | OPT-AC-06 | AC-61–AC-64, AC-73, AC-75, AC-79, AC-81, AC-104, AC-112, AC-142, AC-174–AC-177, AC-180–AC-182, AC-186, AC-187, AC-191, AC-232, AC-234, AC-235, AC-253, AC-261, AC-275–AC-277, AC-290 | AC-73 | unit, api-live, static |
