@@ -40,6 +40,7 @@ Verify round: 0/2 · Review round: 3/3 · Extra instructions: <none>
 - 2026-11-28 owner approved SPEC-01 revision 3.1 with the recommendations: OQ-1, OQ-3, OQ-4, OQ-5, OQ-8 closed as recommended; DM-1–DM-19 accepted; OQ-9 → ADR-0002; OQ-7 → slice 2; OQ-10 → frontend slice. S3 done; next S8 (glossary) and W3 (ADR-0001 → 0002 → 0003, sequential).
 - 2026-11-28 S8 done by the main session: glossary and context map updated from SPEC-01 glossary deltas; `doc-writer` routes the Data Model to `specs/`. `npm --prefix evals run eval:static` exit 0 (88/88). Owner authorized commits on this branch during the slice (push and PR at the end).
 - 2026-11-28 S4 done: ADR-0001 Contract-first delivery (Proposed) by `doc-writer`; integrated from its worktree (which started from `main`, see INSIGHTS); links resolve; DM-15 status cell aligned to accepted; `.claude/worktrees/` git-ignored. Static eval exit 0 (88/88).
+- 2026-11-29 S5 done: ADR-0002 Transactional scheduling consistency (Proposed) by `doc-writer` (three resumptions after a usage limit and machine sleep; final run wrote in the main checkout on this branch). Links resolve. Owner to accept proposed values: lock wait timeout 2 s, per-iteration concurrency-test timeout 15 s, employee lock column `display_name`. SPEC-01 status cells for DM-1, DM-3, DM-8, DM-9, DM-14 aligned to accepted; closed OQ bodies cleaned. Static eval exit 0 (88/88).
 
 ## Review ledger
 
