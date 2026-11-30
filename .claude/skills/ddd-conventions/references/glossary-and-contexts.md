@@ -26,8 +26,8 @@ Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, ru
 | Optimization job | `optimizationId` | Bounded asynchronous solve for one department and Berlin week | OPT-FR-01 |
 | Proposal | `OptimizationResult`, `proposalVersion` | Immutable reviewed set of additions with coverage and workload deltas | OPT-FR-02 |
 | Apply | `ApplyOptimizationCommand` | Explicit, atomic commit of the exact reviewed proposal | OPT-FR-03 |
-| Job role | `job_role_code`, EmployeeSummary `role`, shift `requiredRole` | The employee's profession required by a shift (Workforce); not a user role | API design 3, SPEC-01 |
-| User role | `app_user.role`, Session `roles`: `STAFFING_MANAGER`, `DEPARTMENT_MANAGER` | What a signed-in user may do; staffing manager reads and writes, department manager reads only, both within permitted departments | D3, product scope v0.2, SPEC-01 |
+| Job role | `job_role_code`, contract `JobRoleCode` (EmployeeSummary `role`, shift `requiredRole`) | The employee's profession required by a shift (Workforce); not a user role | API design 3, SPEC-01 |
+| User role | `app_user.role`, contract `UserRole` (Session `roles`): `STAFFING_MANAGER`, `DEPARTMENT_MANAGER` | What a signed-in user may do; staffing manager reads and writes, department manager reads only, both within permitted departments | D3, product scope v0.2, SPEC-01 |
 | Department scope | `PermittedDepartments` (`shared`) | The caller's permitted departments; constructed only by Access and taken by every scoped read | BR-001, SPEC-01 |
 | Caller snapshot | — | User ID, role, `enabled` and `PermittedDepartments`, read from Access once per request | SPEC-01 DM-4 |
 | Reviewed planning context | — | Target shift versions, policy values and selected employees' fingerprints, captured at snapshot time | OPT-BR-02, API design 11, SPEC-01 |
@@ -37,9 +37,11 @@ Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, ru
 | Context fingerprint | `context_fingerprint` | SHA-256 over the canonical form of an employee's facts in the affected window; server-side only | SPEC-01 |
 | Canonical form version | `context_form_version` | Version of the canonical form; an unsupported value makes apply stale | SPEC-01 |
 | Apply receipt assignment | `assignmentIds[]`, `apply_receipt_assignment` | One assignment ID listed by an apply receipt | API design 10.3, SPEC-01 |
-| Failure code | `failure_code` | Why a job FAILED: `SERVICE_RESTARTED`, `QUEUE_TIMEOUT`, `EXECUTION_TIMEOUT`, `SOLVER_ERROR` (contract names in slice 2) | API design 10.5, 11, SPEC-01 |
+| Failure code | `failure_code`, contract `FailureCode` (`failureCode`) | Why a job FAILED: `SERVICE_RESTARTED`, `QUEUE_TIMEOUT`, `EXECUTION_TIMEOUT`, `SOLVER_ERROR`; contract names equal the stored values | API design 10.5, 11, SPEC-01 |
 | Assignment source | `source`: `MANUAL`, `OPTIMIZATION`, `SEED` | How an assignment was created; `SEED` rows have no actor and no audit row | SPEC-01 |
-| Mock mode | UI disclosure | Contract-compatible mock; never claims persistence, security or concurrency | AC-022 |
+| Shift type | `shift_type`, contract `ShiftType` (`shiftType`): `EARLY`, `LATE`, `NIGHT` | Display category of a shift; no rule depends on it | SPEC-01 rev 3.5, plan D1 |
+| Problem code | contract `ProblemCode` (`code` of an RFC 9457 problem) | Stable machine-readable error code; the client never parses `detail`. Ineligible candidate: `CANDIDATE_INELIGIBLE` with `reasonCodes[]` | API design 5, 10.5; SPEC-01 rev 3.5 (OQ-7 closed) |
+| Mock mode | UI disclosure; contract mock header `X-HRM-Data-Source: mock` | Contract-compatible mock; never claims persistence, security or concurrency | AC-022, ADR-0004 |
 
 ## Context map
 

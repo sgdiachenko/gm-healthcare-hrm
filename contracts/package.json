@@ -1,0 +1,32 @@
+{
+  "name": "@hrm/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GM Healthcare HRM API contract (OpenAPI 3.1), generated Angular client and zod schemas, labelled mock and contract tests.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "lint": "REDOCLY_TELEMETRY=off redocly lint openapi.yaml",
+    "bundle": "REDOCLY_TELEMETRY=off redocly bundle openapi.yaml -o dist/openapi.json",
+    "generate": "orval --config orval.config.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "npm run lint && npm run bundle && npm run generate && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/core": "22.3.0",
+    "@redocly/cli": "2.84.0",
+    "@types/node": "24.19.4",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "msw": "3.0.8",
+    "orval": "8.50.0",
+    "rxjs": "7.8.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

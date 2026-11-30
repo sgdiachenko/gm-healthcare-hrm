@@ -5,6 +5,7 @@ on:
     paths:
       - ".claude/**"
       - "AGENTS.md"
+      - "contracts/**"
       - "CLAUDE.md"
       - "docs/**"
       - "evals/**"

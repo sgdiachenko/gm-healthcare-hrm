@@ -1,6 +1,6 @@
 # Architecture overview
 
-Engineering decisions agreed before the foundation slice. Status per row: **decided** (agreed, not yet implemented), **pending ADR** (direction agreed, ADR and verification owed in the foundation), **open** (needs a compatibility check or spike). Approved requirements are in `docs/product/v0.2/`; contract decisions in [API design v0.2](api-design-v0.2.md), section 11 first. Nothing here is implemented or tested yet.
+Engineering decisions agreed before the foundation slice. Status per row: **decided** (agreed, not yet implemented), **pending ADR** (direction agreed, ADR and verification owed in the foundation), **open** (needs a compatibility check or spike). Approved requirements are in `docs/product/v0.2/`; contract decisions in [API design v0.2](api-design-v0.2.md), section 11 first. Implemented so far: the contract toolchain in `contracts/` (slice 2, [ADR-0004](../adr/0004-contract-toolchain.md)); everything else is not implemented yet.
 
 Business context (vision, discovery, roadmap, product rationale) is owned in Notion: [project hub](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a), [Architecture Lab](https://app.notion.com/p/41ff4f9ac80e814397d4dc26252174de), [shift planning case](https://app.notion.com/p/423f4f9ac80e8106b9fed4cd49c816c8), [competitor research](https://app.notion.com/p/423f4f9ac80e81b68961f872a0c68897), [documentation governance](https://app.notion.com/p/424f4f9ac80e81b495ebc574b2427248). Notion is private; links are for the owner and authorized readers.
 
@@ -10,7 +10,7 @@ Business context (vision, discovery, roadmap, product rationale) is owned in Not
 | --- | --- | --- |
 | Repository | Polyglot monorepo: `apps/web`, `services/core-api`, `contracts/`, `docs/`, `infra` if needed; Angular CLI, no Nx, no SSR; no P0 BFF | decided |
 | Frontend | Angular standalone SPA, Angular Material + CDK, Tailwind, Signals for UI state, TanStack Query for server state, RxJS for orchestration; FullCalendar Standard (no paid resources), Material Table, Chart.js (selective registration) | decided; versions pinned after compatibility check |
-| API | OpenAPI (`contracts/openapi.yaml`) is the source of truth; typed Angular client generated from it; contract-compatible mock for tests and fallback | [ADR-0001](../adr/0001-contract-first-delivery.md) (Accepted) |
+| API | OpenAPI (`contracts/openapi.yaml`) is the source of truth; typed Angular client generated from it; contract-compatible mock for tests and fallback | [ADR-0001](../adr/0001-contract-first-delivery.md) (Accepted); toolchain [ADR-0004](../adr/0004-contract-toolchain.md) (Proposed) |
 | Backend | Java / Spring Boot modular monolith, Spring Data JPA, Flyway | decided; versions open |
 | Database | PostgreSQL 19 target, 18 fallback, chosen after JDBC/Flyway/container check (ARM64 included) | open |
 | Security | Spring Security session authentication, HttpOnly cookie, CSRF, same-origin proxy, role and department scope, hashed synthetic demo passwords | decided |

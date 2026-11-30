@@ -12,10 +12,10 @@ Check versions in the build file before applying a rule; record them in `docs/sd
 
 ## HTTP and contract
 
-1. Contract first: controllers implement interfaces generated from `contracts/openapi.yaml` (generator chosen in the foundation ADR). The contract changes first; code follows.
-2. Validation with Jakarta Bean Validation on generated request types; reject unknown or invalid input with 400 ProblemDetail. Domain revalidation still happens in the use case (BR-009).
-3. Errors as `ProblemDetail` with a stable `code` property from the approved set (`SHIFT_VERSION_CONFLICT`, `ASSIGNMENT_ID_REUSED`, `PROPOSAL_STALE`, `PROPOSAL_NOT_APPLICABLE`, `OPTIMIZATION_ID_REUSED`…); one `@RestControllerAdvice` maps domain exceptions. Cross-scope resources return 404 without leaking existence.
-4. Status codes follow API design: 201 new assignment, 200 exact replay, 202 accepted job, 409 conflicts, 503 overload with optional `Retry-After`. Private responses send `Cache-Control: no-store`.
+1. Contract first: `contracts/openapi.yaml` is the source. Controllers either implement interfaces generated from it or are hand-written and checked by response-conformance tests; slice 3 chooses (ADR-0004). The contract changes first; code follows.
+2. Validation with Jakarta Bean Validation on the request types; reject unknown or invalid input with 400 ProblemDetail. Domain revalidation still happens in the use case (BR-009).
+3. Errors as `ProblemDetail` with `type: about:blank`, a stable `code` from the contract's `ProblemCode` enum and a server-generated `traceId`, and no `instance` member (the contract's `Problem` is closed; SPEC-01 response mapping, AC-410, AC-413); one `@RestControllerAdvice` maps domain exceptions. Cross-scope and unknown resources return the one static 404 `RESOURCE_NOT_FOUND`; unmapped failures return the static 500 `INTERNAL_ERROR`.
+4. Status codes follow the contract: 201 new assignment, 200 exact replay, 202 accepted job, 409 conflicts, 503 `OPTIMIZATION_CAPACITY_EXHAUSTED` with `Retry-After` (SPEC-01-AC-400, AC-401) and 503 `SERVICE_TEMPORARILY_UNAVAILABLE` without it (DM-22). Every response sends `Cache-Control: no-store` (SPEC-01-AC-361).
 
 ## Security
 

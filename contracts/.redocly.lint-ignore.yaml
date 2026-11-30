@@ -1,0 +1,10 @@
+# GET /auth/csrf is public (security: []) and has no client-error outcome; it answers only 204, 500 and 503 (plan D1 operation matrix).
+# This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
+# See https://redocly.com/docs/cli/ for more information.
+openapi.yaml:
+  operation-4xx-response:
+    - '#/paths/~1auth~1csrf/get/responses'
+  # Problem.then/else reference `reasonCodes`, which the parent schema defines; the rule does not look at the parent (plan F10).
+  no-required-schema-properties-undefined:
+    - '#/components/schemas/Problem/then/required/0'
+    - '#/components/schemas/Problem/else/not/required/0'

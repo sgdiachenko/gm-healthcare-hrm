@@ -13,7 +13,7 @@ Example package layout (confirm at scaffold):
 services/core-api/src/main/java/<root>/shared/time/   HalfOpenInterval, BerlinWeek
 services/core-api/src/main/java/<root>/scheduling/
   api/            ConfirmAssignmentUseCase, AssignmentReceipt, CandidateView
-  web/            ShiftAssignmentController (implements generated interface)
+  web/            ShiftAssignmentController (generated interface or conformance-tested; ADR-0004)
   application/    ConfirmAssignmentBoundary (no transaction: calls the handler, re-reads by identity in a new transaction after a failure, returns a typed outcome)
                   ConfirmAssignmentHandler (@Transactional, separate bean so the boundary's call goes through the proxy)
   domain/         EligibilityPolicy, RestRule, WeeklyLimitRule

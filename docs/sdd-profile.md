@@ -20,7 +20,7 @@ Project profile for the GM Healthcare HRM harness. `/hrm-delivery` and the `hrm-
 | ADRs | `docs/adr/` (see its README) |
 | Slice plans, evidence, verification | `docs/plans/` (see its README) |
 | Acceptance map across slices | `docs/plans/ac-map.md` |
-| Contract | `contracts/openapi.yaml` (not yet created) |
+| Contract | `contracts/openapi.yaml` (module instructions: `contracts/AGENTS.md`) |
 | Angular SPA | `apps/web/` (not yet created) |
 | Spring Boot API | `services/core-api/` (not yet created) |
 | Flyway migrations | `services/core-api/src/main/resources/db/migration/` (not yet created) |
@@ -29,14 +29,15 @@ Project profile for the GM Healthcare HRM harness. `/hrm-delivery` and the `hrm-
 
 ## Stack versions
 
-Pin after compatibility checks in the foundation slice. Until then, record versions as `TBD` and do not add dependencies speculatively.
+Pin after compatibility checks in the slice that introduces the tool; until then record `TBD` and do not add dependencies speculatively. The contract toolchain is pinned (slice 2, ADR-0004); the rest stays `TBD` until the scaffold.
 
 - Java / Spring Boot / Spring Security / Spring Data JPA / Flyway: TBD
 - PostgreSQL: 19 target, 18 fallback (Architecture Lab); image tag TBD after JDBC/Flyway/container check
 - Timefold Solver Community Edition: TBD
 - Node.js: 24 LTS (local and CI; `evals/package.json` engines)
 - Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
-- OpenAPI generator for the Angular client: TBD
+- OpenAPI generator for the Angular client: orval 8.50.0 (Angular HttpClient functions + zod 4.6.7; ADR-0004, Proposed)
+- Contract toolchain (`contracts/package.json`, exact pins): Redocly CLI 2.84.0, MSW 3.0.8, Ajv 8.20.0 with ajv-formats 3.0.1, TypeScript 6.0.3, vitest 5.1.2, `@angular/core` and `@angular/common` 22.3.0 with rxjs 7.8.2 for the client compile check only. Angular for `apps/web/` is pinned in slice 3.
 - Playwright: TBD
 
 ## Modules and checks
@@ -47,7 +48,7 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | --- | --- | --- | --- |
 | docs | `docs/` | static: links and IDs resolve (targeted `grep`); diff review | — |
 | harness | `.claude/`, `AGENTS.md`, `evals/` | `npm --prefix evals ci` · `npm --prefix evals run typecheck` · `npm --prefix evals run eval:static` (no model calls) | `npx --prefix evals vitest run <suite path>` (model-backed; local) |
-| contract | `contracts/` | TBD: OpenAPI lint, example validation, Angular client generation and compile | TBD |
+| contract | `contracts/` | `npm --prefix contracts ci` · `npm --prefix contracts audit signatures` · `npm --prefix contracts run check` (in order: `run lint` → `run bundle` → `run generate` → `run typecheck` → `npm --prefix contracts test`); mode `contract` (mock) | `npm --prefix contracts test -- <file>` (after `run bundle`, and `run generate` for `test/mock.test.ts`; tests read `dist/openapi.json`) |
 | core-api | `services/core-api/` | TBD: build, unit tests, PostgreSQL integration tests | TBD |
 | database | `compose.yaml`, `db/migration/` | TBD: `docker compose config`, Flyway validate/migrate on Testcontainers | TBD |
 | web | `apps/web/` | TBD: template/type checks, production build, Vitest | TBD |
