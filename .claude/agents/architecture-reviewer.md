@@ -3,7 +3,7 @@ name: architecture-reviewer
 description: Reviews GM Healthcare HRM API compatibility, module boundaries and Angular data flow. Use when the OpenAPI contract, generated client, mock, adapters, Spring controllers, app architecture, dependencies or query behavior change.
 tools: Read, Grep, Glob
 disallowedTools: Edit, Write, Bash, Agent
-model: opus
+model: sonnet
 maxTurns: 40
 skills:
   - spring-backend-architecture

@@ -19,7 +19,7 @@ Arguments: `$ARGUMENTS`
 4. **Evidence follows the mode.** Every check and AC verdict names its evidence mode from the profile. Mock or unit evidence never closes a concurrency, authorization, audit or Timefold claim.
 5. **Every fix carries a test** that fails without it, or one line saying why none is possible. "Finding no longer applies" is not a done condition.
 6. **Integrate early.** Put the first live check (PostgreSQL, contract generation) in the first wave where it can run, not at the end.
-7. **Bounded loops.** Verify at most 2 rounds, review at most 3 rounds; then ask the owner.
+7. **Bounded loops.** Verify at most 2 rounds, review at most 3 rounds; then ask the owner. A further review round runs only for open `CRITICAL`/`WARNING` findings; `SUGGESTION`s never trigger one (Phase 5).
 8. **Small fixes here.** At most 3 files, no new module or contract change: fix in the main session and rerun the touched module's checks.
 
 ## Agents per phase
@@ -61,9 +61,11 @@ Launch `plan-verifier` with the plan, evidence and diff paths. It writes `<slug>
 
 ## Phase 5 — Review (at most 3 rounds)
 
-Route by the profile's triggers, in parallel in one message: specialist reviewers with the brief path, changed files and line ranges; `/code-review` on the diff for code slices. Before merging, append each reviewer's hand-back verbatim, with agent, round and date, to `docs/plans/<slug>.reports.md` (the PR gate exempts that file), so later rounds and agents can check the original reasoning. Merge findings into the evidence ledger as `F#` and each reviewer's unread scope as `GAP` rows. Triage: `CRITICAL`/`WARNING` are fixed or waived by the owner with a reason; `SUGGESTION`s are listed for the owner; a finding that means the plan or baseline is wrong stops the loop. Round 2+ sends only open `F#` and the fix files to the reviewers that raised them.
+Route by the profile's triggers, in parallel in one message: specialist reviewers with the brief path, changed files and line ranges; `/code-review` on the diff for code slices. Before merging, append each reviewer's hand-back verbatim, with agent, round and date, to `docs/plans/<slug>.reports.md` (the PR gate exempts that file), so later rounds and agents can check the original reasoning. Merge findings into the evidence ledger as `F#` and each reviewer's unread scope as `GAP` rows. Triage: `CRITICAL`/`WARNING` are fixed or waived by the owner with a reason; `SUGGESTION`s are listed for the owner; a finding that means the plan or baseline is wrong stops the loop. Round 2+ runs only when a `CRITICAL` or `WARNING` is open, and sends only those open `F#` and the fix files to the reviewers that raised them.
 
-Large documents (a spec or design doc over about 800 lines): give each reviewer full-read line ranges so that together they cover the whole file, besides each reviewer's own focus, and record the coverage (reviewer → ranges read) in the evidence file. A range no one read is a `GAP` the main session owns, not a silent hole.
+`SUGGESTION`s do not start a review round. The owner picks which to apply; the main session applies them in one pass after the last round, reruns the touched module's checks and records them in the ledger. A SUGGESTION that needs a spec change goes into the same spec revision as the round's WARNING fixes, or waits for the next slice.
+
+Anchors, not whole documents: give each agent the section headings and criterion IDs (for example `Lifecycle, item 3`, `SPEC-01-AC-459–AC-467`) its task needs, not line numbers, which move after every revision; the agent finds them by search and reads only those parts. Large documents (a spec or design doc over about 800 lines): give each reviewer full-read line ranges so that together they cover the whole file, besides each reviewer's own focus, and record the coverage (reviewer → ranges read) in the evidence file. A range no one read is a `GAP` the main session owns, not a silent hole.
 
 ## Phase 6 — Close
 

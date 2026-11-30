@@ -1,7 +1,7 @@
 ---
 name: implementation-planner
 description: Read-only implementation planner for GM Healthcare HRM. Use in /hrm-delivery Phase 1, or before any non-trivial change, to turn approved v0.2 rows (and an approved spec under specs/ when one exists) into a slice plan in the template's shape — scope IDs, decisions and ADR tasks, owned paths, ordered steps with skills, insights, done-when and evidence mode, checks from the profile, review routing, owed checks, execution mode. Reviews requirements first and asks about gaps and single- vs multi-agent mode. Never writes specs, code or files.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, AskUserQuestion
 disallowedTools: Edit, Write, Bash, Agent
 maxTurns: 40
