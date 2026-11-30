@@ -1,6 +1,13 @@
 # Kickoff
 
-**Current milestone:** foundation planning. The approved v0.2 baseline (10 FR, 14 BR, 29 AC, 15 designed API operations) and the AI harness are in place; no application code exists yet. Run every slice through `/hrm-delivery`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
+**Current milestone:** slice 3, shared foundation scaffold (`apps/web`, `services/core-api`, `compose.yaml`). Done: slice 1 Data Model (SPEC-01, ADR-0001–0003) and slice 2 contract-first OpenAPI (PR #4, `contracts/openapi.yaml` 1.0.0, SPEC-01 revision 3.8, ADR-0004). No application code exists yet. Run every slice through `/hrm-delivery` (Claude Code); with another agent, follow the same phases from `.claude/skills/hrm-delivery/SKILL.md` and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
+
+**Start slice 3 from:**
+- `docs/plans/ac-map.md` — verdicts and owed checks per acceptance criterion.
+- `docs/adr/0004-contract-toolchain.md` — decision 8 (criterion for generated Spring interfaces vs hand-written controllers) and its owed table.
+- `docs/plans/2026-11-29-contract-openapi.evidence.md` — log and review ledger; items owed to slice 3: client UUIDs pinned to RFC 9562 (server 400 or zod `guid()`), a `FAIL_COMMIT` option that also fails `rollback()`, the browser `setupWorker` mock path, live conformance of the auth operations, Spring defaults against the closed `Problem` schema (no `instance`).
+- Open owner decision: pin GitHub actions to commit SHAs (ledger F66).
+- Cost rules: give agents section and ID anchors, not whole documents; repeat review rounds only for CRITICAL/WARNING (`/hrm-delivery` Phase 5).
 
 ## Goal and delivery order
 
