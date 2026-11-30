@@ -15,4 +15,4 @@ npm --prefix apps/web test -- --watch=false
 
 Run `npm --prefix apps/web run start:mock` for the labelled mock. With Playwright Chromium installed, run `npm --prefix apps/web run test:browser-mock` while the mock server is listening on `127.0.0.1:4200`; the smoke checks the service worker response header.
 
-For a live local API, start `services/core-api/` and run `npm --prefix apps/web start`. The development proxy sends `/api/v1` to `http://127.0.0.1:8080`; production expects a same-origin reverse proxy. Generated client and zod files come from `contracts/`, not this module.
+For a live local API, start `services/core-api/` and run `npm --prefix apps/web start`. The development proxy sends `/api/v1` to `http://127.0.0.1:8080`; production expects a same-origin reverse proxy. Each build and test copies the generated client and zod files from `contracts/generated/` into an ignored web build directory. This keeps Angular imports on the web app's single runtime copy; edit the contract source, never the copied files.

@@ -3,10 +3,16 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "sync:contract": "node scripts/sync-contract.mjs",
+    "prestart": "npm run sync:contract",
+    "prestart:mock": "npm run sync:contract",
     "start": "ng serve",
     "start:mock": "ng serve --configuration mock",
+    "prebuild": "npm run sync:contract",
     "build": "ng build",
+    "prebuild:mock": "npm run sync:contract",
     "build:mock": "ng build --configuration mock",
+    "pretest": "npm run sync:contract",
     "test:browser-mock": "node scripts/browser-mock-smoke.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

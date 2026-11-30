@@ -70,6 +70,8 @@ The path through verification and three domain delta rounds determined closure. 
 
 No open blocking gap remains for the approved slice 3 scope. No design or screenshot hand-off was needed for the scaffold.
 
+The first hosted web CI run exposed one miss after the local close: direct imports from `contracts/generated/` loaded a second Angular runtime in the clean Ubuntu environment, causing `NG0203` before the shell rendered. Local builds and a cached browser smoke had passed. The client is now copied into an ignored web build directory before build/test; CI-like local browser smoke passes. The new hosted run remains the closing proof for this fix. This is R4.
+
 ## Cost hot spots
 
 By in-new tokens: main implementation 682,784; main planning 475,723; auth 231,845. By output: main implementation 138,894; main planning 72,694; auth 41,100. Main sessions used 1,158,507 of 2,170,618 in-new tokens (53%). Agent output was 106,364 of 317,952 (33%). Model choices were inherited; this retro cannot show that a different model would give the same result.
@@ -85,6 +87,7 @@ The ledger contains a foundation design retro recorded from Claude Code with a d
 | R1 | Add a pre-review checklist for role-before-binding, web-to-persistence imports, contract-triggered foundation CI and pooled lock probes, keyed to the existing rule IDs. | `docs/harness/delivery.md` or reviewer briefs | Catch these specific defects before the first full review. | Small docs change | Medium |
 | R2 | On a long pause, restart a reviewer with its prior F# and fix paths when its context is large; keep the prior report as hand-off. | `docs/harness/delivery.md` | Reduce context rereads during delta review. | Small docs change | Low; pause confounds the evidence |
 | R3 | Extend the retro collector to recognize Codex JSONL and thread relationships, and reject a transcript from another workflow. | `.claude/skills/workflow-retro/assets/collect.mjs` | Make future metrics complete and avoid wrong-session attribution. | Moderate script/test change | High |
+| R4 | Make the web browser smoke run with build caching disabled before the first hosted push, and check that generated Angular code resolves to one runtime copy. | `docs/sdd-profile.md` web/e2e checks | Catch duplicate Angular dependency resolution locally. | Small check update | High |
 
 These are proposals only; no agent, skill or workflow prompts were edited by this retro.
 

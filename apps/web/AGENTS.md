@@ -18,7 +18,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - `public/mockServiceWorker.js` — MSW 3.0.8 browser worker.
 
 ## Conventions
-- Generated code comes from `contracts/openapi.yaml`; never edit `contracts/generated/`. — ADR-0001/0004
+- Generated code comes from `contracts/openapi.yaml`; never edit `contracts/generated/` or the ignored `src/app/shared/api/generated/` copy. Builds/tests run `scripts/sync-contract.mjs` so the client uses the web app's Angular runtime. — ADR-0001/0004
 - Server data belongs in feature TanStack Query files; signals hold UI state. — `frontend-architecture`
 - No optimistic assignment state or silent retry with a new identity. — API design §4/11
 - Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence. — AC-022

@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/src/app/shared/api/generated/
 /tmp
 /out-tsc
 /bazel-out
