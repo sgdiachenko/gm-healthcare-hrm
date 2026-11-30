@@ -9,7 +9,7 @@ import {
  * Thin MSW handlers generated from the bundled contract (`npm run bundle`).
  * Each documented response example is one scenario; bodies and headers come only from the contract,
  * and `npm test` catches drift (Ajv conformance and the generated-zod parse of every body).
- * Verified with `setupServer` (Node). Browser use with `setupWorker` is unverified (web slice, ADR-0004).
+ * Verified with `setupServer` (Node) and with `setupWorker` in the slice 3 Angular browser smoke.
  */
 
 type Json = unknown;

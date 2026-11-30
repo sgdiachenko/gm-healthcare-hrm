@@ -1,0 +1,37 @@
+spring:
+  datasource:
+    url: ${HRM_JDBC_URL:jdbc:postgresql://localhost:5432/hrm}
+    username: hrm_runtime
+    password: ${HRM_DB_PASSWORD:synthetic-local-only}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
+  flyway:
+    url: ${HRM_JDBC_URL:jdbc:postgresql://localhost:5432/hrm}
+    user: ${HRM_FLYWAY_USER:hrm_owner}
+    password: ${HRM_FLYWAY_PASSWORD:synthetic-owner-local-only}
+    validate-on-migrate: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  jackson:
+    default-property-inclusion: non_null
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${HRM_SECURE_COOKIE:false}
+logging:
+  level:
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
+    org.springframework.transaction.interceptor.TransactionInterceptor: OFF
+    com.zaxxer.hikari.pool.ProxyConnection: OFF
+    org.springframework.orm.jpa.JpaTransactionManager: OFF
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: OFF
+    org.springframework.jdbc.core.JdbcTemplate: OFF
+hrm:
+  lock:
+    timeout: 2s

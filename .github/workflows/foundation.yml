@@ -1,0 +1,82 @@
+name: foundation
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - "apps/web/**"
+      - "services/core-api/**"
+      - "compose.yaml"
+      - ".github/workflows/foundation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - "apps/web/**"
+      - "services/core-api/**"
+      - "compose.yaml"
+      - ".github/workflows/foundation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  core-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: services/core-api/pom.xml
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: docker compose config --quiet
+      - run: npm --prefix contracts ci
+      - run: npm --prefix contracts run bundle
+      - run: mvn -B -f services/core-api/pom.xml verify
+      - run: node src/test/contract/validate-responses.mjs target/live-auth-responses.json
+        working-directory: services/core-api
+      - run: node src/test/contract/validate-responses.mjs target/contract-spike-responses.json
+        working-directory: services/core-api
+      - run: node scripts/check-uuids.mjs
+        working-directory: services/core-api
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            contracts/package-lock.json
+            apps/web/package-lock.json
+      - run: npm --prefix contracts ci
+      - run: npm --prefix contracts run check
+      - run: npm --prefix apps/web ci
+      - run: npm --prefix apps/web run build
+      - run: npm --prefix apps/web run build:mock
+      - run: npm --prefix apps/web test -- --watch=false
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: |
+          npm run start:mock -- --host 127.0.0.1 --port 4200 > /tmp/hrm-web.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4200/ > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:browser-mock || { cat /tmp/hrm-web.log; exit 1; }
+        working-directory: apps/web
