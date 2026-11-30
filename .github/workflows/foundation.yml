@@ -78,5 +78,5 @@ jobs:
             if curl --fail --silent http://127.0.0.1:4200/ > /dev/null; then break; fi
             sleep 1
           done
-          npm run test:browser-mock
+          npm run test:browser-mock || { cat /tmp/hrm-web.log; exit 1; }
         working-directory: apps/web

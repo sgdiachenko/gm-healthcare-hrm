@@ -45,6 +45,7 @@ Verify round: 2/2 · Review round: 2/3 (domain F2 required round 3) · Extra ins
 | 30 | `npm --prefix contracts run check` | 0 after local-access retry | `contract` | Node 24 | Final contract lint/bundle/generation/typecheck and 317 tests pass. First sandboxed run failed `listen EPERM 127.0.0.1` (60 pass, 257 skipped); identical rerun with loopback access passed. |
 | 31 | `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | 0 / 0 / 0 | `contract` + `unit` | Angular 22.3.0, Vitest 5.1.2 | Live/mock bundles and two shell tests pass after final contract generation. |
 | 32 | `npm --prefix contracts audit signatures` | 0 after network-access retry | `contract` | npm 11, Sigstore | 182 signatures and 71 attestations verified. First sandboxed repeat failed DNS `ENOTFOUND tuf-repo-cdn.sigstore.dev`; identical rerun with network access passed. |
+| 33 | GitHub PR #7 initial `foundation` / `contract` / `harness-static` runs | core-api 0, web 1, contract 0, static 0 | hosted CI | GitHub Actions, Ubuntu, Java 25, Node 24 | `web` failed only in browser mock smoke: Playwright waited 30s for visible `Mock data`; builds, unit tests, Chromium install and all other jobs passed. Local Chrome smoke repeated successfully after adding failure diagnostics. The CI browser cause remains under investigation. |
 
 ## Decision 8 and fault probe
 
