@@ -21,24 +21,24 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 | Slice plans, evidence, verification | `docs/plans/` (see its README) |
 | Acceptance map across slices | `docs/plans/ac-map.md` |
 | Contract | `contracts/openapi.yaml` (module instructions: `contracts/AGENTS.md`) |
-| Angular SPA | `apps/web/` (not yet created) |
-| Spring Boot API | `services/core-api/` (not yet created) |
-| Flyway migrations | `services/core-api/src/main/resources/db/migration/` (not yet created) |
-| Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata` (not yet created) |
-| Browser acceptance | located with the scaffold |
+| Angular SPA | `apps/web/` |
+| Spring Boot API | `services/core-api/` |
+| Flyway migrations | `services/core-api/src/main/resources/db/migration/`; demo seed in `db/seed/` |
+| Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata`; `demo` profile has `hrm-demo-pgdata` |
+| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs` |
 
 ## Stack versions
 
-Pin after compatibility checks in the slice that introduces the tool; until then record `TBD` and do not add dependencies speculatively. The contract toolchain is pinned (slice 2, ADR-0004); the rest stays `TBD` until the scaffold.
+Pin after compatibility checks in the slice that introduces the tool; keep deferred UI and optimization dependencies at `TBD`.
 
-- Java / Spring Boot / Spring Security / Spring Data JPA / Flyway: TBD
-- PostgreSQL: 19 target, 18 fallback (Architecture Lab); image tag TBD after JDBC/Flyway/container check
+- Java 25.0.5.1; Spring Boot 4.0.10 (managed Spring Security 7.0.9, Hibernate 7.2.25, Flyway 11.14.1, Testcontainers 2.0.5). The POM pins the Boot parent; its BOM pins transitive versions.
+- PostgreSQL: `postgres:19.0-alpine3.23` for Compose and Testcontainers. Flyway 11.14.1 warns that 19 is newer than its verified 18; fresh normal/demo migrations and Testcontainers checks passed on 19.
 - Timefold Solver Community Edition: TBD
 - Node.js: 24 LTS (local and CI; `evals/package.json` engines)
-- Angular / Angular Material / Tailwind / TanStack Query / FullCalendar / Chart.js: TBD
+- Angular 22.3.0, TypeScript 6.0.3, Tailwind 4.1.12; Angular Material, TanStack Query, FullCalendar and Chart.js: TBD until their workflow slice.
 - OpenAPI generator for the Angular client: orval 8.50.0 (Angular HttpClient functions + zod 4.6.7; ADR-0004, Proposed)
 - Contract toolchain (`contracts/package.json`, exact pins): Redocly CLI 2.84.0, MSW 3.0.8, Ajv 8.20.0 with ajv-formats 3.0.1, TypeScript 6.0.3, vitest 5.1.2, `@angular/core` and `@angular/common` 22.3.0 with rxjs 7.8.2 for the client compile check only. Angular for `apps/web/` is pinned in slice 3.
-- Playwright: TBD
+- Playwright 1.65.1, used for the mock browser smoke with Chromium.
 
 ## Modules and checks
 
@@ -49,10 +49,10 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | docs | `docs/` | static: links and IDs resolve (targeted `grep`); diff review | — |
 | harness | `.claude/`, `.agents/`, `.codex/`, `AGENTS.md`, `evals/` | `npm --prefix evals ci` · `npm --prefix evals run typecheck` · `npm --prefix evals run eval:static` (no model calls) | `npx --prefix evals vitest run <suite path>` (model-backed; local) |
 | contract | `contracts/` | `npm --prefix contracts ci` · `npm --prefix contracts audit signatures` · `npm --prefix contracts run check` (in order: `run lint` → `run bundle` → `run generate` → `run typecheck` → `npm --prefix contracts test`); mode `contract` (mock) | `npm --prefix contracts test -- <file>` (after `run bundle`, and `run generate` for `test/mock.test.ts`; tests read `dist/openapi.json`) |
-| core-api | `services/core-api/` | TBD: build, unit tests, PostgreSQL integration tests | TBD |
-| database | `compose.yaml`, `db/migration/` | TBD: `docker compose config`, Flyway validate/migrate on Testcontainers | TBD |
-| web | `apps/web/` | TBD: template/type checks, production build, Vitest | TBD |
-| e2e | TBD | TBD: Playwright, `mock` or `live` mode named in the command | TBD |
+| core-api | `services/core-api/` | `mvn -f services/core-api/pom.xml verify` (JUnit and Testcontainers PostgreSQL 19; mode `unit` / `api-live`); then from `services/core-api/`: `node src/test/contract/validate-responses.mjs target/live-auth-responses.json` and `node src/test/contract/validate-responses.mjs target/contract-spike-responses.json` (requires `npm --prefix contracts ci` and `run bundle` first) | `mvn -f services/core-api/pom.xml -Dtest=SchemaIntegrationTest test` |
+| database | `compose.yaml`, `services/core-api/src/main/resources/db/` | `docker compose config --quiet`; Flyway runs in core-api Testcontainers tests; from `services/core-api/`: `node scripts/check-uuids.mjs` | `docker compose --profile demo config --quiet` |
+| web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
+| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` (`browser-mock`; CI installs Chromium) | Same command |
 
 ## Evidence modes
 

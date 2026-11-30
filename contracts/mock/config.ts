@@ -28,7 +28,7 @@ export interface MockConfig {
   readonly scenarios?: Readonly<Record<string, ScenarioSelection>>;
   /**
    * Origin the handlers match. Default `*` (any origin) suits Node tests. A browser worker should pass
-   * `location.origin` so requests to other origins are not answered with mock data (browser use is unverified; web slice).
+   * `location.origin` so requests to other origins are not answered with mock data (verified in slice 3 browser smoke).
    * Any URL is reduced to its origin (`new URL(origin).origin`).
    */
   readonly origin?: string;

@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: ${HRM_JDBC_URL:jdbc:postgresql://localhost:5433/hrm_demo}
+  flyway:
+    url: ${HRM_JDBC_URL:jdbc:postgresql://localhost:5433/hrm_demo}
+    locations: classpath:db/migration,classpath:db/seed

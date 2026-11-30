@@ -3,7 +3,7 @@
 Status: Proposed · Date: 2026-11-29 · Deciders: owner
 Requirements: OPT-AC-07 and AC-022 (contract parts only); [ADR-0001](0001-contract-first-delivery.md) decision 4 · Sources: [API design v0.2](../architecture/api-design-v0.2.md) sections 1, 3, 6, 7 and 11; [SDD profile](../sdd-profile.md); [slice 1 plan](../plans/2026-11-28-foundation-data-model.md) D8; [slice 2 plan](../plans/2026-11-29-contract-openapi.md) D2–D6, D10; [slice 2 reports](../plans/2026-11-29-contract-openapi.reports.md), brainstorm "Options: Contract toolchain" and review round 1; [slice 2 evidence](../plans/2026-11-29-contract-openapi.evidence.md) rows #2–#16 and #23–#26, review ledger F21, F22, F28, F29, F31–F33, F38, F40, F58; [api-contract-governance skill](../../.claude/skills/api-contract-governance/SKILL.md)
 
-The `contracts/` module and its checks exist and pass (evidence rows #15 and #26). `apps/web/` and `services/core-api/` do not exist yet: nothing here proves how they consume the contract, and no live response has been checked.
+The `contracts/` module and its checks exist and pass (slice 2 evidence rows #15 and #26). Slice 3 adds `apps/web/` and `services/core-api/`; the verification addendum below records their integration and six live auth responses. Scheduling and optimization responses remain owed.
 
 ## Context
 
@@ -84,8 +84,8 @@ flowchart LR
 - orval generates no auth plumbing for the `apiKey` security schemes (evidence row #6); CSRF and session handling come from Angular HttpClient and the security layer in slice 3.
 - orval has many transitive `@orval/*` packages and a fast release cadence; upgrades need the full check and the notes in `contracts/INSIGHTS.md`.
 - The `contracts/` manifest carries Angular 22.3.0 only for the compile check; slice 3 pins the app's Angular version separately and may move the client.
-- The mock imports `./config.ts` with its extension, which needs `allowImportingTsExtensions` (`contracts/tsconfig.json`), and it imports the git-ignored `../dist/openapi.json` with an import attribute. Whether an Angular build accepts both is unverified.
-- The Spring approach and its validator stay open until slice 3, so OPT-AC-07 live conformance remains owed.
+- The mock imports `./config.ts` with its extension and the git-ignored `../dist/openapi.json` with an import attribute. Slice 3's Angular live/mock builds accept both after enabling extension rewriting in the app tsconfig; the browser MSW smoke passed (slice 3 evidence #12–14).
+- The Spring generator failed decision 8's compile criterion. Hand-written auth controllers and the live response validator passed for six auth outcomes (slice 3 evidence #5–7); the remaining production operations are owed.
 
 ## Alternatives considered
 
@@ -120,13 +120,19 @@ Spike and scaffold evidence:
 
 Each structural test has a negative control in `contracts/test/contract.test.ts`. The mock behaviour, zod parse and Problem conditional tests and their negative controls are in `contracts/test/mock.test.ts`.
 
+### Slice 3 decision 8 verification (2026-11-30)
+
+The `openapi-generator-cli` 7.17.0 `spring` candidate generated `interfaceOnly` APIs and models from the real `contracts/dist/openapi.json` with `openApiNullable=false`, `useSpringBoot3=true`, `useJakartaEe=true`, `documentationProvider=none` and `annotationLibrary=none`. The generated source did **not** compile with Spring Boot 4.0.10, Java 25 and the selected Jackson 3 runtime: `ApplyReceipt`, `Candidate` and `Problem` import `com.fasterxml.jackson.databind.annotation.JsonDeserialize`, which is absent from that runtime. The generated POM itself targets Spring Boot 3.1.3 and Jackson 2. Criterion 1 therefore fails for this candidate; criteria 2 and 3 were not credited to generated interfaces. Do not add Jackson 2 solely to make generated models compile on the Jackson 3 stack.
+
+The slice 3 approach is hand-written controllers with a response validator. A **test-only** Spring MVC adapter in `services/core-api/src/test/java/de/gmhealthcare/hrm/contract/ContractAdapterSpikeTest.java` captured a read, confirm 201, exact replay 200 with `Location`, and a 409 `Problem` whose optional `reasonCodes` is absent under Jackson serialization. `services/core-api/src/test/contract/validate-responses.mjs` checked those four captured responses against the bundled contract with Ajv 2020 and rejected an injected `reasonCodes: null` negative control. Commands: `mvn -Dmaven.repo.local=/private/tmp/hrm-m2 -q -Dtest=ContractAdapterSpikeTest test` from `services/core-api/` and `node services/core-api/src/test/contract/validate-responses.mjs` from the repository root; both exited 0. This proves the adapter and validator wiring, not the production endpoint matrix, security, persistence or live PostgreSQL.
+
 Owed, not covered by this ADR:
 
 | AC | Owed check | Owner slice |
 | --- | --- | --- |
-| OPT-AC-07 | Live responses conform to the contract, including failures; Spring approach and response validator (decision 8 criterion) | slice 3 (approach), manual workflow and Timefold slices (operations) |
+| OPT-AC-07 | Production live responses conform to the contract, including failures; hand-written controller approach and test-only response validator selected above | slice 3 (auth operations), manual workflow and Timefold slices (remaining operations) |
 | AC-022 | Mode disclosure in the UI | manual-coverage frontend slice |
-| AC-022 | Browser mock: `createHandlers` with `setupWorker` and `origin: location.origin` in `apps/web`; how `dist/openapi.json` (git-ignored, imported with an import attribute) and the `.ts`-extension imports reach the app build, for example `ng build` or `tsc` with `noEmit: false` | web slice |
-| — | Seed and fixture IDs are valid RFC 9562 UUIDs: AC-453 static scan, AC-454 seed validation (SPEC-01 Conventions "Fixed UUIDs") | slice 3 |
+| AC-022 | Browser worker wiring and build compatibility passed in slice 3; visible mock workflow disclosure beyond the shell remains | manual-coverage frontend slice |
+| — | AC-453/454 seed and fixture IDs: slice 3's literal scan and fresh demo PostgreSQL scan passed (see slice 3 evidence #4, #8). Future client-supplied UUID input checks belong to each implemented operation. | implementing slices |
 | — | oasdiff breaking-change check | first change after 1.0.0 is on `main` |
 | — | CI run of the contract checks | slice 2 S11 (after an authorized push) |

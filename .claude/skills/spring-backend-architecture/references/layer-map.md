@@ -20,4 +20,4 @@ services/core-api/src/main/java/<root>/scheduling/
   persistence/    ShiftEntity, AssignmentEntity, ShiftRepository (FOR NO KEY UPDATE locking queries)
 ```
 
-Enforcement options to decide in the foundation ADR: ArchUnit layered-architecture rules per module, or Spring Modulith module verification plus ArchUnit for the domain-purity rule.
+The foundation selected ArchUnit tests for its current boundaries; see ADR-0005 (Proposed). Add an executable cross-context API-only import rule with the first production cross-context call.

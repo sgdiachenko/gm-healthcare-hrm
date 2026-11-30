@@ -38,7 +38,7 @@ persistence  JPA entities, Spring Data repositories, locking queries, Flyway-bac
 
 ## Enforcement
 
-Prefer an executable check: ArchUnit tests or Spring Modulith `ApplicationModules.verify()` in the test suite (choice recorded in an ADR during foundation). Until then these rules are conventions checked by `architecture-reviewer`.
+The foundation uses ArchUnit tests for domain purity, context cycles and the access web-to-persistence boundary (ADR-0005, Proposed). Cross-context imports through another context's `api` package remain a reviewer-checked convention until the first production cross-context call; add an executable rule then.
 
 ## Checklist
 

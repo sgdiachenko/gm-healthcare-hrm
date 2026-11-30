@@ -17,3 +17,5 @@ Build a demo-ready healthcare staff scheduling application for a fictional Germa
 Each module adds a line here when it is created: `<module>/` — purpose — `<module>/AGENTS.md`. Module instructions load when you work in that folder; read the module's `INSIGHTS.md` before changing it.
 
 - `contracts/` — OpenAPI 3.1 contract, generated Angular client and zod schemas, labelled mock and contract tests — `contracts/AGENTS.md`
+- `apps/web/` — Angular SPA and labelled browser mock — `apps/web/AGENTS.md`
+- `services/core-api/` — Spring Boot API, Flyway schema and PostgreSQL integration tests — `services/core-api/AGENTS.md`

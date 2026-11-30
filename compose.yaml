@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:19.0-alpine3.23
+    environment:
+      POSTGRES_DB: ${HRM_DB_NAME:-hrm}
+      POSTGRES_USER: ${HRM_FLYWAY_USER:-hrm_owner}
+      POSTGRES_PASSWORD: ${HRM_FLYWAY_PASSWORD:-synthetic-owner-local-only}
+      HRM_DB_USER: hrm_runtime
+      HRM_DB_PASSWORD: ${HRM_DB_PASSWORD:-synthetic-local-only}
+    ports:
+      - "127.0.0.1:${HRM_PG_PORT:-5432}:5432"
+    volumes:
+      - hrm-pgdata:/var/lib/postgresql
+      - ./services/core-api/docker-init/01_runtime_role.sh:/docker-entrypoint-initdb.d/01_runtime_role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-demo:
+    profiles: [demo]
+    image: postgres:19.0-alpine3.23
+    environment:
+      POSTGRES_DB: ${HRM_DEMO_DB_NAME:-hrm_demo}
+      POSTGRES_USER: ${HRM_FLYWAY_USER:-hrm_owner}
+      POSTGRES_PASSWORD: ${HRM_FLYWAY_PASSWORD:-synthetic-owner-local-only}
+      HRM_DB_USER: hrm_runtime
+      HRM_DB_PASSWORD: ${HRM_DB_PASSWORD:-synthetic-local-only}
+    ports:
+      - "127.0.0.1:${HRM_DEMO_PG_PORT:-5433}:5432"
+    volumes:
+      - hrm-demo-pgdata:/var/lib/postgresql
+      - ./services/core-api/docker-init/01_runtime_role.sh:/docker-entrypoint-initdb.d/01_runtime_role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hrm-pgdata:
+  hrm-demo-pgdata:
