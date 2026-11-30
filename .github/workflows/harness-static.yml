@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - ".claude/**"
+      - ".agents/**"
+      - ".codex/**"
+      - ".github/workflows/harness-static.yml"
       - "AGENTS.md"
       - "contracts/**"
       - "CLAUDE.md"

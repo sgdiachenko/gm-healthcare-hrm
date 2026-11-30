@@ -1,6 +1,6 @@
 # Agents
 
-All agents are project-scoped Markdown definitions. Names follow the standard SDD roles. A folder with an agent's name holds only its evals (`<name>/evals/`); agent definitions stay as top-level `.md` files.
+Claude Code agents are project-scoped Markdown definitions. Names follow the standard SDD roles. A folder with an agent's name holds only its evals (`<name>/evals/`); agent definitions stay as top-level `.md` files. The three specialist reviewer checklists are shared with Codex in `docs/harness/reviewers/`; Codex role entry points live in `.codex/agents/`.
 
 | Agent | Harness stage | Role | Model · tools | Adapted from |
 | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ All agents are project-scoped Markdown definitions. Names follow the standard SD
 
 ## Orchestration
 
-`/hrm-delivery` is the only orchestrator (the `run-plan` pattern). Phase-to-agent mapping is in `.claude/skills/hrm-delivery/SKILL.md`; triggers in `docs/sdd-profile.md` Routing.
+`/hrm-delivery` is the Claude Code entry point for the only orchestrator (the `run-plan` pattern). Phase-to-agent mapping is in `docs/harness/delivery.md`; triggers are in `docs/sdd-profile.md` Routing.
 
 ## Adding an agent
 

@@ -88,6 +88,7 @@ terminal — it is the file the denial message points at.
 ## Overrides
 
 A deliberate bypass (`PR_SELF_REVIEW_OVERRIDE=1 gh pr create …`) is allowed by
-the gate, which then stamps the report with `overridden_at` and
-`overridden_findings`. Never delete those keys on a later write: the point of
-an override is that it leaves a trace.
+the gate. When a branch report exists, the gate stamps it with `overridden_at`
+and `overridden_findings`; never delete those keys on a later write. Without a
+report, the hook states that it could not record the bypass, so the operator
+must review it manually.

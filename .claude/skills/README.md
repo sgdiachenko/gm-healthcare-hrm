@@ -1,6 +1,6 @@
 # Skills
 
-Project skills for GM Healthcare HRM. Backend skills were rewritten for Java/Spring Boot/PostgreSQL; frontend skills target Angular.
+Project skills for GM Healthcare HRM. Backend skills were rewritten for Java/Spring Boot/PostgreSQL; frontend skills target Angular. Claude Code discovers these folders directly; Codex discovers symbolic links to the same folders in `.agents/skills/`. The skill instructions and bundled resources have one copy.
 
 | Skill | Harness stage | Status | Source |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Project skills for GM Healthcare HRM. Backend skills were rewritten for Java/Spr
 | `angular-testing` | Skills | rewritten for Angular | dev-digest `react-testing-library` |
 | `security` | Skills / Agents | adapted (Spring Security + Angular) | engineering-paved-path 2.0.0 `security`, dev-digest `security` |
 | `api-contract-governance` | Skills | merged from four dev-digest API skills, adapted to OpenAPI contract-first | dev-digest `breaking-change`, `response-schema`, `deprecation-policy`, `semver-discipline` |
-| `pr-self-review` | Skills | adapted; `assets/gate.sh` unchanged | dev-digest `pr-self-review` |
+| `pr-self-review` | Skills | adapted; one shared gate script for Claude Code and Codex | dev-digest `pr-self-review` |
 | `mermaid-diagram` | Agents | vendored unchanged | dev-digest |
 | `workflow-retro` | SDD workflow, Parallel runs & retros | adapted; `assets/collect.mjs` reused | dev-digest |
 | `skill-creator` | Evals & CI | vendored (Apache-2.0); one heading reworded in SKILL.md | Anthropic skill-creator via dev-digest |

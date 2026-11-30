@@ -1,12 +1,12 @@
 # evals
 
-Shared eval engine for the GM Healthcare HRM Claude Code harness. Each skill's or agent's suite (cases, fixtures, `*.eval.ts`) lives in its own folder: `.claude/skills/<name>/evals/`, `.claude/agents/<name>/evals/` (agents are single files, so the folder carries only evals). This package holds the runner, the workflow tier and the static tests. Covers **skills** (`.claude/skills/*`), **subagents** (`.claude/agents/*`) and **workflow** behavior (`CLAUDE.md` → `AGENTS.md`, project settings). Vitest + the Claude Agent SDK. By default sessions run on the Claude Code login (the API key is stripped from spawned processes); an OpenRouter runner is optional.
+Shared eval engine for the GM Healthcare HRM harness. Each model-backed skill or agent suite (cases, fixtures, `*.eval.ts`) lives in its canonical Claude folder: `.claude/skills/<name>/evals/`, `.claude/agents/<name>/evals/`. Static tests also cover Codex skill links, reviewer entry points, hook wiring and CI path filters. Model-backed suites and workflow activation still use the Claude Agent SDK; a pass there does not establish Codex activation or reviewer behavior. By default those sessions run on the Claude Code login (the API key is stripped from spawned processes); an OpenRouter runner is optional.
 
 ## Tiers
 
 | Tier | What it measures | Files | Model calls |
 | --- | --- | --- | --- |
-| static | Harness wiring: frontmatter, read-only roles, preloaded skills, routing and registry coverage, settings, links, 29-row AC map | `src/harness-docs.test.ts`, `src/records/stats.test.ts` | none |
+| static | Cross-client harness wiring: frontmatter, Claude tool restrictions, Codex skill links and role entry points, routing, hooks, CI paths, 29-row AC map | `src/harness-docs.test.ts`, `src/records/stats.test.ts` | none |
 | skills | A skill's content in isolation (injected as system prompt, no tools) against seeded fixtures | `.claude/skills/<name>/evals/` | 1 session + 1 judge per case |
 | agents | A subagent with its declared tools, from the repository root, against diff fixtures | `.claude/agents/<name>/evals/` | 1 session + 1 judge per case |
 | workflow | Real on-disk harness: skill activation, subagent dispatch, files read | `evals/workflow/` | 1 session per case |
