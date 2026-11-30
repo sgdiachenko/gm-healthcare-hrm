@@ -14,7 +14,7 @@
 # when the report holds a CRITICAL finding. Everything else passes untouched.
 #
 # Deliberate escape hatch: prefix the command with PR_SELF_REVIEW_OVERRIDE=1.
-# The override is allowed and stamped into the report, never silent.
+# The override is allowed; the hook reports whether a branch report was stamped.
 
 set -uo pipefail
 
@@ -134,8 +134,11 @@ is_pr_cmd() {
 
 has_override() {
   [ "${PR_SELF_REVIEW_OVERRIDE:-}" = "1" ] && return 0
-  case "$1" in *PR_SELF_REVIEW_OVERRIDE=1*) return 0 ;; esac
-  return 1
+  # Only a leading assignment for one PR command is deliberate. An argument
+  # or a later command containing this text must not unlock the whole tool call.
+  case "$1" in *';'*|*'|'*|*'&'*|*'$'*|*'`'*|*$'\n'*) return 1 ;; esac
+  local prefix='^[[:space:]]*(env[[:space:]]+)?PR_SELF_REVIEW_OVERRIDE=1[[:space:]]+gh[[:space:]]+pr[[:space:]]+(create|merge|ready)([[:space:]]|$)'
+  [[ "$1" =~ $prefix ]]
 }
 
 # ------------------------------------------------------------------ verdicts
@@ -178,13 +181,17 @@ Full report: ${report%.json}.md"
 
 stamp_override() {
   local report tmp
-  report="$(report_path)" || return 0
-  [ -f "$report" ] || return 0
+  report="$(report_path)" || return 1
+  [ -f "$report" ] || return 1
   tmp="$report.tmp.$$"
-  jq --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  if jq --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
      '.overridden_at = $at
       | .overridden_findings = [.findings[]? | select(.severity == "CRITICAL") | .summary]' \
-     "$report" >"$tmp" 2>/dev/null && mv "$tmp" "$report" || rm -f "$tmp"
+     "$report" >"$tmp" 2>/dev/null && mv "$tmp" "$report"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
 }
 
 # --------------------------------------------------------------------- modes
@@ -209,8 +216,11 @@ run_hook() {
   is_pr_cmd "$cmd" || exit 0
 
   if has_override "$cmd"; then
-    stamp_override
-    jq -n '{systemMessage: "PR self-review gate overridden (PR_SELF_REVIEW_OVERRIDE=1) — the override is recorded in the branch report."}'
+    if stamp_override; then
+      jq -n '{systemMessage: "PR self-review gate overridden (PR_SELF_REVIEW_OVERRIDE=1) — the override is recorded in the branch report."}'
+    else
+      jq -n '{systemMessage: "PR self-review gate overridden (PR_SELF_REVIEW_OVERRIDE=1) — no branch report was updated; review this bypass manually."}'
+    fi
     exit 0
   fi
 

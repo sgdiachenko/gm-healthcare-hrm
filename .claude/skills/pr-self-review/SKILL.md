@@ -3,7 +3,7 @@ name: pr-self-review
 description: Reviews all open local changes in GM Healthcare HRM before a pull request exists, by routing this repository's own skills at the files in the diff, running the profile's checks for touched modules, and writing the report that the PR gate reads (CRITICAL blocks gh pr create/merge/ready). Use before opening or merging a PR, when asked for a self-review or pre-PR check, and whenever the gate has denied a command. Not a bug hunt (/code-review), not a cleanup (/simplify), not the slice verification (plan-verifier).
 metadata:
   version: 1.0.0
-  adapted-from: dev-digest pr-self-review; gate script reused unchanged
+  adapted-from: dev-digest pr-self-review; gate script adapted for both hosts
 ---
 
 # PR self-review
@@ -12,8 +12,9 @@ Two questions only: which of our skills apply to the changed files, and does any
 
 ## Triggering
 
-- Manually: `/pr-self-review`.
-- Gate: `.claude/settings.json` registers a `PreToolUse` hook on Bash that runs `assets/gate.sh hook`. It denies only `gh pr create`, `gh pr merge` and `gh pr ready` when this branch has no report matching the working tree or the report holds a `CRITICAL`. Everything else passes. Deliberate bypass: `PR_SELF_REVIEW_OVERRIDE=1 <command>` (recorded in the report). The gate needs `jq`. A skill cannot block GitHub merges; branch protection and CI are the real merge gate.
+- Manually: `/pr-self-review` in Claude Code, `$pr-self-review` in Codex. Run `bash .claude/skills/pr-self-review/assets/gate.sh check` before a PR command in either host.
+- Local hooks: `.claude/settings.json` and `.codex/hooks.json` both register a `PreToolUse` hook on Bash that runs the same `assets/gate.sh hook`. Codex requires project and hook trust before its hook runs. The gate denies only `gh pr create`, `gh pr merge` and `gh pr ready` when this branch has no report matching the working tree or the report holds a `CRITICAL`. Everything else passes. Deliberate bypass: prefix a single PR command with `PR_SELF_REVIEW_OVERRIDE=1`; the hook records it in the branch report when one exists and otherwise states that no report was updated. The gate needs `jq`. Local hooks cannot block GitHub merges outside their host; branch protection and CI are the server-side gates.
+- CI: `harness-static.yml` runs static harness checks. The branch review reports are gitignored and fingerprint a local working tree, so CI cannot use `gate.sh check` on a fresh checkout as evidence that a local self-review occurred.
 
 ## Steps
 

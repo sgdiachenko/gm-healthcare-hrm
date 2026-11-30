@@ -1,12 +1,12 @@
 # SDD profile
 
-Project profile for the GM Healthcare HRM harness. `/hrm-delivery` and the `hrm-*` agents read it instead of guessing paths, commands or routing. A missing check command is never guessed: record the check as `skipped (no command in profile)`.
+Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](harness/delivery.md) and project reviewer roles read it instead of guessing paths, commands or routing. A missing check command is never guessed: record the check as `skipped (no command in profile)`.
 
 ## Orchestration
 
-- One orchestrator: `/hrm-delivery` (`.claude/skills/hrm-delivery/`). The main session plans, implements, runs checks and integrates.
+- One orchestrator: [HRM delivery workflow](harness/delivery.md), invoked as `/hrm-delivery` in Claude Code or `$hrm-delivery` in Codex. The main session plans, implements, runs checks and integrates.
 - The approved v0.2 snapshots under `docs/product/v0.2/` are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
-- All agents and skills live in this repository (`.claude/agents/`, `.claude/skills/`). Project settings disable the `gm-ai-marketplace-angular-nestjs` plugins (`sdd-engineering`, `architecture-review`, `engineering-paved-path`, `research-tools`) so only the in-repo versions load. Start HRM sessions without `--add-dir` to other repositories unless a task compares their harness.
+- All role and skill instructions live in this repository. Claude Code discovers `.claude/agents/` and `.claude/skills/`; Codex discovers links to the same skills under `.agents/skills/` and project roles under `.codex/agents/`. Project Claude settings disable the `gm-ai-marketplace-angular-nestjs` plugins (`sdd-engineering`, `architecture-review`, `engineering-paved-path`, `research-tools`) so only the in-repo versions load there. Start HRM sessions without `--add-dir` to other repositories unless a task compares their harness.
 
 ## Paths
 
@@ -47,7 +47,7 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | Module | Path | Full checks | Targeted checks |
 | --- | --- | --- | --- |
 | docs | `docs/` | static: links and IDs resolve (targeted `grep`); diff review | — |
-| harness | `.claude/`, `AGENTS.md`, `evals/` | `npm --prefix evals ci` · `npm --prefix evals run typecheck` · `npm --prefix evals run eval:static` (no model calls) | `npx --prefix evals vitest run <suite path>` (model-backed; local) |
+| harness | `.claude/`, `.agents/`, `.codex/`, `AGENTS.md`, `evals/` | `npm --prefix evals ci` · `npm --prefix evals run typecheck` · `npm --prefix evals run eval:static` (no model calls) | `npx --prefix evals vitest run <suite path>` (model-backed; local) |
 | contract | `contracts/` | `npm --prefix contracts ci` · `npm --prefix contracts audit signatures` · `npm --prefix contracts run check` (in order: `run lint` → `run bundle` → `run generate` → `run typecheck` → `npm --prefix contracts test`); mode `contract` (mock) | `npm --prefix contracts test -- <file>` (after `run bundle`, and `run generate` for `test/mock.test.ts`; tests read `dist/openapi.json`) |
 | core-api | `services/core-api/` | TBD: build, unit tests, PostgreSQL integration tests | TBD |
 | database | `compose.yaml`, `db/migration/` | TBD: `docker compose config`, Flyway validate/migrate on Testcontainers | TBD |
@@ -78,11 +78,11 @@ Claims about concurrency, replay, audit atomicity, authorization or Timefold nee
 | `domain-transaction-reviewer` | Scheduling rules or eligibility; Timefold; any change in `db/migration/**`, the `postgres` service in `compose.yaml`, persistence/repository/`@Transactional`/locking code, SQL, or PostgreSQL tests; Data Model slices | Rule-by-rule correctness, lock order and re-read, invariants under locks, atomic audit/receipt, replay, migration safety, real concurrency in tests |
 | `architecture-reviewer` | New or changed contract, generated client, Angular data flow, module boundary, significant dependency | Contract consistency, ownership, UI states, cache/reconciliation, targeted tests |
 | `security-reviewer` | CI workflow permissions, secrets, triggers or third-party actions; session, CSRF, authorization, department/role scope, employee data exposure, confirmation/apply, future AI tool boundary | Scope checks, redaction, negative tests |
-| `/code-review` (built-in) | Code slices, on the slice diff | Correctness bugs not covered by the specialist lanes |
+| Host code review: Claude `/code-review`; Codex `/review` or an independent reviewer when unavailable | Code slices, on the slice diff | Correctness bugs not covered by the specialist lanes; record a `GAP` and leave the slice open if no independent reviewer is available |
 
 Supporting agents: `researcher` (facts), `brainstorm` (options), `spec-creator` (refining specs), `implementation-planner` (plans), `implementer` and `test-writer` (worktree writers), `doc-writer` (ADRs and docs, in the main checkout).
 
-Mark lanes that do not apply as `n/a` with a reason. Reviewers inspect evidence; the main session runs checks.
+Mark lanes that do not apply as `n/a` with a reason. Reviewers inspect evidence; the main session runs checks. The specialist checklists are in `docs/harness/reviewers/` and are loaded by the corresponding Claude Code and Codex roles. Claude Code's `disallowedTools` restricts its reviewer tools; Codex roles inherit the parent sandbox and need a read-only parent session for sandbox-enforced read-only review.
 
 ## Skill lanes
 

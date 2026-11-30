@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Evals for the GM Healthcare HRM Claude Code harness: skills, subagents and workflow routing. Vitest + Claude Agent SDK on the Claude Code login; optional OpenRouter runner.",
+  "description": "Evals for GM Healthcare HRM harness wiring across Claude Code and Codex, plus Claude Agent SDK model-backed suites.",
   "engines": {
     "node": ">=24"
   },

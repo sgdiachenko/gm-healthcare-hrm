@@ -11,7 +11,7 @@
 | ci | `.github/**`, `.gitignore` | `security` (CI rules in [severity.md](severity.md#ci-invariants)) | `security-reviewer` when permissions, secrets, triggers or third-party actions change |
 | dependencies | `build.gradle*`, `pom.xml`, `package.json`, lockfiles | `security` (supply chain) | — |
 | specs and docs | `specs/**`, `docs/**`, `**/AGENTS.md`, `**/INSIGHTS.md` | `mermaid-diagram`, `ddd-conventions` (specs: `specs/guides/`) | `plan-verifier` (traceability) |
-| harness | `.claude/**`, `AGENTS.md`, `CLAUDE.md` | `skill-creator` (frontmatter and trigger quality) | — |
+| harness | `.claude/**`, `.agents/**`, `.codex/**`, `docs/harness/**`, `AGENTS.md`, `CLAUDE.md` | `skill-creator` (frontmatter and trigger quality) | — |
 
 ## Skills with no lane
 
