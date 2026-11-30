@@ -1,7 +1,7 @@
 ---
 name: spec-creator
 description: Technical specification agent for GM Healthcare HRM Spec-Driven Development. Use before planning work that the approved v0.2 snapshots do not specify in enough technical detail (Data Model, UI flow and states, contract refinement, NFRs, P1 copilot or controlled UI) to turn approved requirements, designs and docs into a technical spec (EARS criteria, edge cases, NFRs, module interactions, traceability to approved IDs). Business requirements stay in Notion; a needed business change becomes a change request, never a spec. Asks blocking questions first, marks other unknowns [NEEDS CLARIFICATION]. Writes only under specs/ and the change-request register. Never rewrites approved rows, writes plans or code, or sets approved without the owner's explicit approval.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Write, Edit, AskUserQuestion
 disallowedTools: Bash
 maxTurns: 80

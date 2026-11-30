@@ -17,7 +17,7 @@ Two questions only: which layer and module does this code belong to, and is this
 ## Layers inside a module
 
 ```
-web          @RestController, request/response mapping to generated OpenAPI interfaces, exception → ProblemDetail
+web          @RestController, request/response mapping to contract DTOs (ADR-0004), exception → ProblemDetail
   ↓
 application  use cases: @Transactional command handlers, authorization checks, orchestration, audit
   ↓
@@ -31,7 +31,7 @@ persistence  JPA entities, Spring Data repositories, locking queries, Flyway-bac
 1. **CRITICAL — direction.** `domain` imports no Spring, JPA, Jackson, HTTP or Timefold types. `web` never touches repositories or entities. Another module is reached only through its `api` package.
 2. **CRITICAL — one write path.** Manual confirmation and optimization apply call the same Scheduling domain rules and locking protocol (API design section 11); no second implementation of a hard rule.
 3. **CRITICAL — authorization in application.** Department scope is enforced in the use case and in the query, not only in controllers or the UI.
-4. **WARNING — entity leakage.** Controllers return contract DTOs (generated from OpenAPI), never JPA entities.
+4. **WARNING — entity leakage.** Controllers return contract DTOs (shaped by `contracts/openapi.yaml`), never JPA entities.
 5. **WARNING — solver isolation.** Timefold planning classes live in `optimization` and receive a detached snapshot; they never hold JPA entities or run inside a transaction.
 6. **WARNING — configuration.** Policy values (minimum rest, weekly limit, solver budget) come from typed `@ConfigurationProperties`, validated at startup.
 7. **SUGGESTION — no ceremony.** No port, mapper or repository interface added for symmetry; add one for a real second implementation or test seam.

@@ -4,7 +4,7 @@ Folder names are the target layout; confirm against the scaffold and record devi
 
 | Need | Put it | Example |
 | --- | --- | --- |
-| Generated OpenAPI client | `api/generated/` (generator output, not edited) | `api/generated/api/shifts.service.ts` |
+| Generated OpenAPI client | `api/generated/` (orval output from `contracts/`, not edited; consumption decided in the web slice, ADR-0004) | `api/generated/hrm-api.ts` |
 | Live/mock adapter selection, HTTP interceptors (CSRF, session) | `shared/api/` | `shared/api/csrf-interceptor.ts` |
 | Query keys, queries, mutations for one feature | `features/<feature>/<feature>-queries.ts` | `features/shift-coverage/shift-coverage-queries.ts` |
 | Routed page (container) | `features/<feature>/<page>/` | `features/shift-coverage/coverage-board/coverage-board.ts` |

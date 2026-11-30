@@ -1,0 +1,173 @@
+import { http, HttpResponse, type HttpHandler } from 'msw';
+import spec from '../dist/openapi.json' with { type: 'json' };
+import {
+  DEFAULT_SCENARIOS, MOCK_DATA_SOURCE, MOCK_DATA_SOURCE_HEADER, NETWORK_ERROR,
+  type MockConfig, type ScenarioKey, type ScenarioSelection,
+} from './config.ts';
+
+/**
+ * Thin MSW handlers generated from the bundled contract (`npm run bundle`).
+ * Each documented response example is one scenario; bodies and headers come only from the contract,
+ * and `npm test` catches drift (Ajv conformance and the generated-zod parse of every body).
+ * Verified with `setupServer` (Node). Browser use with `setupWorker` is unverified (web slice, ADR-0004).
+ */
+
+type Json = unknown;
+interface ExampleObject { readonly value?: Json; readonly $ref?: string }
+interface HeaderObject { readonly required?: boolean; readonly example?: Json; readonly $ref?: string }
+interface MediaObject { readonly examples?: Readonly<Record<string, ExampleObject>> }
+interface ResponseObject {
+  readonly $ref?: string;
+  readonly headers?: Readonly<Record<string, HeaderObject>>;
+  readonly content?: Readonly<Record<string, MediaObject>>;
+  readonly 'x-hrm-problem-headers'?: Readonly<Record<string, readonly string[]>>;
+}
+interface OperationObject { readonly operationId: string; readonly responses: Readonly<Record<string, ResponseObject>> }
+
+const METHODS = ['get', 'post'] as const;
+type Method = (typeof METHODS)[number];
+
+export interface Scenario {
+  readonly operationId: string;
+  readonly method: Method;
+  readonly path: string;
+  readonly key: ScenarioKey;
+  readonly status: number;
+  readonly mediaType?: string;
+  readonly body?: Json;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+const components = spec.components as unknown as {
+  readonly responses: Readonly<Record<string, ResponseObject>>;
+  readonly headers: Readonly<Record<string, HeaderObject>>;
+  readonly examples: Readonly<Record<string, ExampleObject>>;
+};
+const BASE = (spec.servers as ReadonlyArray<{ readonly url: string }>)[0]?.url ?? '';
+/** Sequence positions of every handler set, keyed by request path, so each resource (for example each optimizationId) polls its own sequence. */
+const SEQUENCE_STATE = new Set<WeakRef<Map<string, number>>>();
+
+/** Restarts every scenario sequence. Call it in `afterEach` when handlers are reused across tests (for example after `server.resetHandlers()`). */
+export function resetMockSequences(): void {
+  for (const ref of SEQUENCE_STATE) {
+    const positions = ref.deref();
+    if (positions) positions.clear();
+    else SEQUENCE_STATE.delete(ref); // the handler set was garbage-collected
+  }
+}
+const NOT_SIMULATED = new Set([MOCK_DATA_SOURCE_HEADER, 'Set-Cookie']);
+
+function deref<T extends { readonly $ref?: string }>(value: T, section: 'responses' | 'headers' | 'examples'): T {
+  if (!value.$ref) return value;
+  const name = value.$ref.split('/').pop() ?? '';
+  const target = (components[section] as Readonly<Record<string, T>>)[name];
+  if (!target) throw new Error(`Unresolved ${section} reference ${value.$ref}`);
+  return target;
+}
+
+/**
+ * Headers of one scenario: the mock label, every required header, and the optional headers that the
+ * response's `x-hrm-problem-headers` lists for the body's `code` (for example `Retry-After`).
+ * Cookies are not simulated.
+ */
+function scenarioHeaders(response: ResponseObject, body: Json): Record<string, string> {
+  const headers: Record<string, string> = { [MOCK_DATA_SOURCE_HEADER]: MOCK_DATA_SOURCE };
+  const code = typeof body === 'object' && body !== null ? (body as { code?: unknown }).code : undefined;
+  const byCode = typeof code === 'string' ? response['x-hrm-problem-headers']?.[code] ?? [] : [];
+  for (const [name, raw] of Object.entries(response.headers ?? {})) {
+    if (NOT_SIMULATED.has(name)) continue;
+    const header = deref(raw, 'headers');
+    if (header.required || byCode.includes(name)) {
+      if (header.example === undefined) throw new Error(`Header ${name} has no example`);
+      headers[name] = String(header.example);
+    }
+  }
+  return headers;
+}
+
+/** Every documented response of every operation, as a mock scenario. */
+export function listScenarios(): Scenario[] {
+  const scenarios: Scenario[] = [];
+  for (const [path, item] of Object.entries(spec.paths as Readonly<Record<string, Partial<Record<Method, OperationObject>>>>)) {
+    for (const method of METHODS) {
+      const op = item[method];
+      if (!op) continue;
+      for (const [statusText, raw] of Object.entries(op.responses)) {
+        if (!/^[1-5]\d\d$/.test(statusText)) throw new Error(`${op.operationId}: response key "${statusText}" is not a concrete status`);
+        const response = deref(raw, 'responses');
+        const status = Number(statusText);
+        const media = Object.entries(response.content ?? {});
+        if (media.length === 0) {
+          scenarios.push({ operationId: op.operationId, method, path, key: `${status}:empty`, status, headers: scenarioHeaders(response, undefined) });
+          continue;
+        }
+        for (const [mediaType, mediaObject] of media) {
+          for (const [name, rawExample] of Object.entries(mediaObject.examples ?? {})) {
+            const example = deref(rawExample, 'examples');
+            if (!('value' in example)) throw new Error(`${op.operationId} ${status} ${name}: example has no inline value`);
+            const body = example.value;
+            scenarios.push({ operationId: op.operationId, method, path, key: `${status}:${name}`, status, mediaType, body, headers: scenarioHeaders(response, body) });
+          }
+        }
+      }
+    }
+  }
+  const keys = new Set<string>();
+  for (const s of scenarios) {
+    const id = `${s.operationId} ${s.key}`;
+    if (keys.has(id)) throw new Error(`Duplicate scenario ${id}: example names must be unique per status`);
+    keys.add(id);
+  }
+  return scenarios;
+}
+
+function defaultSelection(candidates: readonly Scenario[]): ScenarioKey {
+  // Prefer the "new resource" outcome (201/202) over a replay 200 when both exist.
+  const chosen = candidates.filter((s) => s.status >= 200 && s.status < 300).sort((a, b) => b.status - a.status)[0];
+  if (!chosen) throw new Error(`No success scenario for ${candidates[0]?.operationId ?? 'unknown operation'}`);
+  return chosen.key;
+}
+
+function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response {
+  if (key === NETWORK_ERROR) return HttpResponse.error();
+  const scenario = candidates.find((s) => s.key === key);
+  if (!scenario) throw new Error(`Unknown scenario ${key}`);
+  const headers = new Headers(scenario.headers);
+  if (scenario.mediaType === undefined) return new HttpResponse(null, { status: scenario.status, headers });
+  headers.set('Content-Type', scenario.mediaType);
+  return new HttpResponse(JSON.stringify(scenario.body), { status: scenario.status, headers });
+}
+
+/** MSW handlers for the whole contract. Use with `setupServer` (Node); see `MockConfig.origin` for a browser worker. */
+export function createHandlers(config: MockConfig): HttpHandler[] {
+  if (config.dataSource !== MOCK_DATA_SOURCE) throw new Error('The contract mock must be configured with dataSource "mock"');
+  const byOperation = new Map<string, Scenario[]>();
+  for (const s of listScenarios()) byOperation.set(s.operationId, [...(byOperation.get(s.operationId) ?? []), s]);
+
+  const selections: Record<string, ScenarioSelection> = { ...DEFAULT_SCENARIOS, ...config.scenarios };
+  for (const operationId of Object.keys(config.scenarios ?? {})) {
+    if (!byOperation.has(operationId)) throw new Error(`Unknown operationId "${operationId}" in mock scenarios`);
+  }
+
+  const origin = config.origin === undefined ? '*' : new URL(config.origin).origin;
+  if (origin === 'null' || !/^https?:/.test(origin === '*' ? 'http:' : origin)) throw new Error(`Mock origin must be an http(s) URL, got "${String(config.origin)}"`);
+  return [...byOperation.entries()].map(([operationId, candidates]) => {
+    const selection = selections[operationId] ?? defaultSelection(candidates);
+    const sequence: readonly ScenarioKey[] = typeof selection === 'string' ? [selection] : selection;
+    if (sequence.length === 0) throw new Error(`Empty scenario sequence for ${operationId}`);
+    for (const key of sequence) {
+      if (key !== NETWORK_ERROR && !candidates.some((s) => s.key === key)) throw new Error(`Unknown scenario ${key} for ${operationId}`);
+    }
+    const first = candidates[0];
+    if (!first) throw new Error(`No scenarios for ${operationId}`);
+    const url = `${origin}${BASE}${first.path.replace(/\{([^}]+)\}/g, ':$1')}`;
+    const positions = new Map<string, number>();
+    SEQUENCE_STATE.add(new WeakRef(positions));
+    return http[first.method](url, ({ request }) => {
+      const key = new URL(request.url).pathname;
+      const call = positions.get(key) ?? 0;
+      positions.set(key, call + 1);
+      return respond(sequence[Math.min(call, sequence.length - 1)] as ScenarioKey, candidates);
+    });
+  });
+}

@@ -1,0 +1,2877 @@
+# GM Healthcare HRM API contract (OpenAPI 3.1). Source of truth: edit this file, then run `npm run check`.
+openapi: 3.1.1
+info:
+  title: GM Healthcare HRM API
+  version: 1.0.0
+  summary: Shift coverage and schedule optimization for a fictional German healthcare network. Synthetic data only.
+  description: |-
+    Contract-first source for the generated Angular client, the Spring Boot API and the labelled mock (ADR-0001, ADR-0004).
+    Design rationale: `docs/architecture/api-design-v0.2.md`; data model and error mapping: SPEC-01 (revision 3.7).
+
+    Conventions:
+    - Base path `/api/v1`, same-origin, session cookie plus CSRF (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header) on every mutating request.
+    - Errors are RFC 9457 `application/problem+json` with a stable `code` and a `traceId`; each error response lists its codes in `x-hrm-problem-codes`.
+    - Optional members are omitted, never `null`. Instants are UTC RFC 3339; Berlin calendar weeks start on Monday.
+    - Every response carries `Cache-Control: no-store`.
+    - Examples share one synthetic ID set and follow the approved ICU fixture, but they illustrate independent snapshots, not one timeline; they are not test evidence.
+    - Responses of the contract mock carry `X-HRM-Data-Source: mock`. The mock establishes no persistence, security or concurrency guarantee (AC-022).
+  license:
+    name: Proprietary portfolio demo
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+    description: Same-origin API
+tags:
+  - name: Access
+    description: CSRF bootstrap, login, session and logout.
+  - name: Workforce
+    description: Permitted departments and the read-only employee directory.
+  - name: Scheduling
+    description: Weekly shifts, candidates, manual confirmation and workload.
+  - name: Optimization
+    description: Bounded asynchronous schedule optimization and explicit apply.
+security:
+  - sessionCookie: []
+paths:
+  /auth/csrf:
+    get:
+      operationId: getCsrfToken
+      tags:
+        - Access
+      summary: Bootstrap or refresh the CSRF cookie
+      description: Sets the JavaScript-readable `XSRF-TOKEN` cookie. Call before login and again after login or logout, because authentication transitions rotate the token. Discloses no session identity.
+      security: []
+      responses:
+        "204":
+          description: CSRF cookie set.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookieCsrf"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+        - Access
+      summary: Log in a demo user
+      description: Form login (`application/x-www-form-urlencoded`), CSRF protected. Every credential failure (unknown user, wrong password, disabled user) answers the same 401 `AUTHENTICATION_FAILED` (SPEC-01-AC-267). Any other exception while credentials are evaluated, and a form outside `LoginForm`, answer the same 401 (SPEC-01-AC-415, AC-438); extra form parameters are ignored (AC-442). A temporary database failure in the user lookup answers 503; any other database failure answers the static 500 (SPEC-01 DM-22). Refresh the CSRF cookie with `getCsrfToken` after success.
+      security:
+        - csrfCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/LoginForm"
+      responses:
+        "204":
+          description: Logged in; a new session cookie is set.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookieSession"
+        "401":
+          description: Login failed. One body for every credential failure (SPEC-01-AC-267).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - AUTHENTICATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                authenticationFailed:
+                  $ref: "#/components/examples/ProblemAuthenticationFailed"
+        "403":
+          $ref: "#/components/responses/CsrfRejected"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /auth/session:
+    get:
+      operationId: getSession
+      tags:
+        - Access
+      summary: Current user
+      description: Current user ID, display name and role. Never returns credentials.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current session.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                staffingManager:
+                  $ref: "#/components/examples/SessionStaffingManager"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+        - Access
+      summary: Log out
+      description: CSRF protected; no session required. Invalidates the session when present, also an expired session or a disabled user's session, and answers 204 with or without one; it never answers 401 and creates no session. Clear user-scoped client caches and refresh the CSRF cookie afterwards.
+      security:
+        - csrfCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Logged out.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Set-Cookie:
+              $ref: "#/components/headers/SetCookieCsrf"
+        "403":
+          $ref: "#/components/responses/CsrfRejected"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /departments:
+    get:
+      operationId: listDepartments
+      tags:
+        - Workforce
+      summary: Permitted departments
+      description: Only the departments in the caller's scope, ordered by `name` by Unicode code points, then ID by unsigned bytes (SPEC-01).
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Permitted departments.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DepartmentSummary"
+              examples:
+                icuAndCardiology:
+                  $ref: "#/components/examples/DepartmentsList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /departments/{departmentId}/employees:
+    get:
+      operationId: listDepartmentEmployees
+      tags:
+        - Workforce
+      summary: Department employee directory
+      description: Read-only directory of one permitted department, ordered by `displayName` by Unicode code points, then ID by unsigned bytes (SPEC-01). An out-of-scope or unknown department answers the same 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DepartmentId"
+      responses:
+        "200":
+          description: Employees of the department.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeSummary"
+              examples:
+                icuNurses:
+                  $ref: "#/components/examples/EmployeesIcu"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedDepartmentId:
+                  $ref: "#/components/examples/ValidationFailedDepartmentId"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /departments/{departmentId}/shifts:
+    get:
+      operationId: listDepartmentShifts
+      tags:
+        - Scheduling
+      summary: Shifts of a Berlin week
+      description: Shifts whose interval intersects the Berlin calendar week `[weekStart 00:00, next Monday 00:00)` Europe/Berlin, ordered by `startsAt`, then ID by unsigned bytes (SPEC-01). Coverage counts distinct shifts; nothing is prorated.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DepartmentId"
+        - $ref: "#/components/parameters/WeekStart"
+      responses:
+        "200":
+          description: Shifts of the week.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShiftSummary"
+              examples:
+                icuWeek:
+                  $ref: "#/components/examples/ShiftsIcuWeek"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedDepartmentId:
+                  $ref: "#/components/examples/ValidationFailedDepartmentId"
+                validationFailedWeekStart:
+                  $ref: "#/components/examples/ValidationFailedWeekStart"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /shifts/{shiftId}/candidates:
+    get:
+      operationId: getShiftCandidates
+      tags:
+        - Scheduling
+      summary: Eligibility of the shift department's employees
+      description: Shift version plus every employee of the shift's department with eligibility, reason codes and planned workload per affected Berlin week (two entries when the shift crosses a week boundary). Ordered by `displayName` by Unicode code points, then ID by unsigned bytes (SPEC-01). Freeze `shiftVersion` for the confirmation. No candidate from another department.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftId"
+      responses:
+        "200":
+          description: Candidates.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandidateResponse"
+              examples:
+                icuNightShift:
+                  $ref: "#/components/examples/CandidatesIcuNight"
+                weekBoundaryNight:
+                  $ref: "#/components/examples/CandidatesWeekBoundary"
+                dstNight:
+                  $ref: "#/components/examples/CandidatesDstNight"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedShiftId:
+                  $ref: "#/components/examples/ValidationFailedShiftId"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /shifts/{shiftId}/assignments:
+    post:
+      operationId: confirmAssignment
+      tags:
+        - Scheduling
+      summary: Confirm one candidate for the shift
+      description: "Creates one assignment identified by the client-generated `assignmentId`, guarded by `expectedShiftVersion`. The server revalidates scope, capacity and every eligibility rule in one transaction. 201 creates; 200 is the exact replay of a committed `assignmentId` with the same actor, shift, employee and expected version, and returns the original receipt even if the shift version changed since. The version check runs before the capacity check, so the loser of a race for the last slot gets `SHIFT_VERSION_CONFLICT`; after a refresh the shift may show as full (DM-15). An unknown or other-department `employeeId` answers the same 404 as an unknown shift (SPEC-01-AC-251). A timeout is not proof of rollback: reconcile with `getAssignment`, then replay with the same payload."
+      security:
+        - sessionCookie: []
+          csrfCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentCommand"
+            examples:
+              confirmAnna:
+                $ref: "#/components/examples/AssignmentCommandAnna"
+      responses:
+        "200":
+          description: Exact replay of a committed assignment.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the committed assignment (`getAssignment`).
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/shifts/5e000000-0000-4000-8000-000000000001/assignments/7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentReceipt"
+              examples:
+                replay:
+                  $ref: "#/components/examples/AssignmentReceiptAnna"
+        "201":
+          description: Assignment committed.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the committed assignment (`getAssignment`).
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/shifts/5e000000-0000-4000-8000-000000000001/assignments/7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentReceipt"
+              examples:
+                created:
+                  $ref: "#/components/examples/AssignmentReceiptAnna"
+        "400":
+          description: Malformed request or invalid parameter, including an unknown member in the JSON request body (SPEC-01-AC-441). `detail` names the field and never contains the submitted value (SPEC-01-AC-248, AC-249). No mutation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedShiftId:
+                  $ref: "#/components/examples/ValidationFailedShiftId"
+                validationFailedExpectedShiftVersion:
+                  $ref: "#/components/examples/ValidationFailedExpectedShiftVersion"
+                validationFailedUnknownMember:
+                  $ref: "#/components/examples/ValidationFailedUnknownMember"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "Current business state conflicts with the request. `SHIFT_VERSION_CONFLICT`: stale version, also for the last-slot loser (DM-15). `SHIFT_FULL`: current version on a full shift. `CANDIDATE_INELIGIBLE`: carries `reasonCodes`. `ASSIGNMENT_ID_REUSED`: same ID, different intent; no `Location`. Refresh and ask for a new confirmation."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - SHIFT_VERSION_CONFLICT
+            - SHIFT_FULL
+            - CANDIDATE_INELIGIBLE
+            - ASSIGNMENT_ID_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                shiftVersionConflict:
+                  $ref: "#/components/examples/ProblemShiftVersionConflict"
+                shiftFull:
+                  $ref: "#/components/examples/ProblemShiftFull"
+                candidateIneligible:
+                  $ref: "#/components/examples/ProblemCandidateIneligible"
+                assignmentIdReused:
+                  $ref: "#/components/examples/ProblemAssignmentIdReused"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /shifts/{shiftId}/assignments/{assignmentId}:
+    get:
+      operationId: getAssignment
+      tags:
+        - Scheduling
+      summary: Read a committed assignment
+      description: Reconciles an unknown outcome. 200 proves the receipt exists. 404 only means "not currently found" (the write may still be in flight); it is not proof of failure.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftId"
+        - $ref: "#/components/parameters/AssignmentId"
+      responses:
+        "200":
+          description: Committed assignment.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentReceipt"
+              examples:
+                committed:
+                  $ref: "#/components/examples/AssignmentReceiptAnna"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedShiftId:
+                  $ref: "#/components/examples/ValidationFailedShiftId"
+                validationFailedAssignmentId:
+                  $ref: "#/components/examples/ValidationFailedAssignmentId"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /departments/{departmentId}/workload:
+    get:
+      operationId: getDepartmentWorkload
+      tags:
+        - Scheduling
+      summary: Planned minutes per employee in a Berlin week
+      description: Planned (not worked) minutes per employee of the department in the Berlin week, ordered by `employeeId` by unsigned bytes (SPEC-01). Elapsed time across DST changes; overnight shifts count only their part inside the week.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DepartmentId"
+        - $ref: "#/components/parameters/WeekStart"
+      responses:
+        "200":
+          description: Workload of the week.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkloadResponse"
+              examples:
+                icuWeek:
+                  $ref: "#/components/examples/WorkloadIcuWeek"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedDepartmentId:
+                  $ref: "#/components/examples/ValidationFailedDepartmentId"
+                validationFailedWeekStart:
+                  $ref: "#/components/examples/ValidationFailedWeekStart"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /departments/{departmentId}/schedule-optimizations:
+    post:
+      operationId: startScheduleOptimization
+      tags:
+        - Optimization
+      summary: Start a bounded optimization for one department and Berlin week
+      description: "202 acknowledges accepted work, not a completed optimization; poll the status at `Location`. 200 is the exact replay of the same `optimizationId` with the same actor, department and week. A start rejected because no executor permit is free answers 503 `OPTIMIZATION_CAPACITY_EXHAUSTED` with `Retry-After` and persists no job: retry after that delay with the same `optimizationId`. An exact replay answers 200 even while capacity is exhausted (SPEC-01-AC-351)."
+      security:
+        - sessionCookie: []
+          csrfCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/DepartmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartOptimizationCommand"
+            examples:
+              icuWeek:
+                $ref: "#/components/examples/StartOptimizationCommandIcu"
+      responses:
+        "200":
+          description: Exact replay; returns the existing job.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the job status resource (`getScheduleOptimization`); poll it.
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/schedule-optimizations/d785b6d9-f335-4c96-a7a7-197f41ddc22d
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizationStatus"
+              examples:
+                replay:
+                  $ref: "#/components/examples/OptimizationStatusQueued"
+        "202":
+          description: Job accepted.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the job status resource (`getScheduleOptimization`); poll it.
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/schedule-optimizations/d785b6d9-f335-4c96-a7a7-197f41ddc22d
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizationStatus"
+              examples:
+                queued:
+                  $ref: "#/components/examples/OptimizationStatusQueued"
+        "400":
+          description: Malformed request or invalid parameter, including an unknown member in the JSON request body (SPEC-01-AC-441). `detail` names the field and never contains the submitted value (SPEC-01-AC-248, AC-249). No mutation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedDepartmentId:
+                  $ref: "#/components/examples/ValidationFailedDepartmentId"
+                validationFailedWeekStartBody:
+                  $ref: "#/components/examples/ValidationFailedWeekStartBody"
+                validationFailedOptimizationIdBody:
+                  $ref: "#/components/examples/ValidationFailedOptimizationIdBody"
+                validationFailedUnknownMember:
+                  $ref: "#/components/examples/ValidationFailedUnknownMember"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The `optimizationId` was already used for a different actor, department or week.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - OPTIMIZATION_ID_REUSED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                optimizationIdReused:
+                  $ref: "#/components/examples/ProblemOptimizationIdReused"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          description: Temporarily unavailable. `OPTIMIZATION_CAPACITY_EXHAUSTED` (no executor permit free; no job persisted) carries `Retry-After` in delay-seconds, equal to the solver budget. `SERVICE_TEMPORARILY_UNAVAILABLE` carries none; reconcile with the status resource before retrying.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          x-hrm-problem-codes:
+            - OPTIMIZATION_CAPACITY_EXHAUSTED
+            - SERVICE_TEMPORARILY_UNAVAILABLE
+          x-hrm-problem-headers:
+            OPTIMIZATION_CAPACITY_EXHAUSTED:
+              - Retry-After
+            SERVICE_TEMPORARILY_UNAVAILABLE: []
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                optimizationCapacityExhausted:
+                  $ref: "#/components/examples/ProblemOptimizationCapacityExhausted"
+                serviceTemporarilyUnavailable:
+                  $ref: "#/components/examples/ProblemServiceTemporarilyUnavailable"
+  /schedule-optimizations/{optimizationId}:
+    get:
+      operationId: getScheduleOptimization
+      tags:
+        - Optimization
+      summary: Job status and apply receipt
+      description: "Owner-scoped. `status` tracks the computation; `applicationReceipt` tracks the committed apply independently. COMPLETED alone is not success: check the result's feasibility. Poll about every 2 seconds while QUEUED or RUNNING; stop at COMPLETED or FAILED. Another manager's job answers the same 404 as an unknown ID."
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/OptimizationId"
+      responses:
+        "200":
+          description: Job status.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizationStatus"
+              examples:
+                queued:
+                  $ref: "#/components/examples/OptimizationStatusQueued"
+                running:
+                  $ref: "#/components/examples/OptimizationStatusRunning"
+                completed:
+                  $ref: "#/components/examples/OptimizationStatusCompleted"
+                completedApplied:
+                  $ref: "#/components/examples/OptimizationStatusApplied"
+                failedServiceRestarted:
+                  $ref: "#/components/examples/OptimizationStatusFailedServiceRestarted"
+                failedQueueTimeout:
+                  $ref: "#/components/examples/OptimizationStatusFailedQueueTimeout"
+                failedExecutionTimeout:
+                  $ref: "#/components/examples/OptimizationStatusFailedExecutionTimeout"
+                failedSolverError:
+                  $ref: "#/components/examples/OptimizationStatusFailedSolverError"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedOptimizationId:
+                  $ref: "#/components/examples/ValidationFailedOptimizationId"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /schedule-optimizations/{optimizationId}/result:
+    get:
+      operationId: getScheduleOptimizationResult
+      tags:
+        - Optimization
+      summary: Immutable proposal of a completed job
+      description: Available once the job is COMPLETED. An unapplied proposal stays available until it expires; an applied proposal stays readable. An expired unapplied proposal answers 409 `PROPOSAL_NOT_APPLICABLE`, the same before and after retention cleanup. Reading the result never writes the live roster. An INFEASIBLE proposal is never applyable.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/OptimizationId"
+      responses:
+        "200":
+          description: Proposal.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizationResult"
+              examples:
+                feasible:
+                  $ref: "#/components/examples/OptimizationResultFeasible"
+                infeasible:
+                  $ref: "#/components/examples/OptimizationResultInfeasible"
+                noChange:
+                  $ref: "#/components/examples/OptimizationResultNoChange"
+        "400":
+          description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedOptimizationId:
+                  $ref: "#/components/examples/ValidationFailedOptimizationId"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "No proposal to show: the job is not COMPLETED (`OPTIMIZATION_NOT_READY`), it FAILED (`OPTIMIZATION_FAILED`), or the unapplied proposal expired (`PROPOSAL_NOT_APPLICABLE`)."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - OPTIMIZATION_NOT_READY
+            - OPTIMIZATION_FAILED
+            - PROPOSAL_NOT_APPLICABLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                optimizationNotReady:
+                  $ref: "#/components/examples/ProblemOptimizationNotReady"
+                optimizationFailed:
+                  $ref: "#/components/examples/ProblemOptimizationFailed"
+                proposalNotApplicable:
+                  $ref: "#/components/examples/ProblemProposalNotApplicable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /schedule-optimizations/{optimizationId}/apply:
+    post:
+      operationId: applyScheduleOptimization
+      tags:
+        - Optimization
+      summary: Apply the exact reviewed proposal once
+      description: "All-or-nothing apply of the stored proposal named by `expectedProposalVersion`, after joint revalidation of every hard rule. An exact replay (same job, actor and proposal version) returns the original receipt, even after the live schedule changed. `PROPOSAL_VERSION_CONFLICT`: `expectedProposalVersion` differs from the stored version by exact, case-sensitive comparison, also when a receipt exists for another version. `PROPOSAL_STALE`: the reviewed planning context changed, or an assignment-ID collision (DM-19, SPEC-01-AC-289, AC-290); no category and no record ID other than the request's `optimizationId` (SPEC-01-AC-410). `PROPOSAL_NOT_APPLICABLE`: expired, infeasible or empty proposal. `OPTIMIZATION_NOT_READY` / `OPTIMIZATION_FAILED`: the job is not COMPLETED. A timeout is not proof of rollback: read the job status, inspect `applicationReceipt`, then replay with the same version."
+      security:
+        - sessionCookie: []
+          csrfCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/OptimizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyOptimizationCommand"
+            examples:
+              reviewed:
+                $ref: "#/components/examples/ApplyOptimizationCommandReviewed"
+      responses:
+        "200":
+          description: Committed receipt (new apply or exact replay).
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplyReceipt"
+              examples:
+                applied:
+                  $ref: "#/components/examples/ApplyReceiptTwo"
+        "400":
+          description: Malformed request or invalid parameter, including an unknown member in the JSON request body (SPEC-01-AC-441). `detail` names the field and never contains the submitted value (SPEC-01-AC-248, AC-249). No mutation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedOptimizationId:
+                  $ref: "#/components/examples/ValidationFailedOptimizationId"
+                validationFailedExpectedProposalVersion:
+                  $ref: "#/components/examples/ValidationFailedExpectedProposalVersion"
+                validationFailedUnknownMember:
+                  $ref: "#/components/examples/ValidationFailedUnknownMember"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Apply rejected; the whole batch is unchanged. Refresh the roster and, if needed, start a new optimization that needs a new approval.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - PROPOSAL_VERSION_CONFLICT
+            - PROPOSAL_STALE
+            - PROPOSAL_NOT_APPLICABLE
+            - OPTIMIZATION_NOT_READY
+            - OPTIMIZATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                proposalVersionConflict:
+                  $ref: "#/components/examples/ProblemProposalVersionConflict"
+                proposalStale:
+                  $ref: "#/components/examples/ProblemProposalStale"
+                proposalNotApplicable:
+                  $ref: "#/components/examples/ProblemProposalNotApplicable"
+                optimizationNotReady:
+                  $ref: "#/components/examples/ProblemOptimizationNotReady"
+                optimizationFailed:
+                  $ref: "#/components/examples/ProblemOptimizationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: HttpOnly session cookie set at login (name verified in slice 3).
+    csrfCookie:
+      type: apiKey
+      in: cookie
+      name: XSRF-TOKEN
+      description: JavaScript-readable CSRF cookie set by `getCsrfToken`.
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Echo of the `XSRF-TOKEN` cookie; Angular HttpClient sends it on same-origin mutating requests.
+  headers:
+    CacheControl:
+      description: Every API response is private and not stored (SPEC-01-AC-361). No `ETag` or `Last-Modified` (AC-363).
+      required: true
+      schema:
+        type: string
+        pattern: (^|,)\s*no-store\s*(,|$)
+      example: no-store
+    RetryAfter:
+      description: Delay-seconds. Sent only with `OPTIMIZATION_CAPACITY_EXHAUSTED`; equals the configured solver budget in whole seconds.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+      example: 10
+    SetCookieCsrf:
+      description: "Sets or clears the `XSRF-TOKEN` cookie: JavaScript-readable (not HttpOnly), `SameSite=Lax`, `Path=/`, `Secure` on HTTPS. The mock does not send it."
+      required: false
+      schema:
+        type: string
+      example: XSRF-TOKEN=8c1f0a2e-5b7d-4f3a-9e6c-2d4b8a1f7e30; Path=/; Secure; SameSite=Lax
+    SetCookieSession:
+      description: Sets the new `HttpOnly` session cookie (Secure on HTTPS; a new session ID, SPEC-01-AC-419); the same response may clear or rotate `XSRF-TOKEN`. The mock does not send it.
+      required: false
+      schema:
+        type: string
+      example: JSESSIONID=3F2504E04F8911D39A0C0305E82C3301; Path=/; HttpOnly; SameSite=Lax
+    DataSource:
+      description: Sent only by the contract mock, on every response, as `mock` (AC-022). The live API never sends it.
+      required: false
+      schema:
+        type: string
+        const: mock
+      example: mock
+  parameters:
+    DepartmentId:
+      name: departmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+    ShiftId:
+      name: shiftId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 5e000000-0000-4000-8000-000000000001
+    AssignmentId:
+      name: assignmentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: 7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10
+    OptimizationId:
+      name: optimizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+    WeekStart:
+      name: weekStart
+      in: query
+      required: true
+      description: Berlin Monday (`YYYY-MM-DD`). Another weekday answers 400.
+      schema:
+        type: string
+        format: date
+      example: 2026-11-30
+  schemas:
+    LoginForm:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 200
+    UserRole:
+      type: string
+      enum:
+        - STAFFING_MANAGER
+        - DEPARTMENT_MANAGER
+      description: Access role of a user (Access context). `STAFFING_MANAGER` may read, confirm, start and apply; `DEPARTMENT_MANAGER` may only read.
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+        - displayName
+        - roles
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+        roles:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            $ref: "#/components/schemas/UserRole"
+    DepartmentSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+    JobRoleCode:
+      type: string
+      pattern: ^[A-Z][A-Z0-9_]{0,63}$
+      description: Job role of an employee (Workforce reference data, for example `NURSE`); not a user access role.
+    QualificationCode:
+      type: string
+      pattern: ^[A-Z][A-Z0-9_]{0,63}$
+      description: Qualification reference code, for example `ICU`.
+    EmployeeQualification:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - validFrom
+      properties:
+        code:
+          $ref: "#/components/schemas/QualificationCode"
+        validFrom:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`), minute-aligned seed fact.
+        validUntil:
+          type: string
+          format: date-time
+          description: Exclusive end; omitted when the qualification does not expire.
+    EmployeeSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+        - departmentId
+        - role
+        - qualifications
+        - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+        departmentId:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/JobRoleCode"
+        qualifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmployeeQualification"
+        active:
+          type: boolean
+    ShiftType:
+      type: string
+      enum:
+        - EARLY
+        - LATE
+        - NIGHT
+    ShiftVersion:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no arithmetic or ordering. A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
+    ShiftSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - departmentId
+        - startsAt
+        - endsAt
+        - shiftType
+        - requiredRole
+        - requiredQualification
+        - requiredHeadcount
+        - assignedHeadcount
+        - staffingGap
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`), minute-aligned seed fact.
+        endsAt:
+          type: string
+          format: date-time
+          description: Exclusive end (half-open interval), minute-aligned seed fact.
+        shiftType:
+          $ref: "#/components/schemas/ShiftType"
+        requiredRole:
+          $ref: "#/components/schemas/JobRoleCode"
+        requiredQualification:
+          $ref: "#/components/schemas/QualificationCode"
+        requiredHeadcount:
+          type: integer
+          minimum: 1
+        assignedHeadcount:
+          type: integer
+          minimum: 0
+        staffingGap:
+          type: integer
+          minimum: 0
+          description: "`requiredHeadcount - assignedHeadcount`, never negative."
+        version:
+          $ref: "#/components/schemas/ShiftVersion"
+    ReasonCode:
+      type: string
+      enum:
+        - INACTIVE
+        - ROLE_MISMATCH
+        - QUALIFICATION_MISSING
+        - QUALIFICATION_EXPIRED
+        - AVAILABILITY_MISSING_OR_PARTIAL
+        - ABSENCE
+        - OVERLAP
+        - REST_VIOLATION
+        - WORKLOAD_LIMIT
+      description: Stable exclusion reason; mapped to localized text by the client. Carries no absence detail.
+    WeeklyWorkload:
+      type: object
+      additionalProperties: false
+      required:
+        - weekStart
+        - currentPlannedMinutes
+        - projectedPlannedMinutes
+      properties:
+        weekStart:
+          type: string
+          format: date
+          description: Berlin Monday.
+        currentPlannedMinutes:
+          type: integer
+          minimum: 0
+          description: Planned minutes (integer).
+        projectedPlannedMinutes:
+          type: integer
+          minimum: 0
+          description: Planned minutes (integer).
+    Candidate:
+      type: object
+      additionalProperties: false
+      required:
+        - employee
+        - eligible
+        - reasonCodes
+        - workloadByWeek
+      properties:
+        employee:
+          $ref: "#/components/schemas/EmployeeSummary"
+        eligible:
+          type: boolean
+        reasonCodes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/ReasonCode"
+          description: Empty when `eligible` is true; at least one code otherwise. Several may apply.
+        workloadByWeek:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/WeeklyWorkload"
+          description: One entry per Berlin week the shift intersects, ordered by `weekStart`. For an employee who already holds the shift (`OVERLAP`), projected equals current (SPEC-01-AC-477).
+    CandidateResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - shiftId
+        - shiftVersion
+        - candidates
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        shiftVersion:
+          $ref: "#/components/schemas/ShiftVersion"
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
+    AssignmentCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - assignmentId
+        - employeeId
+        - expectedShiftVersion
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+          description: Client-generated request identity; reuse it only for an exact replay.
+        employeeId:
+          type: string
+          format: uuid
+        expectedShiftVersion:
+          $ref: "#/components/schemas/ShiftVersion"
+    AssignmentReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - assignmentId
+        - shiftId
+        - employeeId
+        - confirmedAt
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        confirmedAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
+      description: Immutable committed identity; not current coverage.
+    EmployeeWorkload:
+      type: object
+      additionalProperties: false
+      required:
+        - employeeId
+        - plannedMinutes
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        plannedMinutes:
+          type: integer
+          minimum: 0
+          description: Planned minutes (integer).
+    WorkloadResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - weekStart
+        - zone
+        - employees
+      properties:
+        weekStart:
+          type: string
+          format: date
+        zone:
+          type: string
+          const: Europe/Berlin
+        employees:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmployeeWorkload"
+    StartOptimizationCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - optimizationId
+        - weekStart
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+          description: Client-generated job identity.
+        weekStart:
+          type: string
+          format: date
+          description: Berlin Monday.
+    OptimizationJobStatus:
+      type: string
+      enum:
+        - QUEUED
+        - RUNNING
+        - COMPLETED
+        - FAILED
+    FailureCode:
+      type: string
+      enum:
+        - SERVICE_RESTARTED
+        - QUEUE_TIMEOUT
+        - EXECUTION_TIMEOUT
+        - SOLVER_ERROR
+      description: Safe reason of a FAILED job.
+    ApplyReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - optimizationId
+        - proposalVersion
+        - appliedAt
+        - assignmentIds
+        - appliedCount
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+        proposalVersion:
+          $ref: "#/components/schemas/ProposalVersion"
+        appliedAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
+        assignmentIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: In the stored order of the proposal's `changes` (SPEC-01-AC-187).
+        appliedCount:
+          type: integer
+          minimum: 1
+    OptimizationStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - optimizationId
+        - departmentId
+        - weekStart
+        - status
+        - createdAt
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/OptimizationJobStatus"
+        createdAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
+        startedAt:
+          type: string
+          format: date-time
+          description: Omitted while QUEUED and for a job failed before it ran.
+        finishedAt:
+          type: string
+          format: date-time
+          description: Omitted while QUEUED or RUNNING.
+        failureCode:
+          $ref: "#/components/schemas/FailureCode"
+        applicationReceipt:
+          $ref: "#/components/schemas/ApplyReceipt"
+      description: Optional members are omitted, never null.
+    ProposalVersion:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: Opaque immutable server-issued proposal revision. Echo the received value exactly; comparison is exact, case-sensitive string equality. A length outside 1–64 is a 400; any other differing value answers 409 `PROPOSAL_VERSION_CONFLICT` (SPEC-01-AC-443, AC-409).
+    Coverage:
+      type: object
+      additionalProperties: false
+      required:
+        - requiredSlots
+        - assignedSlots
+        - uncoveredSlots
+      properties:
+        requiredSlots:
+          type: integer
+          minimum: 0
+        assignedSlots:
+          type: integer
+          minimum: 0
+        uncoveredSlots:
+          type: integer
+          minimum: 0
+    ProposedAssignment:
+      type: object
+      additionalProperties: false
+      required:
+        - assignmentId
+        - shiftId
+        - employeeId
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+          description: Stable server-issued ID, never regenerated for a replay.
+        shiftId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+    RemainingGap:
+      type: object
+      additionalProperties: false
+      required:
+        - shiftId
+        - missingHeadcount
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        missingHeadcount:
+          type: integer
+          minimum: 1
+    WorkloadChange:
+      type: object
+      additionalProperties: false
+      required:
+        - employeeId
+        - weekStart
+        - beforePlannedMinutes
+        - afterPlannedMinutes
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+        weekStart:
+          type: string
+          format: date
+        beforePlannedMinutes:
+          type: integer
+          minimum: 0
+          description: Planned minutes (integer).
+        afterPlannedMinutes:
+          type: integer
+          minimum: 0
+          description: Planned minutes (integer).
+    Score:
+      type: object
+      additionalProperties: false
+      required:
+        - hard
+        - soft
+      properties:
+        hard:
+          type: integer
+          maximum: 0
+          description: Zero is required for apply.
+        soft:
+          type: integer
+      description: Demo score; higher is better.
+    OptimizationResult:
+      type: object
+      additionalProperties: false
+      required:
+        - optimizationId
+        - proposalVersion
+        - feasibility
+        - canApply
+        - baselineCoverage
+        - proposedCoverage
+        - changes
+        - remainingGaps
+        - workloadChanges
+        - score
+        - generatedAt
+        - terminationReason
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+        proposalVersion:
+          $ref: "#/components/schemas/ProposalVersion"
+        feasibility:
+          type: string
+          enum:
+            - FEASIBLE
+            - INFEASIBLE
+        canApply:
+          type: boolean
+          description: Derived at generation; not current authorization and not a guarantee. Never true for INFEASIBLE or for a proposal without changes.
+        baselineCoverage:
+          $ref: "#/components/schemas/Coverage"
+        proposedCoverage:
+          $ref: "#/components/schemas/Coverage"
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProposedAssignment"
+          description: Additions only; fixed assignments are never removed or reassigned. Ordered by target shift `startsAt`, then shift ID, then employee ID (SPEC-01-AC-187, DM-11).
+        remainingGaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/RemainingGap"
+          description: Ordered by shift `startsAt`, then shift ID (SPEC-01-AC-187).
+        workloadChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkloadChange"
+          description: Ordered by employee ID, then `weekStart` (SPEC-01-AC-187).
+        score:
+          $ref: "#/components/schemas/Score"
+        generatedAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
+        terminationReason:
+          type: string
+          enum:
+            - TIME_LIMIT
+            - COMPLETED
+            - NO_FEASIBLE_SOLUTION
+    ApplyOptimizationCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedProposalVersion
+      properties:
+        expectedProposalVersion:
+          $ref: "#/components/schemas/ProposalVersion"
+    ProblemCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - AUTHENTICATION_REQUIRED
+        - AUTHENTICATION_FAILED
+        - CSRF_INVALID
+        - ACCESS_DENIED
+        - RESOURCE_NOT_FOUND
+        - SHIFT_VERSION_CONFLICT
+        - SHIFT_FULL
+        - CANDIDATE_INELIGIBLE
+        - ASSIGNMENT_ID_REUSED
+        - OPTIMIZATION_ID_REUSED
+        - OPTIMIZATION_NOT_READY
+        - OPTIMIZATION_FAILED
+        - PROPOSAL_VERSION_CONFLICT
+        - PROPOSAL_STALE
+        - PROPOSAL_NOT_APPLICABLE
+        - INTERNAL_ERROR
+        - SERVICE_TEMPORARILY_UNAVAILABLE
+        - OPTIMIZATION_CAPACITY_EXHAUSTED
+      description: Stable machine-readable error code. Do not parse `detail`.
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - traceId
+      properties:
+        type:
+          type: string
+          const: about:blank
+        title:
+          type: string
+          description: HTTP reason phrase of `status`.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: Static text per code; a 400 names the field, never the submitted value.
+        code:
+          $ref: "#/components/schemas/ProblemCode"
+        traceId:
+          type: string
+          pattern: ^[0-9a-f]{32}$
+          description: Server-generated per request (32 lowercase hex); inbound trace headers are not trusted or echoed. Carries no data.
+        reasonCodes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/ReasonCode"
+          description: Only on `CANDIDATE_INELIGIBLE`.
+      description: RFC 9457 problem details with the HRM `code` and `traceId` extensions. No `instance` member.
+      if:
+        properties:
+          code:
+            const: CANDIDATE_INELIGIBLE
+      then:
+        required:
+          - reasonCodes
+      else:
+        not:
+          required:
+            - reasonCodes
+  responses:
+    Unauthenticated:
+      description: Missing or expired session, or the user was disabled during the session. Reauthenticate and clear session-bound data. Sends no `Set-Cookie` and no `WWW-Authenticate`.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+      x-hrm-problem-codes:
+        - AUTHENTICATION_REQUIRED
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            authenticationRequired:
+              $ref: "#/components/examples/ProblemAuthenticationRequired"
+    CsrfRejected:
+      description: CSRF token missing or invalid; checked first. Refresh the CSRF cookie; no automatic retry. Sends no session cookie and no `WWW-Authenticate`; a `CSRF_INVALID` may set a fresh `XSRF-TOKEN` cookie (SPEC-01 rev 3.7).
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+        Set-Cookie:
+          $ref: "#/components/headers/SetCookieCsrf"
+      x-hrm-problem-codes:
+        - CSRF_INVALID
+      x-hrm-problem-headers:
+        CSRF_INVALID:
+          - Set-Cookie
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            csrfInvalid:
+              $ref: "#/components/examples/ProblemCsrfInvalid"
+    Forbidden:
+      description: "`CSRF_INVALID` (checked first) or `ACCESS_DENIED` (role may not perform this operation; one body for any target ID, also for a malformed path ID or body: checked before request validation). No automatic retry. Sends no session cookie and no `WWW-Authenticate`; a `CSRF_INVALID` may set a fresh `XSRF-TOKEN` cookie (SPEC-01 rev 3.7). `ACCESS_DENIED` sends no `Set-Cookie`."
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+        Set-Cookie:
+          $ref: "#/components/headers/SetCookieCsrf"
+      x-hrm-problem-codes:
+        - CSRF_INVALID
+        - ACCESS_DENIED
+      x-hrm-problem-headers:
+        CSRF_INVALID:
+          - Set-Cookie
+        ACCESS_DENIED: []
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            csrfInvalid:
+              $ref: "#/components/examples/ProblemCsrfInvalid"
+            accessDenied:
+              $ref: "#/components/examples/ProblemAccessDenied"
+    NotFound:
+      description: Unknown, out-of-scope or not-owned resource. One static body for every case (concealment). Sends no `Set-Cookie` and no `WWW-Authenticate`.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+      x-hrm-problem-codes:
+        - RESOURCE_NOT_FOUND
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            resourceNotFound:
+              $ref: "#/components/examples/ProblemResourceNotFound"
+    InternalError:
+      description: Unexpected failure. One static body with `traceId`; no internal detail. Reconcile a write before retrying.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+      x-hrm-problem-codes:
+        - INTERNAL_ERROR
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            internalError:
+              $ref: "#/components/examples/ProblemInternalError"
+    ServiceUnavailable:
+      description: Temporary failure (database unavailable, lock timeout or deadlock). No `Retry-After`; reconcile a write before retrying.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/CacheControl"
+        X-HRM-Data-Source:
+          $ref: "#/components/headers/DataSource"
+      x-hrm-problem-codes:
+        - SERVICE_TEMPORARILY_UNAVAILABLE
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            serviceTemporarilyUnavailable:
+              $ref: "#/components/examples/ProblemServiceTemporarilyUnavailable"
+  examples:
+    SessionStaffingManager:
+      value:
+        userId: 9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f
+        displayName: Mara Klein (demo)
+        roles:
+          - STAFFING_MANAGER
+    DepartmentsList:
+      value:
+        - id: 1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e
+          name: Cardiology
+        - id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          name: Intensive Care Unit
+    EmployeesIcu:
+      summary: "Ordered by displayName (Unicode code points), then ID: Özlem sorts last although her ID sorts first"
+      value:
+        - id: a1000000-0000-4000-8000-000000000001
+          displayName: Anna Becker
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000002
+          displayName: Ben Hoffmann
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications: []
+          active: true
+        - id: a1000000-0000-4000-8000-000000000003
+          displayName: Clara Schulz
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000004
+          displayName: David Wagner
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000005
+          displayName: Eva Fischer
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000006
+          displayName: Felix Weber
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000007
+          displayName: Greta Neumann
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: NURSE
+          qualifications:
+            - code: ICU
+              validFrom: 2024-01-01T00:00:00Z
+          active: true
+        - id: a1000000-0000-4000-8000-000000000000
+          displayName: Özlem Kaya
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          role: CARE_ASSISTANT
+          qualifications: []
+          active: true
+    ShiftsIcuWeek:
+      summary: "Every ICU shift of week 2026-11-30 after Anna was confirmed on the night shift (fixture: coverage 3/3); carries exactly the minutes of WorkloadIcuWeek"
+      value:
+        - id: 5e000000-0000-4000-8000-000000000008
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-11-30T07:00:00Z
+          endsAt: 2026-11-30T15:00:00Z
+          shiftType: EARLY
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 1
+          assignedHeadcount: 1
+          staffingGap: 0
+          version: "2"
+        - id: 5e000000-0000-4000-8000-000000000001
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-11-30T21:00:00Z
+          endsAt: 2026-12-01T05:00:00Z
+          shiftType: NIGHT
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 3
+          assignedHeadcount: 3
+          staffingGap: 0
+          version: "4"
+        - id: 5e000000-0000-4000-8000-000000000009
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-02T05:00:00Z
+          endsAt: 2026-12-02T13:00:00Z
+          shiftType: EARLY
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 1
+          assignedHeadcount: 1
+          staffingGap: 0
+          version: "2"
+        - id: 5e000000-0000-4000-8000-000000000003
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-02T13:00:00Z
+          endsAt: 2026-12-02T21:00:00Z
+          shiftType: LATE
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 2
+          assignedHeadcount: 2
+          staffingGap: 0
+          version: "3"
+        - id: 5e000000-0000-4000-8000-00000000000a
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-03T05:00:00Z
+          endsAt: 2026-12-03T13:00:00Z
+          shiftType: EARLY
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 1
+          assignedHeadcount: 1
+          staffingGap: 0
+          version: "2"
+        - id: 5e000000-0000-4000-8000-000000000004
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-03T13:00:00Z
+          endsAt: 2026-12-03T21:00:00Z
+          shiftType: LATE
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 2
+          assignedHeadcount: 2
+          staffingGap: 0
+          version: "3"
+        - id: 5e000000-0000-4000-8000-000000000005
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-04T05:00:00Z
+          endsAt: 2026-12-04T13:00:00Z
+          shiftType: EARLY
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 2
+          assignedHeadcount: 1
+          staffingGap: 1
+          version: "2"
+        - id: 5e000000-0000-4000-8000-00000000000b
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-04T13:00:00Z
+          endsAt: 2026-12-04T21:00:00Z
+          shiftType: LATE
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 2
+          assignedHeadcount: 2
+          staffingGap: 0
+          version: "3"
+        - id: 5e000000-0000-4000-8000-000000000006
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-05T17:00:00Z
+          endsAt: 2026-12-06T05:00:00Z
+          shiftType: NIGHT
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 1
+          assignedHeadcount: 1
+          staffingGap: 0
+          version: "2"
+        - id: 5e000000-0000-4000-8000-000000000007
+          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+          startsAt: 2026-12-06T21:00:00Z
+          endsAt: 2026-12-07T05:00:00Z
+          shiftType: NIGHT
+          requiredRole: NURSE
+          requiredQualification: ICU
+          requiredHeadcount: 2
+          assignedHeadcount: 1
+          staffingGap: 1
+          version: "2"
+    CandidatesIcuNight:
+      summary: "Approved fixture: ICU night shift 30 Nov 2026 22:00–06:00 Berlin, before Anna is confirmed (David and Greta are the two confirmed staff)"
+      value:
+        shiftId: 5e000000-0000-4000-8000-000000000001
+        shiftVersion: "3"
+        candidates:
+          - employee:
+              id: a1000000-0000-4000-8000-000000000001
+              displayName: Anna Becker
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 1440
+                projectedPlannedMinutes: 1920
+          - employee:
+              id: a1000000-0000-4000-8000-000000000002
+              displayName: Ben Hoffmann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 480
+          - employee:
+              id: a1000000-0000-4000-8000-000000000003
+              displayName: Clara Schulz
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - ABSENCE
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 480
+                projectedPlannedMinutes: 960
+          - employee:
+              id: a1000000-0000-4000-8000-000000000004
+              displayName: David Wagner
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - OVERLAP
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 960
+          - employee:
+              id: a1000000-0000-4000-8000-000000000005
+              displayName: Eva Fischer
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - REST_VIOLATION
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 1440
+          - employee:
+              id: a1000000-0000-4000-8000-000000000006
+              displayName: Felix Weber
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - WORKLOAD_LIMIT
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 2160
+                projectedPlannedMinutes: 2640
+          - employee:
+              id: a1000000-0000-4000-8000-000000000007
+              displayName: Greta Neumann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - OVERLAP
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 600
+                projectedPlannedMinutes: 600
+          - employee:
+              id: a1000000-0000-4000-8000-000000000000
+              displayName: Özlem Kaya
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: CARE_ASSISTANT
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - ROLE_MISMATCH
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 480
+    CandidatesWeekBoundary:
+      summary: "Night shift crossing the Berlin week boundary (Sun 6 Dec 22:00 – Mon 7 Dec 06:00): 120 + 360 minutes; state of ShiftsIcuWeek"
+      value:
+        shiftId: 5e000000-0000-4000-8000-000000000007
+        shiftVersion: "2"
+        candidates:
+          - employee:
+              id: a1000000-0000-4000-8000-000000000001
+              displayName: Anna Becker
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 1920
+                projectedPlannedMinutes: 2040
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000002
+              displayName: Ben Hoffmann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 120
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000003
+              displayName: Clara Schulz
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - AVAILABILITY_MISSING_OR_PARTIAL
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 480
+                projectedPlannedMinutes: 600
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000004
+              displayName: David Wagner
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 1080
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000005
+              displayName: Eva Fischer
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 1080
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000006
+              displayName: Felix Weber
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 2160
+                projectedPlannedMinutes: 2280
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000007
+              displayName: Greta Neumann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - OVERLAP
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 600
+                projectedPlannedMinutes: 600
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 360
+                projectedPlannedMinutes: 360
+          - employee:
+              id: a1000000-0000-4000-8000-000000000000
+              displayName: Özlem Kaya
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: CARE_ASSISTANT
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - ROLE_MISMATCH
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-11-30
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 120
+              - weekStart: 2026-12-07
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 360
+    CandidatesDstNight:
+      summary: "DST night 24 Oct 2026 22:00 CEST – 25 Oct 06:00 CET: 540 elapsed minutes; Greta at 1920 fails the limit only because the night lasts 9 hours (8 hours would reach exactly 2400)"
+      value:
+        shiftId: 5e000000-0000-4000-8000-00000000000d
+        shiftVersion: "1"
+        candidates:
+          - employee:
+              id: a1000000-0000-4000-8000-000000000001
+              displayName: Anna Becker
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 1440
+                projectedPlannedMinutes: 1980
+          - employee:
+              id: a1000000-0000-4000-8000-000000000002
+              displayName: Ben Hoffmann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 540
+          - employee:
+              id: a1000000-0000-4000-8000-000000000003
+              displayName: Clara Schulz
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 1500
+          - employee:
+              id: a1000000-0000-4000-8000-000000000004
+              displayName: David Wagner
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 1440
+                projectedPlannedMinutes: 1980
+          - employee:
+              id: a1000000-0000-4000-8000-000000000005
+              displayName: Eva Fischer
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: true
+            reasonCodes: []
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 960
+                projectedPlannedMinutes: 1500
+          - employee:
+              id: a1000000-0000-4000-8000-000000000006
+              displayName: Felix Weber
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - WORKLOAD_LIMIT
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 2160
+                projectedPlannedMinutes: 2700
+          - employee:
+              id: a1000000-0000-4000-8000-000000000007
+              displayName: Greta Neumann
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: NURSE
+              qualifications:
+                - code: ICU
+                  validFrom: 2024-01-01T00:00:00Z
+              active: true
+            eligible: false
+            reasonCodes:
+              - WORKLOAD_LIMIT
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 1920
+                projectedPlannedMinutes: 2460
+          - employee:
+              id: a1000000-0000-4000-8000-000000000000
+              displayName: Özlem Kaya
+              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+              role: CARE_ASSISTANT
+              qualifications: []
+              active: true
+            eligible: false
+            reasonCodes:
+              - ROLE_MISMATCH
+              - QUALIFICATION_MISSING
+            workloadByWeek:
+              - weekStart: 2026-10-19
+                currentPlannedMinutes: 0
+                projectedPlannedMinutes: 540
+    AssignmentCommandAnna:
+      summary: "Fixture: the manager confirms Anna with the frozen shift version"
+      value:
+        assignmentId: 7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10
+        employeeId: a1000000-0000-4000-8000-000000000001
+        expectedShiftVersion: "3"
+    AssignmentReceiptAnna:
+      value:
+        assignmentId: 7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10
+        shiftId: 5e000000-0000-4000-8000-000000000001
+        employeeId: a1000000-0000-4000-8000-000000000001
+        confirmedAt: 2026-11-29T09:15:27.481Z
+    WorkloadIcuWeek:
+      summary: State of ShiftsIcuWeek (after Anna's confirmation); ordered by employeeId (unsigned bytes)
+      value:
+        weekStart: 2026-11-30
+        zone: Europe/Berlin
+        employees:
+          - employeeId: a1000000-0000-4000-8000-000000000000
+            plannedMinutes: 0
+          - employeeId: a1000000-0000-4000-8000-000000000001
+            plannedMinutes: 1920
+          - employeeId: a1000000-0000-4000-8000-000000000002
+            plannedMinutes: 0
+          - employeeId: a1000000-0000-4000-8000-000000000003
+            plannedMinutes: 480
+          - employeeId: a1000000-0000-4000-8000-000000000004
+            plannedMinutes: 960
+          - employeeId: a1000000-0000-4000-8000-000000000005
+            plannedMinutes: 960
+          - employeeId: a1000000-0000-4000-8000-000000000006
+            plannedMinutes: 2160
+          - employeeId: a1000000-0000-4000-8000-000000000007
+            plannedMinutes: 600
+    StartOptimizationCommandIcu:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        weekStart: 2026-11-30
+    OptimizationStatusQueued:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: QUEUED
+    OptimizationStatusRunning:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: RUNNING
+        startedAt: 2026-11-29T10:00:00.350Z
+    OptimizationStatusCompleted:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: COMPLETED
+        startedAt: 2026-11-29T10:00:00.350Z
+        finishedAt: 2026-11-29T10:00:10.512Z
+    OptimizationStatusApplied:
+      summary: Completed and applied; the receipt reconciles an unknown apply outcome
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: COMPLETED
+        startedAt: 2026-11-29T10:00:00.350Z
+        finishedAt: 2026-11-29T10:00:10.512Z
+        applicationReceipt:
+          optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+          proposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+          appliedAt: 2026-11-29T10:05:12.904Z
+          assignmentIds:
+            - 7c000000-0000-4000-8000-000000000001
+            - 7c000000-0000-4000-8000-000000000002
+          appliedCount: 2
+    OptimizationStatusFailedServiceRestarted:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: FAILED
+        startedAt: 2026-11-29T10:00:00.350Z
+        finishedAt: 2026-11-29T10:03:40.007Z
+        failureCode: SERVICE_RESTARTED
+    OptimizationStatusFailedQueueTimeout:
+      summary: Queue timeout 120 s, writer interval 30 s (ADR-0003)
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: FAILED
+        finishedAt: 2026-11-29T10:02:15.030Z
+        failureCode: QUEUE_TIMEOUT
+    OptimizationStatusFailedExecutionTimeout:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: FAILED
+        startedAt: 2026-11-29T10:00:00.350Z
+        finishedAt: 2026-11-29T10:01:00.350Z
+        failureCode: EXECUTION_TIMEOUT
+    OptimizationStatusFailedSolverError:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+        weekStart: 2026-11-30
+        createdAt: 2026-11-29T10:00:00.120Z
+        status: FAILED
+        startedAt: 2026-11-29T10:00:00.350Z
+        finishedAt: 2026-11-29T10:00:02.871Z
+        failureCode: SOLVER_ERROR
+    OptimizationResultFeasible:
+      summary: "State of ShiftsIcuWeek: both remaining gaps filled"
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        proposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+        feasibility: FEASIBLE
+        canApply: true
+        baselineCoverage:
+          requiredSlots: 17
+          assignedSlots: 15
+          uncoveredSlots: 2
+        proposedCoverage:
+          requiredSlots: 17
+          assignedSlots: 17
+          uncoveredSlots: 0
+        changes:
+          - assignmentId: 7c000000-0000-4000-8000-000000000001
+            shiftId: 5e000000-0000-4000-8000-000000000005
+            employeeId: a1000000-0000-4000-8000-000000000003
+          - assignmentId: 7c000000-0000-4000-8000-000000000002
+            shiftId: 5e000000-0000-4000-8000-000000000007
+            employeeId: a1000000-0000-4000-8000-000000000004
+        remainingGaps: []
+        workloadChanges:
+          - employeeId: a1000000-0000-4000-8000-000000000003
+            weekStart: 2026-11-30
+            beforePlannedMinutes: 480
+            afterPlannedMinutes: 960
+          - employeeId: a1000000-0000-4000-8000-000000000004
+            weekStart: 2026-11-30
+            beforePlannedMinutes: 960
+            afterPlannedMinutes: 1080
+          - employeeId: a1000000-0000-4000-8000-000000000004
+            weekStart: 2026-12-07
+            beforePlannedMinutes: 0
+            afterPlannedMinutes: 360
+        score:
+          hard: 0
+          soft: 0
+        generatedAt: 2026-11-29T10:00:10.498Z
+        terminationReason: TIME_LIMIT
+    OptimizationResultInfeasible:
+      summary: "Separate state: the weekly limit was lowered to 2100 minutes after Felix's assignments were committed, so a pinned assignment breaks a hard rule; shown, never applyable"
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        proposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+        feasibility: INFEASIBLE
+        canApply: false
+        baselineCoverage:
+          requiredSlots: 17
+          assignedSlots: 15
+          uncoveredSlots: 2
+        proposedCoverage:
+          requiredSlots: 17
+          assignedSlots: 17
+          uncoveredSlots: 0
+        changes:
+          - assignmentId: 7c000000-0000-4000-8000-000000000001
+            shiftId: 5e000000-0000-4000-8000-000000000005
+            employeeId: a1000000-0000-4000-8000-000000000003
+          - assignmentId: 7c000000-0000-4000-8000-000000000002
+            shiftId: 5e000000-0000-4000-8000-000000000007
+            employeeId: a1000000-0000-4000-8000-000000000004
+        remainingGaps: []
+        workloadChanges:
+          - employeeId: a1000000-0000-4000-8000-000000000003
+            weekStart: 2026-11-30
+            beforePlannedMinutes: 480
+            afterPlannedMinutes: 960
+          - employeeId: a1000000-0000-4000-8000-000000000004
+            weekStart: 2026-11-30
+            beforePlannedMinutes: 960
+            afterPlannedMinutes: 1080
+          - employeeId: a1000000-0000-4000-8000-000000000004
+            weekStart: 2026-12-07
+            beforePlannedMinutes: 0
+            afterPlannedMinutes: 360
+        score:
+          hard: -1
+          soft: 0
+        generatedAt: 2026-11-29T10:00:10.498Z
+        terminationReason: NO_FEASIBLE_SOLUTION
+    OptimizationResultNoChange:
+      summary: "Separate state: no eligible employee remains for either gap; nothing to apply"
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        proposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+        feasibility: FEASIBLE
+        canApply: false
+        baselineCoverage:
+          requiredSlots: 17
+          assignedSlots: 15
+          uncoveredSlots: 2
+        proposedCoverage:
+          requiredSlots: 17
+          assignedSlots: 15
+          uncoveredSlots: 2
+        changes: []
+        remainingGaps:
+          - shiftId: 5e000000-0000-4000-8000-000000000005
+            missingHeadcount: 1
+          - shiftId: 5e000000-0000-4000-8000-000000000007
+            missingHeadcount: 1
+        workloadChanges: []
+        score:
+          hard: 0
+          soft: -40
+        generatedAt: 2026-11-29T10:00:10.498Z
+        terminationReason: COMPLETED
+    ApplyOptimizationCommandReviewed:
+      value:
+        expectedProposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+    ApplyReceiptTwo:
+      value:
+        optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
+        proposalVersion: 3f2a6c1e-8b4d-4e7a-9c5f-0d1e2f3a4b5c
+        appliedAt: 2026-11-29T10:05:12.904Z
+        assignmentIds:
+          - 7c000000-0000-4000-8000-000000000001
+          - 7c000000-0000-4000-8000-000000000002
+        appliedCount: 2
+    ValidationFailedDepartmentId:
+      summary: Invalid path parameter departmentId
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The path parameter 'departmentId' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedShiftId:
+      summary: Invalid path parameter shiftId
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The path parameter 'shiftId' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedAssignmentId:
+      summary: Invalid path parameter assignmentId
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The path parameter 'assignmentId' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedOptimizationId:
+      summary: Invalid path parameter optimizationId
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The path parameter 'optimizationId' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedWeekStart:
+      summary: Invalid query parameter weekStart
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The query parameter 'weekStart' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedExpectedShiftVersion:
+      summary: Invalid body field expectedShiftVersion
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'expectedShiftVersion' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedExpectedProposalVersion:
+      summary: Invalid body field expectedProposalVersion
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'expectedProposalVersion' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedWeekStartBody:
+      summary: Invalid body field weekStart
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'weekStart' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedOptimizationIdBody:
+      summary: Invalid body field optimizationId
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'optimizationId' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedUnknownMember:
+      summary: Unknown request member
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'managerId' is not allowed.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemAuthenticationRequired:
+      value:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Authentication is required.
+        code: AUTHENTICATION_REQUIRED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemAuthenticationFailed:
+      value:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Authentication failed.
+        code: AUTHENTICATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemCsrfInvalid:
+      value:
+        type: about:blank
+        title: Forbidden
+        status: 403
+        detail: The CSRF token is missing or invalid.
+        code: CSRF_INVALID
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemAccessDenied:
+      value:
+        type: about:blank
+        title: Forbidden
+        status: 403
+        detail: The operation is not permitted.
+        code: ACCESS_DENIED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemResourceNotFound:
+      value:
+        type: about:blank
+        title: Not Found
+        status: 404
+        detail: The requested resource is not available.
+        code: RESOURCE_NOT_FOUND
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemShiftVersionConflict:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The shift has changed since it was reviewed. Refresh and confirm again.
+        code: SHIFT_VERSION_CONFLICT
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemShiftFull:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The shift has no open slot.
+        code: SHIFT_FULL
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemCandidateIneligible:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The selected employee is not eligible for this shift.
+        code: CANDIDATE_INELIGIBLE
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        reasonCodes:
+          - OVERLAP
+          - REST_VIOLATION
+    ProblemAssignmentIdReused:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The assignment ID was already used for a different request.
+        code: ASSIGNMENT_ID_REUSED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemOptimizationIdReused:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The optimization ID was already used for a different request.
+        code: OPTIMIZATION_ID_REUSED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemOptimizationNotReady:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The optimization has not completed yet.
+        code: OPTIMIZATION_NOT_READY
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemOptimizationFailed:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The optimization failed.
+        code: OPTIMIZATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemProposalVersionConflict:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The proposal version does not match the reviewed proposal.
+        code: PROPOSAL_VERSION_CONFLICT
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemProposalStale:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The planning context changed since the proposal was generated. Start a new optimization.
+        code: PROPOSAL_STALE
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemProposalNotApplicable:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The proposal cannot be applied.
+        code: PROPOSAL_NOT_APPLICABLE
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemInternalError:
+      value:
+        type: about:blank
+        title: Internal Server Error
+        status: 500
+        detail: The request could not be completed.
+        code: INTERNAL_ERROR
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemServiceTemporarilyUnavailable:
+      value:
+        type: about:blank
+        title: Service Unavailable
+        status: 503
+        detail: The service is temporarily unavailable.
+        code: SERVICE_TEMPORARILY_UNAVAILABLE
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemOptimizationCapacityExhausted:
+      value:
+        type: about:blank
+        title: Service Unavailable
+        status: 503
+        detail: Optimization capacity is exhausted. Try again later.
+        code: OPTIMIZATION_CAPACITY_EXHAUSTED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736

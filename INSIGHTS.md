@@ -37,6 +37,12 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **Evidence:** `node .claude/skills/workflow-retro/assets/collect.mjs` for sessions c3758510 and 03818b61 (spec-creator a30292, a3a887, ab58c3); `docs/retros/2026-11-29-foundation-data-model.md` H2, D-4.
 - **Action:** `maxTurns` is now 80 and the agent returns `## Done / remaining` near the limit. For a fix list over about 15 items, split it into launches by item range; continue with a fresh agent and the remaining-items list rather than resuming a large context.
 
+### 2026-11-30 — Opus subagents plus three review rounds exhausted the monthly spend limit in one slice
+- **Context:** slice 2 (contract-first OpenAPI) ran brainstorm, planner, four `spec-creator` revisions, two verifier rounds and three review rounds with four lanes each; six agents were on `model: opus`.
+- **Finding:** subagents used about 5–6M tokens in total (per-run usage in the task notifications: reviewers 160k–450k per round, `spec-creator` 230k–365k per revision). The monthly spend limit was hit three times mid-slice. The main drivers were re-reading the ~1,900-line SPEC-01 in every round and fixing SUGGESTIONs, which triggered SPEC revisions 3.6–3.8 and further rounds.
+- **Evidence:** task notifications in session 1767a56e (2026-11-29/30); `docs/plans/2026-11-29-contract-openapi.evidence.md` review ledger F1–F92.
+- **Action:** all agents now default to `model: sonnet` (pass `model: opus` on a single launch only when the owner asks). Give reviewers narrow SPEC ranges; repeat review rounds only for WARNING/CRITICAL; batch SUGGESTIONs into one main-session pass. New agent definitions load only in a new session.
+
 ## Recurring Errors & Fixes
 
 ### 2026-11-28 — Agent worktrees start from `main`, not from the current branch

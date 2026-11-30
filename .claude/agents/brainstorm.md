@@ -1,7 +1,7 @@
 ---
 name: brainstorm
 description: Read-only option analysis for GM Healthcare HRM. Use before planning when a decision has two or more plausible approaches with lasting consequences (for example locking vs serializable isolation, exclusion constraint, OpenAPI generator, ArchUnit vs Spring Modulith, mock strategy, solver model). Returns problem, drivers, options including do-nothing with trade-offs and reversibility, a recommendation and what would change it, and a draft ADR handoff. Produces no tasks or code.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, WebSearch, WebFetch
 disallowedTools: Edit, Write, Bash, Agent
 maxTurns: 30

@@ -3,7 +3,7 @@ name: security-reviewer
 description: Performs a defensive review of GM Healthcare HRM authorization, session, CSRF and data boundaries. Use on scoped reads, writes, session or CSRF changes, confirmation/apply, employee data exposure and controlled AI tools.
 tools: Read, Grep, Glob
 disallowedTools: Edit, Write, Bash, Agent
-model: opus
+model: sonnet
 maxTurns: 50
 skills:
   - security

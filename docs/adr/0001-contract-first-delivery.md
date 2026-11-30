@@ -1,6 +1,6 @@
 # 0001. Contract-first delivery
 
-Status: Accepted (owner, 2026-11-29) · Date: 2026-11-28 · Deciders: owner
+Status: Accepted (owner, 2026-11-29); Amended 2026-11-29 by [ADR-0004](0004-contract-toolchain.md) and SPEC-01 revision 3.5 (OQ-7 closed: decision 4 toolchain chosen in ADR-0004, decision 5 contract names fixed in SPEC-01 OQ-7 and `contracts/openapi.yaml`) · Date: 2026-11-28 · Deciders: owner
 Requirements: AC-022, OPT-AC-07 (design intent only) · Sources: [API design v0.2](../architecture/api-design-v0.2.md) sections 1–7 and 11, [architecture overview](../architecture/overview.md), [SDD profile](../sdd-profile.md), [api-contract-governance skill](../../.claude/skills/api-contract-governance/SKILL.md), [SPEC-01 Data Model](../../specs/2026-11-28-data-model.md) (revision 3.4), [extra delta review](../plans/2026-11-28-foundation-data-model.review-extra.md) (E10, S-5)
 
 Nothing in this ADR is implemented. `contracts/openapi.yaml`, `apps/web/` and `services/core-api/` do not exist yet; the contract is authored in slice 2.
