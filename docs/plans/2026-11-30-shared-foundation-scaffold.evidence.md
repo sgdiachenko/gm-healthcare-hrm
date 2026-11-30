@@ -47,6 +47,7 @@ Verify round: 2/2 · Review round: 2/3 (domain F2 required round 3) · Extra ins
 | 32 | `npm --prefix contracts audit signatures` | 0 after network-access retry | `contract` | npm 11, Sigstore | 182 signatures and 71 attestations verified. First sandboxed repeat failed DNS `ENOTFOUND tuf-repo-cdn.sigstore.dev`; identical rerun with network access passed. |
 | 33 | GitHub PR #7 initial `foundation` / `contract` / `harness-static` runs | core-api 0, web 1, contract 0, static 0 | hosted CI | GitHub Actions, Ubuntu, Java 25, Node 24 | `web` failed only in browser mock smoke: Playwright waited 30s for visible `Mock data`; builds, unit tests, Chromium install and all other jobs passed. Local Chrome smoke repeated successfully after adding failure diagnostics. The CI browser cause remains under investigation. |
 | 34 | GitHub PR #7 diagnostic rerun; `CI=true npm --prefix apps/web run start:mock` + Chrome browser smoke locally | web 1; local smoke 0 after fix | hosted CI + `browser-mock` | Ubuntu CI, macOS Chrome with CI cache disabled | Browser console showed Angular NG0203 `_HttpClient` injection error from separate `contracts/node_modules` and `apps/web/node_modules` Angular copies. A TS path alias moved the error to `_HttpHandler` and was reverted. The app now copies generated artifacts into an ignored web build directory before builds/tests; sequential live/mock builds, unit tests and CI-like browser smoke pass locally. Hosted rerun owed. |
+| 35 | GitHub PR #7 final code run: `foundation` core-api/web, `contract`, `harness-static` | 0 / 0 / 0 / 0 | hosted CI | GitHub Actions Ubuntu, Java 25, Node 24, Playwright Chromium | All four jobs passed on commit `9ea6774`. `web` includes the browser mock smoke; `core-api` includes Maven/Testcontainers and response validation. Runs: foundation 46471658189, contract 46471658293, harness 46471658207. A later evidence-only commit requires its own triggered CI checks. |
 
 ## Decision 8 and fault probe
 
@@ -60,7 +61,7 @@ Verify round: 2/2 · Review round: 2/3 (domain F2 required round 3) · Extra ins
 | Production scheduling/optimization endpoint conformance and full workflow | Those endpoints are contract/mock only in slice 3 | manual workflow / Timefold |
 | Hibernate mapping coverage for all future domain entities | Slice 3 validates the first mapped `department` entity and a missing-column negative control | implementing slices |
 | Browser live workflow and measured Timefold run | Feature workflow not built | manual workflow / Timefold |
-| Hosted GitHub CI status | No commit/push authorization | after authorized push |
+| Hosted GitHub CI status | Closed for the final code commit at #35; recheck any later commit to this PR | PR #7 |
 | OAS breaking diff | 1.0.0 contract not on `main` | first post-1.0.0 contract change |
 | Pool/commit failure logging and full SQLSTATE matrix | Targeted live HTTP MVC 400/404/405, SQL 500/503 and login/snapshot DB 500 now pass with closed Problem and log marker checks; later transaction paths do not yet exist | manual workflow / Timefold |
 | ADR-0002 §Verification production writer lock/503 obligations (SPEC-01 AC-110/114/317/374) | Slice 3 has typed 2s config and pooled runtime 55P03/40P01 probes, but no production write transaction exists in the owner-approved slice 3 scope; no HTTP rollback/audit claim is made | first manual workflow write slice; reconcile ADR wording when that slice plans |
@@ -82,7 +83,7 @@ Verify round: 2/2 · Review round: 2/3 (domain F2 required round 3) · Extra ins
 - 2026-11-30 intake/plan approved by owner; F66 SHA pinning separately approved.
 - 2026-11-30 implementation: Angular/Spring/Compose/Flyway scaffold, auth foundation, mock browser, CI, ADR-0005 Proposed.
 - 2026-11-30 checks: local gates above; known failed attempts and fixes recorded at the relevant rows.
-- 2026-11-30 review: verifier V1–V5 met for scaffold; security, domain, architecture and correctness CRITICAL/WARNING findings closed after bounded delta rounds. Suggestions F3/F6 applied; F9 waits for the first production cross-context call. Hosted CI is owed after an authorized push. Notion impact is a status update after merge; no product change request.
+- 2026-11-30 review: verifier V1–V5 met for scaffold; security, domain, architecture and correctness CRITICAL/WARNING findings closed after bounded delta rounds. Suggestions F3/F6 applied; F9 waits for the first production cross-context call. PR #7 hosted CI passed on the final code commit after the Angular runtime fix. Notion impact is a status update after merge; no product change request.
 
 ## Review ledger
 

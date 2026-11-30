@@ -70,7 +70,7 @@ The path through verification and three domain delta rounds determined closure. 
 
 No open blocking gap remains for the approved slice 3 scope. No design or screenshot hand-off was needed for the scaffold.
 
-The first hosted web CI run exposed one miss after the local close: direct imports from `contracts/generated/` loaded a second Angular runtime in the clean Ubuntu environment, causing `NG0203` before the shell rendered. Local builds and a cached browser smoke had passed. The client is now copied into an ignored web build directory before build/test; CI-like local browser smoke passes. The new hosted run remains the closing proof for this fix. This is R4.
+The first hosted web CI run exposed one miss after the local close: direct imports from `contracts/generated/` loaded a second Angular runtime in the clean Ubuntu environment, causing `NG0203` before the shell rendered. Local builds and a cached browser smoke had passed. The client is now copied into an ignored web build directory before build/test; CI-like local browser smoke and the PR #7 hosted web job pass. This is R4.
 
 ## Cost hot spots
 

@@ -1,6 +1,6 @@
 # Plan: Slice 3 — shared foundation scaffold
 
-Slug: `2026-11-30-shared-foundation-scaffold` · Type: code · Status: implemented and locally verified 2026-11-30; hosted CI owed after authorized push
+Slug: `2026-11-30-shared-foundation-scaffold` · Type: code · Status: implemented and verified locally and in PR #7 CI; review/merge pending
 Baseline: `docs/product/v0.2/` · API design: §4, §5, §7, §11 · Technical refinement: SPEC-01 rev 3.8, ADR-0001–0004
 
 ## Scope
@@ -102,7 +102,7 @@ Pass agents the brief path, changed files and section/ID anchors, not whole docu
 | SPEC-01 AC-459–476 | `api-live` | Timefold | `FAIL_COMMIT`/rollback seam is prepared and characterized here; start/replay semantics require the optimization job. |
 | SPEC-01 AC-110/114/317/374 | `api-live` production write transaction and HTTP | manual workflow | Slice 3 establishes the validated 2s lock setting and pooled PostgreSQL 55P03/40P01 probes. The approved scope excludes the manual confirmation write path required to prove its 503, rollback, audit and response behavior. ADR-0002 §Verification originally lists these as slice 3 owed; this row records the executable boundary and retains that obligation for the first write slice. |
 | SPEC-01 AC-453/454 | `static` / `api-live` | slice 3 | Must close on real seed/test sources and fresh demo database; if no viable PostgreSQL image, remain explicitly partial. |
-| — | GitHub contract/scaffold CI run | after authorized push | Local reproduction is not a hosted run. |
+| — | GitHub contract/scaffold CI run | PR #7 | Passed on final code commit `9ea6774`; recheck any later commit. |
 | — | oasdiff breaking-change gate | first post-1.0.0 contract change on `main` | ADR-0004 decision 9; avoid an unrelated contract edit here. |
 
 ## Documentation and Notion impact
