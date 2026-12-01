@@ -15,6 +15,8 @@ export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null
 export const authSessionKey = ['auth', 'session'] as const;
 const authSessionHash = hashKey(authSessionKey);
 const principalScoped = (query: Query) => query.queryHash !== authSessionHash;
+const roleSet = (session: Session) => [...session.roles].sort().join(',');
+const samePrincipal = (a: Session, b: Session) => a.userId === b.userId && roleSet(a) === roleSet(b);
 
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
@@ -85,8 +87,9 @@ export class AuthSession {
   private applySession(next: Session): void {
     // SPEC-02-AC-22: discard the previous principal's cache before the new principal is rendered.
     // Mounted views are reset so they refetch under the new cookie instead of keeping the old data.
+    // A role change for the same user also changes what data is in scope, so it counts as a new principal.
     const previous = this.principal();
-    if (previous && previous.userId !== next.userId) this.clearPrincipal({ resetActive: true });
+    if (previous && !samePrincipal(previous, next)) this.clearPrincipal({ resetActive: true });
     else if (!previous) this.clearPrincipal();
     this.queryClient.setQueryData(authSessionKey, next);
     this.status.set('authenticated');

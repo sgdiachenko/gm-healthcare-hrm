@@ -52,6 +52,22 @@ describe('AuthSession revalidation (SPEC-02-AC-22)', () => {
     expect(queryClient.getQueryData(['departments'])).toEqual(['Mara-scoped cache']);
   });
 
+  it('discards principal-scoped cache when the same user returns with different roles', async () => {
+    const check = auth.revalidate();
+    (await next('/auth/session')).flush({ ...mara, roles: ['DEPARTMENT_MANAGER'] });
+    await check;
+    expect(auth.principal()?.roles).toEqual(['DEPARTMENT_MANAGER']);
+    expect(queryClient.getQueryData(['departments'])).toBeUndefined();
+  });
+
+  it('keeps the cache when only the role order differs', async () => {
+    queryClient.setQueryData(['auth', 'session'], { ...mara, roles: ['STAFFING_MANAGER', 'DEPARTMENT_MANAGER'] });
+    const check = auth.revalidate();
+    (await next('/auth/session')).flush({ ...mara, roles: ['DEPARTMENT_MANAGER', 'STAFFING_MANAGER'] });
+    await check;
+    expect(queryClient.getQueryData(['departments'])).toEqual(['Mara-scoped cache']);
+  });
+
   it('clears state and requests sign-in when the session has ended', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     const check = auth.revalidate();

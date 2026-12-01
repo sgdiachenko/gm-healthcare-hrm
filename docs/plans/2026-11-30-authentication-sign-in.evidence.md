@@ -174,7 +174,7 @@ Security and architecture reviewers each raised the same two WARNINGs on the rou
 | F7 | architecture F3 | SUGGESTION | `auth-session.ts`, `apps/web/AGENTS.md` | Whole `auth` key namespace survived a switch. Now only the exact `authSessionKey` survives; rule added to `apps/web/AGENTS.md`. | applied |
 | F8 | architecture F4 | SUGGESTION | `auth-session.ts`, ADR-0006 | Unused session `queryFn` was a bypass of the principal check. Now `skipToken`; ADR wording corrected. | applied |
 | F9 | architecture F5, verifier | SUGGESTION | `docs/sdd-profile.md` | Browser acceptance row and stack list lacked the a11y script and axe pin. | applied |
-| F10 | security F3 | SUGGESTION | `auth-session.ts` applySession | Same user with changed roles keeps the cache. | owner decision |
+| F10 | security F3 | SUGGESTION | `auth-session.ts` applySession | Same user with changed roles kept the cache. Owner chose to apply: a different role set (order-insensitive) now counts as a new principal. | applied |
 | F11 | security F4 | SUGGESTION | `auth-boundary-interceptor.ts` | Late 401 from a protected request of an earlier epoch can clear a new session (fails closed). | owed with the first protected read |
 
 | # | Command / action | Exit | Mode | Result |
@@ -182,5 +182,6 @@ Security and architecture reviewers each raised the same two WARNINGs on the rou
 | A6 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | 18 tests. Mutations: removing the epoch check fails both stale-result tests; replacing the reset with removal fails the mounted-view test (a `QueryObserver` with an in-flight fetch). A first version that cancelled before resetting also failed it: `cancelQueries` reverts the observer to the previous principal's data. |
 | A7 | `npm --prefix apps/web ci` | 0 | static | Clean install with `@axe-core/playwright`; zero vulnerabilities. The running dev servers had to be restarted afterwards (a stale server produced one false 1.81:1 contrast failure and one `test:browser-mock-errors` failure; both passed on fresh servers). |
 | A8 | `typecheck`, `lint`, `build`, `build:mock`, `test:browser-mock`, `test:browser-mock-a11y` (twice), `test:browser-mock-errors`, `docker compose --profile demo up --build -d web-demo` and `test:browser-live` (twice), `git diff --check` | 0 | static / browser-mock / browser-live | All pass on the round-3 fixes. |
+| A9 | `npm --prefix apps/web test -- --watch=false` after F10 | 0 | unit | 20 tests. Comparing `userId` only fails the role-change test; role order alone keeps the cache. |
 
 Verifier round 3 (`.verification.md`): SPEC-02-AC-13/22/32/34 and S2 met; AC-24 partial as planned. S3's remaining 1023 px condition is covered by the 1023×768 viewport added to A1 after the report. S4 waits for the re-stamped self-review and hosted CI on this tree. `test:browser-live` is not part of CI; live evidence is local. The cause of the first A3 failure after container start was not captured.
