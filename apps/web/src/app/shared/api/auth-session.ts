@@ -1,8 +1,8 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { injectQuery, QueryClient } from '@tanstack/angular-query';
+import { hashKey, injectQuery, QueryClient, skipToken, type Query } from '@tanstack/angular-query';
 import { GMHealthcareHRMAPIService } from './generated/client/hrm-api';
 import type { Session } from './generated/client/model';
 import { GetSession200Response } from './generated/zod/hrm-api.zod';
@@ -11,15 +11,21 @@ import { environment } from '../../../environments/environment';
 export type AuthStatus = 'checking' | 'anonymous' | 'authenticated' | 'error' | 'signout-unconfirmed';
 export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null;
 
+/** The only query that survives a principal change. Every other query is principal-scoped. */
+export const authSessionKey = ['auth', 'session'] as const;
+const authSessionHash = hashKey(authSessionKey);
+const principalScoped = (query: Query) => query.queryHash !== authSessionHash;
+
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
   private readonly client = inject(GMHealthcareHRMAPIService);
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
-  private readonly sessionQuery = injectQuery(() => ({
-    queryKey: ['auth', 'session'] as const,
-    queryFn: async () => GetSession200Response.parse(await firstValueFrom(this.client.getSession())),
-    enabled: false,
+  // TanStack never fetches the session itself: the adapter reads it and writes it with setQueryData,
+  // so every write passes the principal check in applySession().
+  private readonly sessionQuery = injectQuery<Session | null>(() => ({
+    queryKey: authSessionKey,
+    queryFn: skipToken,
     retry: false,
     staleTime: 0,
   }));
@@ -28,11 +34,28 @@ export class AuthSession {
   readonly error = signal<AuthError>(null);
   readonly busy = signal(false);
   private initialized?: Promise<void>;
+  private revalidating?: Promise<void>;
+  /** Bumped by every login, logout, restore and clear; a revalidation applies only within its own epoch. */
+  private epoch = 0;
   private csrfReady = false;
+
+  constructor() {
+    // Another tab or browser can end or replace this cookie session; re-read it when this tab becomes active.
+    const document = inject(DOCUMENT);
+    const view = document.defaultView;
+    const check = () => { if (document.visibilityState === 'visible') void this.revalidate(); };
+    document.addEventListener('visibilitychange', check);
+    view?.addEventListener('focus', check);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', check);
+      view?.removeEventListener('focus', check);
+    });
+  }
 
   initialize(): Promise<void> { return this.initialized ??= this.restore(); }
 
   private async restore(): Promise<void> {
+    this.newEpoch();
     this.status.set('checking');
     try {
       await this.csrf();
@@ -55,21 +78,44 @@ export class AuthSession {
     this.csrfReady = true;
   }
 
-  private async readSession(): Promise<void> {
-    const previousUserId = this.principal()?.userId;
-    const result = await this.sessionQuery.refetch();
-    if (result.error) throw result.error;
-    const next = result.data;
-    if (!next) throw new Error('Session response is empty');
-    if (previousUserId !== next.userId) this.clearPrincipal();
-    // A different principal is refetched after the previous cache is discarded.
-    this.queryClient.setQueryData(['auth', 'session'], next);
+  private async fetchSession(): Promise<Session> {
+    return GetSession200Response.parse(await firstValueFrom(this.client.getSession()));
+  }
+
+  private applySession(next: Session): void {
+    // SPEC-02-AC-22: discard the previous principal's cache before the new principal is rendered.
+    // Mounted views are reset so they refetch under the new cookie instead of keeping the old data.
+    const previous = this.principal();
+    if (previous && previous.userId !== next.userId) this.clearPrincipal({ resetActive: true });
+    else if (!previous) this.clearPrincipal();
+    this.queryClient.setQueryData(authSessionKey, next);
     this.status.set('authenticated');
     this.error.set(null);
   }
 
+  private async readSession(): Promise<void> { this.applySession(await this.fetchSession()); }
+
+  /** Re-reads the server session while signed in; applies the result only if no login or logout started meanwhile. */
+  revalidate(): Promise<void> {
+    if (this.revalidating) return this.revalidating;
+    if (this.status() !== 'authenticated' || this.busy()) return Promise.resolve();
+    const started = this.epoch;
+    const stillCurrent = () => this.epoch === started && this.status() === 'authenticated' && !this.busy();
+    this.revalidating = (async () => {
+      try {
+        const next = await this.fetchSession();
+        if (stillCurrent()) this.applySession(next);
+      } catch (error) {
+        // Other failures keep the current view; the next protected request reports them.
+        if (this.code(error) === 'AUTHENTICATION_REQUIRED' && stillCurrent()) this.handleProtectedError(error);
+      } finally { this.revalidating = undefined; }
+    })();
+    return this.revalidating;
+  }
+
   async login(username: string, password: string): Promise<boolean> {
     if (this.busy()) return false;
+    this.newEpoch();
     this.busy.set(true); this.error.set(null);
     try {
       if (!this.csrfReady) await this.csrf();
@@ -96,6 +142,7 @@ export class AuthSession {
 
   async logout(): Promise<boolean> {
     if (this.busy()) return false;
+    this.newEpoch();
     this.busy.set(true);
     this.clearPrincipal(); this.status.set('signout-unconfirmed');
     try {
@@ -124,10 +171,28 @@ export class AuthSession {
     else { this.error.set('unavailable'); this.status.set('error'); }
   }
 
-  private clearPrincipal(): void {
-    this.queryClient.removeQueries();
+  private newEpoch(): void { this.epoch += 1; this.revalidating = undefined; }
+
+  /**
+   * Drops principal-scoped state. In-flight fetches are cancelled so they cannot land afterwards. On a user switch,
+   * queries with mounted observers are reset (and refetch as the new user); otherwise they are removed, because
+   * sign-out and an ended session route away from protected views and a refetch would only answer 401.
+   * The session query is emptied, not removed: its observer drives principal().
+   */
+  private clearPrincipal({ resetActive = false } = {}): void {
+    if (resetActive) {
+      // Reset first: cancelling would revert mounted views to the previous principal's data before the reset.
+      void this.queryClient.resetQueries({ predicate: principalScoped, type: 'active' });
+      void this.queryClient.cancelQueries({ predicate: principalScoped, type: 'inactive' });
+      this.queryClient.removeQueries({ predicate: principalScoped, type: 'inactive' });
+    } else {
+      void this.queryClient.cancelQueries({ predicate: principalScoped });
+      this.queryClient.removeQueries({ predicate: principalScoped });
+    }
+    this.queryClient.getMutationCache().clear();
+    this.queryClient.setQueryData<Session | null>(authSessionKey, null);
   }
-  private clear(): void { this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }
+  private clear(): void { this.newEpoch(); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }
   private code(error: unknown): string | undefined {
     if (!(error instanceof HttpErrorResponse)) return undefined;
     const body = error.error as { code?: unknown } | null;

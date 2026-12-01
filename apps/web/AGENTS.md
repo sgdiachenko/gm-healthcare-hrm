@@ -22,6 +22,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 ## Conventions
 - Generated code comes from `contracts/openapi.yaml`; never edit `contracts/generated/` or the ignored `src/app/shared/api/generated/` copy. Builds/tests run `scripts/sync-contract.mjs` so the client uses the web app's Angular runtime. — ADR-0001/0004
 - Server data belongs in feature TanStack Query files; signals hold UI state. — `frontend-architecture`
+- Every query except `authSessionKey` is principal-scoped and is cleared on sign-out or a user switch; feature keys must not reuse that key. — ADR-0006
 - No optimistic assignment state or silent retry with a new identity. — API design §4/11
 - Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence. — AC-022
 

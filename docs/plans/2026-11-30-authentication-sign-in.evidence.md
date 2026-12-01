@@ -1,6 +1,6 @@
 # Evidence: Authentication and sign-in
 
-Plan: `docs/plans/2026-11-30-authentication-sign-in.md` · Phase: close · Verify round: 2/2 · Review round: 2/3 · Owner approved implementation 2026-12-01.
+Plan: `docs/plans/2026-11-30-authentication-sign-in.md` · Phase: close · Verify round: 3/3 (round 3 owner-approved) · Review round: 3/3 · Owner approved implementation 2026-12-01.
 
 ## Environment
 
@@ -48,18 +48,18 @@ The rows below are scoped to SPEC-02. `partial` names a remaining check; it is n
 | AC-4–9 | met | #8 empty/length, pending and password state; #9 reveal, autocomplete, Enter and validation; #10 pending duplicate/status. |
 | AC-10–11 | met | #13 separate layers and A2/C/heart/background visually inspected; source assets in `apps/web/public/`. |
 | AC-12 | met | #9 mobile and narrow authenticated landing guidance; #13 portrait/short-height layout. |
-| AC-13 | partial | #10/#13 320 px reflow and 640 px proxy; actual 200% browser zoom needs manual verification. |
+| AC-13 | met (emulated zoom) | #10/#13 320 px reflow; #A1 Chromium device scale factor 2 in a 1280×800 device-pixel window (640 px CSS viewport, DPR 2): no horizontal scroll on sign-in or landing, keyboard sign-in and reveal work. Browser-UI zoom itself cannot be pressed headless (see deviations). |
 | AC-14–21 | met | #11 server session before protected entry, identity, 401 redirect, post-login CSRF/session order, logout/CSRF, credential absence from URL/Web Storage/console and route protection. Route guard is display-only; API remains authoritative. |
-| AC-22 | partial | Cache clears on login/logout and interceptor 401; switching an authenticated principal without logout is not browser-tested. |
+| AC-22 | met | #A2 unit revalidation tests (mutation-checked); #A3 browser-live cross-tab switch Mara→Timo without logout in the observed tab, then session end → sign-in. Tab activation is a dispatched event in headless Chromium; session read and cookies are live. |
 | AC-23 | met | #11 disabled `ida` shows the same generic credential error. |
 | AC-24 | partial | #8 tests 401 interceptor policy; future production protected reads need browser-live coverage when those routes exist. |
 | AC-25 | met | #8 tests 403 `ACCESS_DENIED` stays distinct from sign-out. |
 | AC-26 | met | #11 real API 403 `CSRF_INVALID` on login/logout, token refresh and explicit retry. |
 | AC-27 | met | #10 tests 503 on CSRF bootstrap, session read and login, each with explicit retry and no false success; aborted logout covers a network failure (#11). |
 | AC-28–31 | met | #11 asserts initial CSRF bootstrap before login POST and XSRF headers; #9/#11 distinguish mock simulation and live API. |
-| AC-32 | partial | #9 checks Username→Password→Reveal→Password with Tab/Shift+Tab; full focus-order and visible-focus audit is owed. |
+| AC-32 | met | #A1 full Tab and Shift+Tab walk over every control on sign-in and landing at 1440, 1024, 768, 390 px and 200% zoom: DOM order, programmatic name and 3 px `:focus-visible` outline with ≥ 3:1 contrast at every stop; axe label/name rules pass. |
 | AC-33 | met | #9 validation and #10/#11 server feedback remain announced and retain keyboard focus on the password field. |
-| AC-34 | partial | Sampled text/control pairs calculate at 4.66–15.83:1 for ordinary text and 3.39:1 for the input border; full WCAG 2.2 AA manual audit remains owed. |
+| AC-34 | met | #A1 axe-core 4.14.1 WCAG 2.2 A/AA: 17 scans across states and viewports, zero violations after F4. Text over the brand artwork (axe `incomplete`) measured per pixel: 22 checks, worst 5.69:1. Input borders, reveal icon and primary button ≥ 3:1. |
 | AC-35–37 | met | Decorative `alt=""`, selectable HTML text, reduced-motion check (#9); unit #8 verifies password state clearing on success and destroy. |
 | AC-38 | met | #11 aborted live logout hides principal, shows unconfirmed state and retries before claiming server invalidation. |
 
@@ -82,17 +82,19 @@ Read the open [Product Design & UX](https://app.notion.com/p/428f4f9ac80e812c9f5
 | --- | --- | --- | --- | --- | --- |
 | F1 | architecture | WARNING | `app.routes.ts`, `browser-mock-errors.mjs`, `browser-live-auth.mjs` | Unconfirmed logout lost its recovery route on browser Back. Guard now returns to `/home`; controlled and live Back checks passed. | closed, round 2 |
 | F2 | security | SUGGESTION | `browser-live-auth.mjs` | Debug mode logged POST body prefix, potentially including synthetic password. It now logs field names only. | applied |
-| GAP-1 | architecture | GAP | SPEC-02-AC-22/24 | Live principal switch and future production protected-read 401/403 are not covered. | owed to future workflow |
-| GAP-2 | verifier | GAP | SPEC-02-AC-13/32/34 | Actual 200% zoom, complete keyboard/visible-focus and WCAG contrast audits remain. | open |
+| GAP-1 | architecture | GAP | SPEC-02-AC-22/24 | Live principal switch and future production protected-read 401/403 are not covered. | AC-22 closed by F3 and #A3; AC-24 owed to future workflow |
+| GAP-2 | verifier | GAP | SPEC-02-AC-13/32/34 | Actual 200% zoom, complete keyboard/visible-focus and WCAG contrast audits remain. | closed by #A1 (zoom emulated) |
+| F3 | main session (live probe) | WARNING | `auth-session.ts` | A tab kept showing Mara after another tab of the same browser signed out and signed in as Timo; the server answered Timo for that cookie. The session was read only at start and after login. Fixed: revalidate on tab activation (ADR-0006). | closed |
+| F4 | main session (axe) | WARNING | `session-landing.css` | `SIGNED IN` eyebrow `#956d30` on `#f4f7fa` measured 4.33:1 (< 4.5:1). Darkened to `#8a6429` (4.96:1). | closed |
 | GAP-3 | review | GAP | supplied design files / binary assets | Independent reviewers did not reopen Downloads source, Notion, or visually inspect all screenshots; main session recorded provenance and visual review. | documented |
 
-Independent verification round 2 remains `partial` for SPEC-02-AC-13/22/24/32/34. The plan step S2 is partial; S3 and S4 are unmet under their full done conditions. No verifier round remains under the workflow limit. Domain-transaction lane is n/a because no database, persistence, scheduling or transaction files changed. General correctness review found no CRITICAL/WARNING.
+_Superseded by the round-3 section below._ Independent verification round 2 remained `partial` for SPEC-02-AC-13/22/24/32/34. The plan step S2 is partial; S3 and S4 are unmet under their full done conditions. No verifier round remains under the workflow limit. Domain-transaction lane is n/a because no database, persistence, scheduling or transaction files changed. General correctness review found no CRITICAL/WARNING.
 
 ## Local self-review and next action
 
 The diff contains no contract, generated-client, backend, migration, approved v0.2 baseline or secret file edit. CI keeps `contents: read`, SHA-pinned actions, disabled persisted checkout credentials and Node 24. The project skill routing covers frontend, e2e, security, dependencies, CI and docs. The complete web checks and browser scenarios above pass; the contract check passed with loopback permission. The local PR self-review report is at `.claude/pr-self-review/main.md` and is fingerprinted against this working tree. It is a review artifact, not a commit or PR.
 
-The implementation is ready for owner inspection, with SPEC-02-AC-13/22/24/32/34 and the broader approved AC rows explicitly partial. A true browser 200% zoom and full keyboard/contrast audit can be done on the real app; principal switch and protected resource 401/403 await a production protected read. ADR-0006 remains Proposed. Notion Product Design & UX status/evidence reconciliation remains after merge.
+_Superseded by the round-3 section below._ The implementation was ready for owner inspection, with SPEC-02-AC-13/22/24/32/34 and the broader approved AC rows explicitly partial. A true browser 200% zoom and full keyboard/contrast audit can be done on the real app; principal switch and protected resource 401/403 await a production protected read. ADR-0006 remains Proposed. Notion Product Design & UX status/evidence reconciliation remains after merge.
 
 ## 2026-12-01 copy and README screenshot correction
 
@@ -142,3 +144,43 @@ Chrome live measurements: at 390×844, the card spans x=16–374 and y=74–574;
 | `git diff --check` | exit 0 | static |
 
 The local PR self-review was refreshed after this alignment and the README mobile capture; its gate passed before commit. The previously recorded partial AC coverage remains unchanged.
+
+## 2026-12-01 accessibility audit and session revalidation (verify round 3, owner-approved)
+
+The owner chose to close SPEC-02-AC-13/22/32/34 in this slice and approved a third verifier round beyond the two-round limit. AC-24 stays owed until a production protected read exists.
+
+| # | Command / action | Exit | Mode | Result |
+| --- | --- | --- | --- | --- |
+| A1 | `HRM_MOCK_URL=http://127.0.0.1:4300/ npm --prefix apps/web run test:browser-mock-a11y` (new `scripts/browser-mock-a11y.mjs`, `@axe-core/playwright` 4.14.1 dev dependency) | 0 | browser-mock | Final run: 21 axe WCAG 2.2 A/AA scans, zero violations; 27 brand-text pixel contrast checks, min 5.69:1; no horizontal overflow at 1440, 1024, 1023, 768 and 390 px; Tab/Shift+Tab order, names and visible focus on every control; non-text indicators ≥ 3:1; emulated 200% zoom without horizontal scroll. First run found F4. |
+| A2 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | 15 tests (7 new in `auth-session.spec.ts`). Removing the user-switch cache clear makes the switch test fail. |
+| A3 | `docker compose --profile demo up --build -d web-demo`; `HRM_LIVE_URL=http://127.0.0.1:4200 npm --prefix apps/web run test:browser-live` | 0 | browser-live | Existing live flow plus cross-tab switch and session end. The first run directly after container start failed; three later runs passed. Also passed via `ng serve` on 4201 proxied to the demo. Before the fix, the same probe against the old demo image showed tab A still greeting Mara while `/auth/session` returned Timo. |
+| A4 | `npm --prefix apps/web run typecheck`, `lint`, `build`, `build:mock`; `test:browser-mock`; `test:browser-mock-errors`; `git diff --check` | 0 | static / browser-mock | All pass. Production build keeps the existing 7.32 kB / 6 kB component-style warning. |
+| A5 | `npm --prefix apps/web run typecheck` on a clean checkout (CI run 46660499176) | 2 → 0 | static | Typecheck ran before `sync:contract`, so the gitignored generated client was missing. `pretypecheck` now syncs it; CI run 46661488995 passed. |
+
+Deviations:
+- 200% zoom is emulated with `--force-device-scale-factor=2` and a 640×400 DIP window, which gives the CSS viewport and device pixel ratio of 200% page zoom on a 1280×800 window. Headless Chromium cannot press the browser-UI zoom shortcut.
+- Headless Chromium reports every page visible and focused, so `bringToFront` fires no `focus` or `visibilitychange`. The live cross-tab test dispatches those events; the session read, cookies and server state are real.
+- `clearPrincipal` previously removed the session query. With the session now read directly instead of through the observer's refetch, removal left `principal()` empty; the session query is now emptied and kept, and all other queries are removed.
+- `mvn verify` was not run locally (no Maven); hosted CI `core-api` passed on 63a2be2. No backend file changed.
+
+### Review round 3 (2026-12-01)
+
+Security and architecture reviewers each raised the same two WARNINGs on the round-3 `auth-session.ts` change (handbacks in `.reports.md`).
+
+| F# | Source | Severity | Location | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| F5 | security F1, architecture F1 | WARNING | `auth-session.ts` revalidate | A slow revalidation could outlive logout→login in the same tab and re-apply the old principal, or a stale 401 could sign the new user out. Added an auth epoch bumped by login, logout, restore and clear; results apply only within their epoch. | closed |
+| F6 | security F2, architecture F2 | WARNING (latent) | `auth-session.ts` clearPrincipal | `removeQueries` neither cancels in-flight fetches nor resets mounted observers, so a later protected view could keep the previous principal's data after a switch. On a user switch active queries are now reset (refetch as the new user) and inactive ones cancelled and removed; logout and ended sessions cancel and remove. Mutation cache cleared. | closed |
+| F7 | architecture F3 | SUGGESTION | `auth-session.ts`, `apps/web/AGENTS.md` | Whole `auth` key namespace survived a switch. Now only the exact `authSessionKey` survives; rule added to `apps/web/AGENTS.md`. | applied |
+| F8 | architecture F4 | SUGGESTION | `auth-session.ts`, ADR-0006 | Unused session `queryFn` was a bypass of the principal check. Now `skipToken`; ADR wording corrected. | applied |
+| F9 | architecture F5, verifier | SUGGESTION | `docs/sdd-profile.md` | Browser acceptance row and stack list lacked the a11y script and axe pin. | applied |
+| F10 | security F3 | SUGGESTION | `auth-session.ts` applySession | Same user with changed roles keeps the cache. | owner decision |
+| F11 | security F4 | SUGGESTION | `auth-boundary-interceptor.ts` | Late 401 from a protected request of an earlier epoch can clear a new session (fails closed). | owed with the first protected read |
+
+| # | Command / action | Exit | Mode | Result |
+| --- | --- | --- | --- | --- |
+| A6 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | 18 tests. Mutations: removing the epoch check fails both stale-result tests; replacing the reset with removal fails the mounted-view test (a `QueryObserver` with an in-flight fetch). A first version that cancelled before resetting also failed it: `cancelQueries` reverts the observer to the previous principal's data. |
+| A7 | `npm --prefix apps/web ci` | 0 | static | Clean install with `@axe-core/playwright`; zero vulnerabilities. The running dev servers had to be restarted afterwards (a stale server produced one false 1.81:1 contrast failure and one `test:browser-mock-errors` failure; both passed on fresh servers). |
+| A8 | `typecheck`, `lint`, `build`, `build:mock`, `test:browser-mock`, `test:browser-mock-a11y` (twice), `test:browser-mock-errors`, `docker compose --profile demo up --build -d web-demo` and `test:browser-live` (twice), `git diff --check` | 0 | static / browser-mock / browser-live | All pass on the round-3 fixes. |
+
+Verifier round 3 (`.verification.md`): SPEC-02-AC-13/22/32/34 and S2 met; AC-24 partial as planned. S3's remaining 1023 px condition is covered by the 1023×768 viewport added to A1 after the report. S4 waits for the re-stamped self-review and hosted CI on this tree. `test:browser-live` is not part of CI; live evidence is local. The cause of the first A3 failure after container start was not captured.

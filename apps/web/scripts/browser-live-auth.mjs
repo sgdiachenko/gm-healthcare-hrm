@@ -105,7 +105,33 @@ try {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   }
-  console.log('Browser live auth passed: six synthetic identities, generic denial, CSRF retry, session restore, logout and route protection.');
+  // SPEC-02-AC-22: the cookie session changes in another tab without a logout in this one. Headless Chromium keeps
+  // every page visible and focused, so the tab activation event is dispatched; the session read and cookies are real.
+  const activate = (tab, type) => tab.evaluate((eventType) => (eventType === 'focus' ? window : document).dispatchEvent(new Event(eventType)), type);
+  await page.getByLabel('Username').fill('mara');
+  await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  const other = await context.newPage();
+  await other.goto(`${base}/home`);
+  await other.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  await other.getByRole('button', { name: 'Sign out' }).click();
+  await other.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  await other.getByLabel('Username').fill('timo');
+  await other.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
+  await other.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await other.getByRole('heading', { name: 'Welcome, Timo Jung (demo)' }).waitFor();
+  await activate(page, 'focus');
+  await page.getByRole('heading', { name: 'Welcome, Timo Jung (demo)' }).waitFor();
+  assert.equal(await page.getByText('Mara Klein (demo)').count(), 0, 'the previous principal must not stay visible after a session switch');
+  await other.getByRole('button', { name: 'Sign out' }).click();
+  await other.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  await activate(page, 'visibilitychange');
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/sign-in', 'an ended session must request reauthentication');
+  assert.equal(await page.getByText('Timo Jung (demo)').count(), 0);
+  await other.close();
+  console.log('Browser live auth passed: six synthetic identities, generic denial, CSRF retry, session restore, logout, route protection and cross-tab session switch/end on tab activation.');
 } finally {
   await browser.close();
 }
