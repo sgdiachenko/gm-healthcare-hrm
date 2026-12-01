@@ -8,6 +8,7 @@ Check:
 - Contract: operations, request/response types, revisions in the body, identity fields, status codes and error codes against the design; examples and security schemes; backward compatibility of changes.
 - Conformance across generator, mock, Angular and Spring where touched: the mock and the live API honor the same contract, and the mock discloses that it is a mock (AC-022).
 - Angular: server state owned by TanStack Query, UI state in signals; loading, empty, error, stale-conflict and unknown-outcome states; frozen version at confirmation; invalidation after confirmed mutation or conflict; polling stops on terminal state.
+- Authentication changes: after an unconfirmed logout, keep the retry action available across direct navigation and browser Back; require a browser-live regression for that recovery path when the live session is in scope (SPEC-02-AC-38).
 - Boundaries: Spring modules and layers follow `spring-backend-architecture` (domain purity, one write path, `api` packages); Angular follows `frontend-architecture` (dependency direction, server state in TanStack Query); added dependencies are justified by an approved decision or ADR.
 - Contract changes: classify with `api-contract-governance`; a breaking change without an approved version step is `CRITICAL`.
 
