@@ -1,0 +1,204 @@
+import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { hashKey, injectQuery, QueryClient, skipToken, type Query } from '@tanstack/angular-query';
+import { GMHealthcareHRMAPIService } from './generated/client/hrm-api';
+import type { Session } from './generated/client/model';
+import { GetSession200Response } from './generated/zod/hrm-api.zod';
+import { environment } from '../../../environments/environment';
+
+export type AuthStatus = 'checking' | 'anonymous' | 'authenticated' | 'error' | 'signout-unconfirmed';
+export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null;
+
+/** The only query that survives a principal change. Every other query is principal-scoped. */
+export const authSessionKey = ['auth', 'session'] as const;
+const authSessionHash = hashKey(authSessionKey);
+const principalScoped = (query: Query) => query.queryHash !== authSessionHash;
+const roleSet = (session: Session) => [...session.roles].sort().join(',');
+const samePrincipal = (a: Session, b: Session) => a.userId === b.userId && roleSet(a) === roleSet(b);
+
+@Injectable({ providedIn: 'root' })
+export class AuthSession {
+  private readonly client = inject(GMHealthcareHRMAPIService);
+  private readonly router = inject(Router);
+  private readonly queryClient = inject(QueryClient);
+  // TanStack never fetches the session itself: the adapter reads it and writes it with setQueryData,
+  // so every write passes the principal check in applySession().
+  private readonly sessionQuery = injectQuery<Session | null>(() => ({
+    queryKey: authSessionKey,
+    queryFn: skipToken,
+    retry: false,
+    staleTime: 0,
+  }));
+  readonly status = signal<AuthStatus>('checking');
+  readonly principal = computed<Session | null>(() => this.sessionQuery.data() ?? null);
+  readonly error = signal<AuthError>(null);
+  readonly busy = signal(false);
+  private initialized?: Promise<void>;
+  private revalidating?: Promise<void>;
+  /** Bumped by every login, logout, restore and clear; a revalidation applies only within its own epoch. */
+  private epoch = 0;
+  private csrfReady = false;
+
+  constructor() {
+    // Another tab or browser can end or replace this cookie session; re-read it when this tab becomes active.
+    const document = inject(DOCUMENT);
+    const view = document.defaultView;
+    const check = () => { if (document.visibilityState === 'visible') void this.revalidate(); };
+    document.addEventListener('visibilitychange', check);
+    view?.addEventListener('focus', check);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('visibilitychange', check);
+      view?.removeEventListener('focus', check);
+    });
+  }
+
+  initialize(): Promise<void> { return this.initialized ??= this.restore(); }
+
+  private async restore(): Promise<void> {
+    this.newEpoch();
+    this.status.set('checking');
+    try {
+      await this.csrf();
+      if (environment.mock) { this.status.set('anonymous'); return; }
+      await this.readSession();
+    } catch (error) {
+      if (this.code(error) === 'AUTHENTICATION_REQUIRED') this.clear();
+      else this.status.set('error');
+    }
+  }
+
+  async retryRestore(): Promise<void> {
+    this.initialized = undefined;
+    await this.initialize();
+    if (this.status() === 'anonymous') await this.router.navigateByUrl('/sign-in');
+  }
+
+  private async csrf(): Promise<void> {
+    await firstValueFrom(this.client.getCsrfToken());
+    this.csrfReady = true;
+  }
+
+  private async fetchSession(): Promise<Session> {
+    return GetSession200Response.parse(await firstValueFrom(this.client.getSession()));
+  }
+
+  private applySession(next: Session): void {
+    // SPEC-02-AC-22: discard the previous principal's cache before the new principal is rendered.
+    // Mounted views are reset so they refetch under the new cookie instead of keeping the old data.
+    // A role change for the same user also changes what data is in scope, so it counts as a new principal.
+    const previous = this.principal();
+    if (previous && !samePrincipal(previous, next)) this.clearPrincipal({ resetActive: true });
+    else if (!previous) this.clearPrincipal();
+    this.queryClient.setQueryData(authSessionKey, next);
+    this.status.set('authenticated');
+    this.error.set(null);
+  }
+
+  private async readSession(): Promise<void> { this.applySession(await this.fetchSession()); }
+
+  /** Re-reads the server session while signed in; applies the result only if no login or logout started meanwhile. */
+  revalidate(): Promise<void> {
+    if (this.revalidating) return this.revalidating;
+    if (this.status() !== 'authenticated' || this.busy()) return Promise.resolve();
+    const started = this.epoch;
+    const stillCurrent = () => this.epoch === started && this.status() === 'authenticated' && !this.busy();
+    this.revalidating = (async () => {
+      try {
+        const next = await this.fetchSession();
+        if (stillCurrent()) this.applySession(next);
+      } catch (error) {
+        // Other failures keep the current view; the next protected request reports them.
+        if (this.code(error) === 'AUTHENTICATION_REQUIRED' && stillCurrent()) this.handleProtectedError(error);
+      } finally { this.revalidating = undefined; }
+    })();
+    return this.revalidating;
+  }
+
+  async login(username: string, password: string): Promise<boolean> {
+    if (this.busy()) return false;
+    this.newEpoch();
+    this.busy.set(true); this.error.set(null);
+    try {
+      if (!this.csrfReady) await this.csrf();
+      await firstValueFrom(this.client.login({ username, password }, {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      }));
+      this.clearPrincipal();
+      this.csrfReady = false;
+      await this.csrf();
+      await this.readSession();
+      return true;
+    } catch (error) {
+      const code = this.code(error);
+      if (code === 'CSRF_INVALID') {
+        this.csrfReady = false;
+        try { await this.csrf(); } catch { this.status.set('error'); this.error.set('unavailable'); return false; }
+        this.error.set('csrf');
+      } else if (code === 'AUTHENTICATION_FAILED') this.error.set('credentials');
+      else if (code === 'ACCESS_DENIED') this.error.set('access');
+      else { this.status.set('error'); this.error.set('unavailable'); }
+      return false;
+    } finally { this.busy.set(false); }
+  }
+
+  async logout(): Promise<boolean> {
+    if (this.busy()) return false;
+    this.newEpoch();
+    this.busy.set(true);
+    this.clearPrincipal(); this.status.set('signout-unconfirmed');
+    try {
+      if (!this.csrfReady) await this.csrf();
+      await firstValueFrom(this.client.logout());
+      this.csrfReady = false;
+      this.status.set('anonymous');
+      this.error.set(null);
+      try { await this.csrf(); }
+      catch { this.csrfReady = false; }
+      return true;
+    } catch (error) {
+      if (this.code(error) === 'CSRF_INVALID') {
+        this.csrfReady = false;
+        try { await this.csrf(); this.error.set('csrf'); }
+        catch { this.error.set('unavailable'); }
+      } else this.error.set('unavailable');
+      return false;
+    } finally { this.busy.set(false); }
+  }
+
+  handleProtectedError(error: unknown): void {
+    const code = this.code(error);
+    if (code === 'AUTHENTICATION_REQUIRED') { this.clear(); void this.router.navigateByUrl('/sign-in'); }
+    else if (code === 'ACCESS_DENIED') this.error.set('access');
+    else { this.error.set('unavailable'); this.status.set('error'); }
+  }
+
+  private newEpoch(): void { this.epoch += 1; this.revalidating = undefined; }
+
+  /**
+   * Drops principal-scoped state. In-flight fetches are cancelled so they cannot land afterwards. On a user switch,
+   * queries with mounted observers are reset (and refetch as the new user); otherwise they are removed, because
+   * sign-out and an ended session route away from protected views and a refetch would only answer 401.
+   * The session query is emptied, not removed: its observer drives principal().
+   */
+  private clearPrincipal({ resetActive = false } = {}): void {
+    if (resetActive) {
+      // Reset first: cancelling would revert mounted views to the previous principal's data before the reset.
+      void this.queryClient.resetQueries({ predicate: principalScoped, type: 'active' });
+      void this.queryClient.cancelQueries({ predicate: principalScoped, type: 'inactive' });
+      this.queryClient.removeQueries({ predicate: principalScoped, type: 'inactive' });
+    } else {
+      void this.queryClient.cancelQueries({ predicate: principalScoped });
+      this.queryClient.removeQueries({ predicate: principalScoped });
+    }
+    this.queryClient.getMutationCache().clear();
+    this.queryClient.setQueryData<Session | null>(authSessionKey, null);
+  }
+  private clear(): void { this.newEpoch(); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }
+  private code(error: unknown): string | undefined {
+    if (!(error instanceof HttpErrorResponse)) return undefined;
+    const body = error.error as { code?: unknown } | null;
+    return typeof body?.code === 'string' ? body.code : undefined;
+  }
+}

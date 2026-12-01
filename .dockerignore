@@ -1,0 +1,11 @@
+.git
+.claude
+.codex
+.agents
+**/node_modules
+**/dist
+**/target
+**/.angular
+**/generated
+**/.env*
+**/*.log

@@ -25,7 +25,7 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 | Spring Boot API | `services/core-api/` |
 | Flyway migrations | `services/core-api/src/main/resources/db/migration/`; demo seed in `db/seed/` |
 | Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata`; `demo` profile has `hrm-demo-pgdata` |
-| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs` |
+| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs` |
 
 ## Stack versions
 
@@ -35,10 +35,10 @@ Pin after compatibility checks in the slice that introduces the tool; keep defer
 - PostgreSQL: `postgres:19.0-alpine3.23` for Compose and Testcontainers. Flyway 11.14.1 warns that 19 is newer than its verified 18; fresh normal/demo migrations and Testcontainers checks passed on 19.
 - Timefold Solver Community Edition: TBD
 - Node.js: 24 LTS (local and CI; `evals/package.json` engines)
-- Angular 22.3.0, TypeScript 6.0.3, Tailwind 4.1.12; Angular Material, TanStack Query, FullCalendar and Chart.js: TBD until their workflow slice.
+- Angular 22.3.0, TypeScript 6.0.3, Tailwind 4.1.12, Angular Material/CDK 22.3.0 and TanStack Angular Query 5.108.4 (authentication slice); FullCalendar and Chart.js: TBD until their workflow slice.
 - OpenAPI generator for the Angular client: orval 8.50.0 (Angular HttpClient functions + zod 4.6.7; ADR-0004, Proposed)
 - Contract toolchain (`contracts/package.json`, exact pins): Redocly CLI 2.84.0, MSW 3.0.8, Ajv 8.20.0 with ajv-formats 3.0.1, TypeScript 6.0.3, vitest 5.1.2, `@angular/core` and `@angular/common` 22.3.0 with rxjs 7.8.2 for the client compile check only. Angular for `apps/web/` is pinned in slice 3.
-- Playwright 1.65.1, used for the mock browser smoke with Chromium.
+- Playwright 1.65.1 for the mock, controlled-error and live browser scripts with Chromium; `@axe-core/playwright` 4.14.1 (axe-core 4.14.1) for the accessibility audit.
 
 ## Modules and checks
 
@@ -51,8 +51,8 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | contract | `contracts/` | `npm --prefix contracts ci` · `npm --prefix contracts audit signatures` · `npm --prefix contracts run check` (in order: `run lint` → `run bundle` → `run generate` → `run typecheck` → `npm --prefix contracts test`); mode `contract` (mock) | `npm --prefix contracts test -- <file>` (after `run bundle`, and `run generate` for `test/mock.test.ts`; tests read `dist/openapi.json`) |
 | core-api | `services/core-api/` | `mvn -f services/core-api/pom.xml verify` (JUnit and Testcontainers PostgreSQL 19; mode `unit` / `api-live`); then from `services/core-api/`: `node src/test/contract/validate-responses.mjs target/live-auth-responses.json` and `node src/test/contract/validate-responses.mjs target/contract-spike-responses.json` (requires `npm --prefix contracts ci` and `run bundle` first) | `mvn -f services/core-api/pom.xml -Dtest=SchemaIntegrationTest test` |
 | database | `compose.yaml`, `services/core-api/src/main/resources/db/` | `docker compose config --quiet`; Flyway runs in core-api Testcontainers tests; from `services/core-api/`: `node scripts/check-uuids.mjs` | `docker compose --profile demo config --quiet` |
-| web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
-| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` (`browser-mock`; CI installs Chromium) | Same command |
+| web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
+| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). CI installs Chromium. | Same commands |
 
 ## Evidence modes
 
