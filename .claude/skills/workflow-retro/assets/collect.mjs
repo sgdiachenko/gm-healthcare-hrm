@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Deterministic metrics for /workflow-retro: reads one Claude Code session
-// transcript (+ its subagents/) and prints markdown tables (or --json).
+// Deterministic metrics for /workflow-retro: reads one Claude Code or Codex
+// session transcript and its subagents, then prints markdown or JSON.
 // No dependencies. Read-only. Never prints transcript bodies beyond short
 // snippets — the qualitative pass is the model's job, not this script's.
 //
 //   node collect.mjs                    latest session of this repo
 //   node collect.mjs --session <id>     a specific session id (or .jsonl path)
 //   node collect.mjs --json             machine-readable
+//   node collect.mjs --host codex --session <thread-id> --match <user-prompt-fragment>
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +20,14 @@ const IDLE_GAP_MS = 5 * 60 * 1000; // gaps longer than this = user away, not age
 const projectDir = path.join(
   os.homedir(), '.claude', 'projects', process.cwd().replace(/[/.]/g, '-'),
 );
+const { collectCodex, latestCodexMtime } = await import('./collect-codex.mjs');
+const requested = opt('--session');
+const claudeLatest = fs.existsSync(projectDir) ? Math.max(0, ...fs.readdirSync(projectDir).filter((f) => f.endsWith('.jsonl')).map((f) => fs.statSync(path.join(projectDir, f)).mtimeMs)) : 0;
+const useCodex = opt('--host') === 'codex' || (!opt('--host') && (requested
+  ? (requested.includes('.codex/sessions/') || !fs.existsSync(requested) && !fs.existsSync(path.join(projectDir, requested.replace(/\.jsonl$/, '') + '.jsonl')))
+  : latestCodexMtime() > claudeLatest));
+if (useCodex) { fs.writeSync(1, collectCodex(args)); process.exit(0); }
+if (opt('--host') && opt('--host') !== 'claude') throw new Error(`unknown host: ${opt('--host')}`);
 
 function resolveSession() {
   const s = opt('--session');

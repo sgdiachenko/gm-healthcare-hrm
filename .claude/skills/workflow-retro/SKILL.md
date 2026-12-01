@@ -27,18 +27,28 @@ Arguments: `$ARGUMENTS`
    `/hrm-delivery` go into the report as diffs-in-words; apply only after an
    `AskUserQuestion`.
 5. **Small context.** Don't read whole transcripts. Read the script output,
-   then at most each agent's final hand-back
+   then at most each Claude Code agent's final hand-back
    (`node assets/collect.mjs --handback <agentId>`), then only the
-   files a finding needs.
+   files a finding needs. Codex hand-back extraction is unavailable; use the
+   checked-in reviewer reports.
 
 ## Phase 1 — Collect
 
 ```sh
 node .claude/skills/workflow-retro/assets/collect.mjs [--session <id>]      # markdown
 node .claude/skills/workflow-retro/assets/collect.mjs --json [--session <id>]
+node .claude/skills/workflow-retro/assets/collect.mjs --host codex --session <full-thread-id> --match '<workflow phrase>' --expect-commits <sha1,sha2>
 ```
 
-No session argument → the latest transcript of this repo (i.e. this chat).
+No session argument → the latest Claude Code or Codex main transcript of this repo.
+For a past Codex run, give the full main thread ID and a workflow phrase from
+its user message; `--match` rejects a wrong session. `--expect-commits` marks
+which listed commit strings occur in the selected transcript; a mention does
+not prove that all work for that commit is covered. Use `--until <ISO timestamp>`
+when only events before a known boundary belong to the run. Check for separate
+follow-up transcripts before claiming whole-PR metrics. The Codex collector
+associates children by `thread_spawn.parent_thread_id` and reports unmatched
+launches separately from confirmed launch failures.
 It reports: totals (main / subagents / all; *in-new* = fresh input + cache
 writes, *cache-read* = re-read context, output, thinking), launch table in
 order with batch numbers and launch failures, per-agent active vs wall time,
@@ -51,7 +61,9 @@ Known limits (say them in the report, don't hide them): *active time* drops
 gaps over 5 min, so a user pause doesn't count; the overlap list is a
 path-string heuristic that keeps only files existing in the working tree (`--all-files`
 keeps the rest); prompt sharing is measured per sentence (>40 chars), so a rephrased
-rule is not counted; no prices
+rule is not counted. Codex launch prompts may be encrypted, so shared-prompt
+sentences, path overlap, normalized tool errors and hand-backs may be unavailable.
+No prices
 are applied unless `assets/prices.json` has all four rates (input,
 cache_write, cache_read, output — USD per 1M tokens) for a model; the file
 ships unset on purpose, so a cost of `—` means "no rate", not "free". Never
