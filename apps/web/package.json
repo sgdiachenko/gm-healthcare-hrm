@@ -16,6 +16,7 @@
     "test:browser-mock": "node scripts/browser-mock-smoke.mjs",
     "test:browser-mock-errors": "node scripts/browser-mock-errors.mjs",
     "test:browser-live": "node scripts/browser-live-auth.mjs",
+    "pretypecheck": "npm run sync:contract",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint src",
     "watch": "ng build --watch --configuration development",
