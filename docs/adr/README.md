@@ -29,3 +29,4 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 | [0003](0003-async-optimization.md) | Async optimization | Proposed |
 | [0004](0004-contract-toolchain.md) | Contract toolchain | Proposed |
 | [0005](0005-module-boundary-check.md) | Executable module boundary checks | Proposed |
+| [0006](0006-frontend-auth-session.md) | Frontend authentication session ownership | Proposed |

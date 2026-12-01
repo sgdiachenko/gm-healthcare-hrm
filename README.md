@@ -1,39 +1,68 @@
-# GM Healthcare HRM · Claude Code handoff
+# GM HWM
 
-GM Healthcare HRM is an independent Angular portfolio project for healthcare staff scheduling with synthetic data. This handoff captures the approved v0.2 requirements and the sources for designing a new HRM-specific Spec-Driven Development workflow in Claude Code.
+**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers will see eligible staff and exclusion reasons, then explicitly confirm an assignment that the server rechecks. The current demo includes secure sign-in and synthetic scheduling data; the staffing workflow and optimization are next.
 
-## Start a session
+Docker Compose is the only prerequisite; the first build downloads the application images and dependencies.
 
-Open the GM Healthcare HRM project directory in Claude Code in Plan Mode, without extra directories:
+## Run and stop
+
+From the repository root:
 
 ```sh
-claude --permission-mode plan
+docker compose --profile demo up --build -d web-demo
 ```
 
-Then run `/hrm-delivery <slice>` to plan, implement, verify and review one slice. `CLAUDE.md` imports `AGENTS.md`. The harness consists of:
+Open <http://127.0.0.1:4200/sign-in>. The command starts the web app, API and isolated demo PostgreSQL database. To stop them:
 
-| Piece | Path | Role |
-| --- | --- | --- |
-| Orchestrator | `.claude/skills/hrm-delivery/` | Phases, gates, plan and evidence templates |
-| Agents (11) | `.claude/agents/` | Research, options, specs, planning, implementation, tests, docs, verification, three reviewers ([registry](.claude/agents/README.md)) |
-| Skills (15) | `.claude/skills/` | Spring Boot, PostgreSQL, Angular, security, API contract governance, delivery, memory, retros ([registry](.claude/skills/README.md)) |
-| Profile | `docs/sdd-profile.md` | Paths, checks, evidence modes, routing, skill lanes, guardrails |
-| Project settings | `.claude/settings.json` | Disables marketplace plugins so only in-repo versions load; PR self-review gate hook; denies volume-destroying Docker commands |
-| Evals | `evals/` | Static harness checks plus model-backed skill, agent and workflow evals ([README](evals/README.md)) |
-| Harness map | `docs/harness/harness-map.md` | Which harness stage each artifact implements, and what is pending |
+```sh
+docker compose --profile demo stop web-demo api-demo postgres-demo
+```
 
-To compare other repositories' harnesses again, add them with `--add-dir` for that session only; their agents load alongside the HRM agents.
+The demo database persists between runs. Run the same `up` command to restart it.
 
-## Project materials
+## Sign in
 
-Full documentation index: [docs/README.md](docs/README.md).
+All accounts are synthetic.
 
-| Need | Start here |
-| --- | --- |
-| Current milestone and first-session brief | [Kickoff](docs/kickoff.md) |
-| Approved scope, scheduling rules and acceptance | [Product scope](docs/product/v0.2/product-scope-v0.2.md) · [Business rules](docs/product/v0.2/business-rules-v0.2.md) · [Feature specification](docs/product/v0.2/feature-specification-v0.2.md) |
-| Approved HTTP design and unresolved foundation work | [API design](docs/architecture/api-design-v0.2.md), especially section 11 |
-| Target architecture, delivery order and P1 direction | [Architecture overview](docs/architecture/overview.md) |
-| Paths, checks and reviewer routing | [SDD profile](docs/sdd-profile.md) |
+| Username | Password | Role | Department | Status |
+| --- | --- | --- | --- | --- |
+| `mara` | `demo-pass-2026` | Staffing Manager | ICU | Active |
+| `sara` | `demo-pass-2026` | Staffing Manager | ICU | Active |
+| `lena` | `demo-pass-2026` | Staffing Manager | Cardiology | Active |
+| `noah` | `demo-pass-2026` | Staffing Manager | ICU and Cardiology | Active |
+| `timo` | `demo-pass-2026` | Department Manager | ICU | Active |
+| `ida` | `demo-pass-2026` | Staffing Manager | ICU | Disabled; tests the generic sign-in error |
 
-The snapshots preserve the approved v0.2 requirements, rule IDs and acceptance criteria with their Notion provenance. The kickoff gives the delivery order and task-specific reading paths. Use the Notion index for visuals, full discovery research and later workstreams. The data model, executable OpenAPI, application scaffold and runtime checks are upcoming work.
+## AI Engineering Harness
+
+Run `/hrm-delivery <slice>` in Claude Code or `$hrm-delivery <slice>` in Codex. Resume an approved plan with `--from implement`. See [delivery rules](docs/harness/delivery.md) and the [SDD profile](docs/sdd-profile.md).
+
+The harness gives each feature a structured path from requirements and an approved plan through implementation, automated checks, evaluation of AI-generated results and independent review. It aims to make AI-assisted development more **reliable**, **predictable** and **cost-effective**. Developers get repeatable steps; product, other team members and leadership can trace decisions, verified results and remaining gaps.
+
+[AGENTS.md](AGENTS.md) gives agents the repository rules, while [INSIGHTS.md](INSIGHTS.md) keeps verified lessons. [Specs](specs/README.md) define slices, [plans and evidence](docs/plans/README.md) track delivery, [ADRs](docs/adr/README.md) explain technical decisions, and [evals](evals/README.md) check the harness itself.
+
+## Implemented
+
+### Sign-in and session foundation
+
+The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend already stores each user's role and permitted departments, but authorization for scheduling operations will be completed with those operations in the next slice.
+
+<img src="docs/assets/sign-in-live.png" alt="Desktop sign-in screen in live API mode" width="600"> <img src="docs/assets/sign-in-mobile-live.png" alt="Mobile sign-in screen in live API mode" width="200">
+
+### Contract and synthetic demo data
+
+An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. PostgreSQL already contains 20 synthetic employees across three departments, plus initial ICU shifts and assignments. These records make the upcoming staffing workflow testable without real employee data; the scheduling screens and API operations are still pending.
+
+## Next
+
+### Manual shift coverage
+
+A staffing manager will see a week's coverage gaps, compare eligible employees and exclusion reasons, review projected hours and explicitly confirm one assignment. The server will recheck qualifications, availability, rest, workload and current shift state before saving. Access will combine role and department scope: an ICU Department Manager can view only permitted ICU data, while a Staffing Manager can confirm assignments only within their permitted departments. The image is a **design draft**, not a running feature.
+
+<img src="docs/assets/shift-coverage-draft.png" alt="Planned shift coverage workspace design draft" width="720">
+
+### Schedule optimization
+
+Minimal Timefold optimization will seek proposals that reduce uncovered shifts while respecting the same hard staffing rules; some gaps may remain. Managers will compare a proposal with the current schedule and choose whether to apply it. The server will revalidate versions and constraints, record applied assignments, and never assign staff automatically.
+
+More: [engineering docs](docs/README.md) · [Notion project hub](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a) (private) · [Claude Design mockups](https://claude.ai/artifact/FKKLZMhE1P3ktcAXFFYkey) (private).

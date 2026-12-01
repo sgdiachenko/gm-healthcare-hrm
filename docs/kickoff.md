@@ -1,6 +1,6 @@
 # Kickoff
 
-**Current milestone:** slice 3, shared foundation scaffold (`apps/web`, `services/core-api`, `compose.yaml`), implemented in PR #7 with local and hosted foundation/contract/harness checks passing; review/merge pending. Done: slice 1 Data Model (SPEC-01, ADR-0001–0003) and slice 2 contract-first OpenAPI (PR #4, `contracts/openapi.yaml` 1.0.0, SPEC-01 revision 3.8, ADR-0004). Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
+**Current milestone:** slice 3, shared foundation scaffold (`apps/web`, `services/core-api`, `compose.yaml`), merged in PR #7 with local and hosted foundation/contract/harness checks passing. Authentication & Sign-in (SPEC-02) is the active code slice. Done: slice 1 Data Model (SPEC-01, ADR-0001–0003) and slice 2 contract-first OpenAPI (PR #4, `contracts/openapi.yaml` 1.0.0, SPEC-01 revision 3.8, ADR-0004). Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
 
 **Start slice 3 from:**
 - `docs/plans/ac-map.md` — verdicts and owed checks per acceptance criterion.

@@ -38,6 +38,30 @@ services:
       timeout: 3s
       retries: 10
 
+  api-demo:
+    profiles: [demo]
+    build:
+      context: ./services/core-api
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      HRM_JDBC_URL: jdbc:postgresql://postgres-demo:5432/${HRM_DEMO_DB_NAME:-hrm_demo}
+      HRM_DB_PASSWORD: ${HRM_DB_PASSWORD:-synthetic-local-only}
+      HRM_FLYWAY_USER: ${HRM_FLYWAY_USER:-hrm_owner}
+      HRM_FLYWAY_PASSWORD: ${HRM_FLYWAY_PASSWORD:-synthetic-owner-local-only}
+    depends_on:
+      postgres-demo:
+        condition: service_healthy
+
+  web-demo:
+    profiles: [demo]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:${HRM_WEB_PORT:-4200}:80"
+    depends_on:
+      - api-demo
+
 volumes:
   hrm-pgdata:
   hrm-demo-pgdata:

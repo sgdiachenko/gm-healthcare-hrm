@@ -1,0 +1,38 @@
+<main class="login-layout">
+  <aside class="brand-panel">
+    <div class="brand-top">
+      <div class="brand-lockup"><img src="/brand/a2-light.svg" alt="" width="48" height="48"><span><strong>GM HWM</strong><small>Connected Life</small></span></div>
+      <span class="brand-tag">HEALTHCARE WORKFORCE MANAGEMENT</span>
+    </div>
+    <div class="brand-art"><img src="/brand/mechanical-heart.webp" alt="" width="550" height="550"></div>
+    <div class="brand-copy"><h2>Better planning.<br>Better care.</h2><p>Make every shift count for the people who care.</p><p class="portrait-copy">Synthetic demo network · No real staff records</p><p class="mobile-copy">Synthetic demo data</p></div>
+    <p class="brand-foot">GM Healthcare · Workforce Management</p>
+    <p class="portrait-foot">GM HWM · Independent portfolio project</p>
+  </aside>
+  <section class="form-panel">
+    <div class="portrait-header"><div class="brand-lockup"><img src="/brand/a2-dark.svg" alt="" width="42" height="42"><span><strong>GM HWM</strong><small>Healthcare Workforce Management</small></span></div><span class="portrait-mode"><span class="tablet-mode-label">API mode:</span><span class="mobile-mode-label">API:</span> {{ mock ? 'Mock' : 'Live' }}</span></div>
+    <div class="form-content">
+      @if (showViewportHint()) {
+        <div class="viewport-hint" role="note"><p>Sign-in works here. For shift planning, use a tablet in landscape or a wider screen.</p><button type="button" aria-label="Dismiss screen size recommendation" (click)="showViewportHint.set(false)">×</button></div>
+      }
+      <div class="form-head"><h1>Sign in</h1><p>Use your GM HWM username to plan and review shift coverage.</p></div>
+      @if (auth.status() === 'checking') { <p role="status" class="feedback">Checking session…</p> }
+      @if (auth.status() === 'error') {
+        <div class="feedback error" role="alert">The service is unavailable. Your sign-in status could not be confirmed. <button type="button" (click)="retry()">Retry</button></div>
+      }
+      @if (auth.status() !== 'checking' && auth.status() !== 'error') {
+        <form (submit)="submit($event)" novalidate [attr.aria-busy]="auth.busy()">
+          <div class="field"><label for="username">Username</label><input id="username" type="text" placeholder="Enter your username" autocomplete="username" [formField]="loginForm.username" [attr.aria-invalid]="usernameError() ? 'true' : null" [attr.aria-describedby]="usernameError() ? 'username-error' : null"><p id="username-error" class="field-error" role="alert">{{ usernameError() }}</p></div>
+          <div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" [type]="reveal() ? 'text' : 'password'" placeholder="Enter your password" autocomplete="current-password" [formField]="loginForm.password" [attr.aria-invalid]="passwordError() ? 'true' : null" [attr.aria-describedby]="passwordError() ? 'password-error' : null"><button type="button" class="reveal" [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="reveal()" (click)="reveal.set(!reveal())"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if (reveal()) { <path d="M3 21 21 3"/> }</svg></button></div><p id="password-error" class="field-error" role="alert">{{ passwordError() }}</p></div>
+          @if (auth.error() === 'credentials') { <p class="feedback error" role="alert">Username or password is incorrect.</p> }
+          @if (auth.error() === 'csrf') { <p class="feedback error" role="alert">Your security token expired. It has been refreshed. Select Sign in to retry.</p> }
+          @if (auth.error() === 'access') { <p class="feedback error" role="alert">Access denied.</p> }
+          <button class="primary-button" type="submit" [disabled]="auth.busy()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
+          @if (auth.busy()) { <p class="busy-text" role="status">Signing in. Please wait.</p> }
+        </form>
+      }
+      <div class="demo-note"><p>Demo environment. All staff records are synthetic.</p><strong>{{ mock ? 'Mock demo mode' : 'Live API mode' }}</strong>@if (mock) { <p>Session and responses are simulated. This demo does not prove persistence or authorization.</p> }</div>
+    </div>
+    <p class="form-foot">© 2026 GM Healthcare · Demo application</p>
+  </section>
+</main>
