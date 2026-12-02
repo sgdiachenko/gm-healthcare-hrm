@@ -5,10 +5,10 @@
   <span class="grow"></span>
   <app-mock-pill />
   @if (identity(); as who) {
-    <div class="who" role="group" [attr.aria-label]="who.label"><span class="name">{{ who.name }}</span><span class="role">{{ who.role }}</span></div>
-    <button class="signout" type="button" [disabled]="auth.busy()" (click)="signOut()">{{ auth.busy() ? 'Signing out…' : 'Sign out' }}</button>
+    <div class="who" role="group" [attr.aria-label]="who.label"><span class="avatar" aria-hidden="true">{{ who.initials }}</span><span class="text"><span class="name">{{ who.name }}</span><span class="role">{{ who.role }}</span></span></div>
+    <button class="signout" type="button" [disabled]="auth.busy()" (click)="signOut()"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>{{ auth.busy() ? 'Signing out…' : 'Sign out' }}</button>
   } @else if (signingOut()) {
-    <button class="signout" type="button" disabled>Signing out…</button>
+    <button class="signout" type="button" disabled><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Signing out…</button>
   }
 </header>
 <div class="body">

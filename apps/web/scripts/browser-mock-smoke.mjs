@@ -23,6 +23,7 @@ try {
     await page.getByText('Session and responses are simulated. This demo does not prove persistence or authorization.').waitFor();
     assert.equal(await page.getByText('Mock demo mode').count(), 0, 'the old Mock demo mode label is gone');
     assert.equal(await page.title(), 'Sign in - GM HWM');
+    assert.equal(await page.evaluate(async () => { await document.fonts.ready; return [document.fonts.check('400 16px Inter'), document.fonts.check('700 16px Inter'), [...document.fonts].some((face) => face.family.includes('Inter') && face.status === 'loaded')]; }).then((r) => r.every(Boolean)), true, 'self-hosted Inter is loaded');
     await page.getByText('Use your GM HWM username to plan and review shift coverage.', { exact: true }).waitFor();
     await page.getByText('Demo environment. All staff records are synthetic.').waitFor();
   } catch (error) {

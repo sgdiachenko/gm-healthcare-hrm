@@ -52,6 +52,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `lsof -iTCP:4200` showed the Docker proxy; the failing smoke run printed the old "Live API mode" text; running `start:mock` on 4300 with `HRM_MOCK_URL=http://127.0.0.1:4300/` passed. `docker compose --profile demo up --build -d web-demo` rebuilt the demo on 4200 for `test:browser-live` (it also recreated `api-demo`; volumes untouched).
 - **Action:** Use another port plus `HRM_MOCK_URL` for mock runs while the demo stack is up, and rebuild `web-demo` before `test:browser-live` so it tests the current code.
 
+### 2026-12-02 — Inter was declared in CSS but no font file was ever shipped
+- **Context:** The owner compared the shell header with the Claude Design mockups and saw different type.
+- **Finding:** `styles.css` listed `Inter` first in the stack, but there was no `@font-face` or font link and Inter was not installed on the development machine, so the system font rendered (the mockups load Inter from Google Fonts).
+- **Evidence:** `grep` found no `@font-face` or fonts link in `src/`; after self-hosting `public/fonts/inter-latin-wght-normal.woff2` with an `@font-face`, `document.fonts.check('400 16px Inter')` is true and the smoke script asserts it; the demo nginx serves it as `font/woff2`.
+- **Action:** Keep Inter self-hosted (SIL OFL, licence beside the file, Latin subset incl. German umlauts, no npm dependency); do not rely on a locally installed font.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes

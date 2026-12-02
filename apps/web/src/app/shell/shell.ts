@@ -7,6 +7,13 @@ import { MockPill } from '../shared/mode/mock-pill';
 import { AppTitleStrategy } from './app-title-strategy';
 import { ViewportAdvisory } from './viewport-advisory';
 
+/** First letters of the first and last name, ignoring a parenthetical such as "(demo)". */
+export function initialsOf(name: string): string {
+  const words = name.replace(/\([^)]*\)/g, ' ').split(/\s+/).filter(Boolean);
+  const letter = (word: string | undefined) => word?.match(/\p{L}/u)?.[0] ?? '';
+  return (letter(words[0]) + (words.length > 1 ? letter(words[words.length - 1]) : '')).toUpperCase();
+}
+
 const ROLE_LABELS: Record<string, string> = {
   STAFFING_MANAGER: 'Staffing manager',
   DEPARTMENT_MANAGER: 'Department manager',
@@ -32,7 +39,7 @@ export class Shell {
     const principal = this.auth.status() === 'authenticated' ? this.auth.principal() : null;
     if (!principal) return null;
     const role = principal.roles.map((r) => ROLE_LABELS[r] ?? r).join(', ');
-    return { name: principal.displayName, role, label: `${principal.displayName}, ${role}` };
+    return { name: principal.displayName, role, initials: initialsOf(principal.displayName), label: `${principal.displayName}, ${role}` };
   });
 
   /** While a sign-out request is pending the session is already cleared (`signout-unconfirmed`); keep a disabled "Signing out…" button, with no identity. */

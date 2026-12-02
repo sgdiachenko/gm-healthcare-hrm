@@ -17,6 +17,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - `src/mock/` — browser MSW startup, only in the mock build.
 - `src/environments/` — build-selected mock/live mode.
 - `public/mockServiceWorker.js` — MSW 3.0.8 browser worker.
+- `public/fonts/` — self-hosted Inter (variable woff2, SIL OFL licence beside it); loaded by the `@font-face` in `src/styles.css`.
 - `src/app/shell/` — layout route component for every authenticated route: skip link, sticky header, empty sidebar region, route title strategy and narrow-viewport advisory; the guard lives on the parent route. — ADR-0007, SPEC-03
 - `src/app/shared/mode/` — build-time API mode token and the shared Mock pill (Live renders nothing; no runtime switch). — ADR-0007, CR-001
 - `src/app/features/auth/` — sign-in and temporary protected landing; `shared/api/auth-session.ts` owns the session query, CSRF and principal cache clearing. — ADR-0006, SPEC-02

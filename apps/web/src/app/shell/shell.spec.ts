@@ -7,7 +7,7 @@ import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { AuthSession, AuthStatus, authSessionKey } from '../shared/api/auth-session';
 import { API_MODE, ApiMode } from '../shared/mode/api-mode';
 import { AppTitleStrategy } from './app-title-strategy';
-import { Shell } from './shell';
+import { Shell, initialsOf } from './shell';
 
 @Component({ template: '' })
 class Page {}
@@ -73,6 +73,24 @@ describe('Shell', () => {
     expect(el.querySelector('.role')?.textContent).toBe('Staffing manager');
     expect(el.querySelector('.who')?.getAttribute('aria-label')).toContain('Staffing manager');
     expect(el.textContent).not.toMatch(/department/i);
+  });
+
+  it('shows a decorative initials avatar before the name and an icon on the Sign out button (SPEC-03-AC-11, -13)', () => {
+    const { el } = setup('authenticated');
+    const avatar = el.querySelector('.who .avatar')!;
+    expect(avatar.textContent?.trim()).toBe('MK');
+    expect(avatar.getAttribute('aria-hidden')).toBe('true');
+    const icon = signOutButtons(el)[0].querySelector('svg')!;
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(signOutButtons(el)[0].textContent?.trim()).toBe('Sign out');
+  });
+
+  it('derives initials from the first and last name and ignores a parenthetical', () => {
+    expect(initialsOf('Mara Klein (demo)')).toBe('MK');
+    expect(initialsOf('Anna Maria Becker')).toBe('AB');
+    expect(initialsOf('Ida')).toBe('I');
+    expect(initialsOf('<img src=x>')).toBe('IS');
+    expect(initialsOf('')).toBe('');
   });
 
   it('shows exactly one direct Sign out button for a confirmed session (SPEC-03-AC-13)', () => {
