@@ -1,6 +1,6 @@
 # Acceptance map
 
-All 29 approved v0.2 acceptance criteria. Required mode copies the feature specification test level (U = unit/domain, M = mock can demonstrate UI, L = live backend required for authoritative proof); map it to the evidence modes in `docs/sdd-profile.md`. An `L` row is at most `partial` until `api-live` or `browser-live` evidence exists. Update a row when a slice closes.
+All 29 approved v0.2 acceptance criteria (AC-022 is reworded in baseline v0.2.1, `docs/product/v0.2.1/feature-specification-v0.2.1.md`; the AC-022 row below records evidence against the earlier wording until the v0.2.1 behavior is verified). Required mode copies the feature specification test level (U = unit/domain, M = mock can demonstrate UI, L = live backend required for authoritative proof); map it to the evidence modes in `docs/sdd-profile.md`. An `L` row is at most `partial` until `api-live` or `browser-live` evidence exists. Update a row when a slice closes.
 
 | AC | Requirements | Required mode | Slice | Verdict | Mode reached | Owed check / owner |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ All 29 approved v0.2 acceptance criteria. Required mode copies the feature speci
 | AC-019 | FR-003,006; BR-010 | U / L | foundation slice 1 (design only) | partial (design only) | static | unit + api-live DST and week boundaries / manual workflow |
 | AC-020 | FR-007; BR-011,012 | M component/E2E | — | not started | — | — |
 | AC-021 | FR-005,007; BR-012 | L integration | foundation slice 1 (design only) | partial (design only) | static | api-live audit atomicity / manual workflow; display-name-free snapshot and worker logs (SPEC-01 AC-364–AC-366, AC-344) / Timefold slice |
-| AC-022 | FR-007; BR-001,009,012 | M UI / review | foundation slice 1 (design); slice 2 (contract); slice 3 (browser worker and live auth); Authentication & Sign-in | partial | contract + browser-mock (sign-in/landing disclosure) + browser-live (live API label) + api-live (auth header absence) | Visible disclosure throughout manual coverage and optimization workflow / implementing frontend slices; live header check for each later operation. |
+| AC-022 | FR-007; BR-001,009,012 | M UI / review | foundation slice 1 (design); slice 2 (contract); slice 3 (browser worker and live auth); Authentication & Sign-in; UI-SHELL-01 (application shell) | partial | contract + browser-mock (Mock data pill in shell header and sign-in) + browser-live (no mode indicator in Live, shell and sign-in; v0.2.1 wording) + api-live (auth header absence) | Manual visual/contrast review of the pill (SPEC-03-AC-37); Mock disclosure throughout manual coverage and optimization workflow / implementing frontend slices; live header check for each later operation. |
 | OPT-AC-01 | OPT-FR-01; BR-001,009 | API/auth tests | foundation slice 1 (design only) | partial (design only) | static | api-live start, scope, CSRF / Timefold slice |
 | OPT-AC-02 | OPT-FR-01/02 | API + UI tests | foundation slice 1 (design only) | partial (design only) | static | api-live lifecycle, executor, timeouts / Timefold slice |
 | OPT-AC-03 | OPT-FR-02; OPT-BR-01/02 | Timefold/domain tests | foundation slice 1 (design only) | partial (design only) | static | Timefold and domain tests / Timefold slice |

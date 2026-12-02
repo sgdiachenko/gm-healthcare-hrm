@@ -8,7 +8,7 @@ Input: a slice slug or plan path, an optional resume phase, and extra owner inst
 
 ## Principles
 
-1. **The approved baseline is the spec.** Reference FR/BR/AC IDs from `docs/product/v0.2/`; never invent IDs or rewrite approved rows. A conflict between approved sources goes to the owner as a decision.
+1. **The approved baseline is the spec.** Reference FR/BR/AC IDs from `docs/product/v0.2.1/` and `docs/product/v0.2/`; never invent IDs or rewrite approved rows. A conflict between approved sources goes to the owner as a decision.
 2. **Paths, not pastes.** Agents get the brief path and line ranges, never a pasted plan or whole shared files.
 3. **Decisions are the owner's.** Waivers, disputed findings, plan or baseline problems and commits are asked, never assumed.
 4. **Evidence follows the mode.** Every check and AC verdict names its evidence mode from the profile. Mock or unit evidence never closes a concurrency, authorization, audit or Timefold claim.

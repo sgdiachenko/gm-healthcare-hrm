@@ -13,7 +13,7 @@
 
 The main demo is one credible end-to-end shift coverage workflow. A staffing manager sees a gap, inspects eligible employees and exclusion reasons, confirms one assignment, and sees coverage and planned workload refresh. Support loading, empty, error, stale and unknown-outcome flows. Backend checks include department scope, qualification, availability/absence, half-open intervals, elapsed rest and workload across Berlin calendar boundaries. The 11-hour and 40-hour values are configurable synthetic policy defaults.
 
-At foundation intake, start with section 11 of the [API design](architecture/api-design-v0.2.md) and the [SDD profile](sdd-profile.md). Confirm the approved v0.2 baseline of 10 FR, 14 BR, 29 AC and 15 designed API operations using targeted searches. Read the relevant approved requirement rows before proposing contract or behavior changes.
+At foundation intake, start with section 11 of the [API design](architecture/api-design-v0.2.md) and the [SDD profile](sdd-profile.md). Confirm the approved v0.2 baseline (feature specification revised in v0.2.1) of 10 FR, 14 BR, 29 AC and 15 designed API operations using targeted searches. Read the relevant approved requirement rows before proposing contract or behavior changes.
 
 1. Review the conceptual model and persistence boundary. Check lock ordering and the state covered by revisions/fingerprints before deciding tables or migrations. Produce focused ADRs for contract-first delivery, transactional scheduling consistency and async optimization.
 2. Author and validate `contracts/openapi.yaml` for all 15 operations. Validate examples, errors and security. Prove that the Angular client can be generated and compiled. Plan mock/live conformance from the same contract.
