@@ -65,4 +65,20 @@ A staffing manager will see a week's coverage gaps, compare eligible employees a
 
 Minimal Timefold optimization will seek proposals that reduce uncovered shifts while respecting the same hard staffing rules; some gaps may remain. Managers will compare a proposal with the current schedule and choose whether to apply it. The server will revalidate versions and constraints, record applied assignments, and never assign staff automatically.
 
-More: [engineering docs](docs/README.md) · [Notion project hub](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a) (private) · [Claude Design mockups](https://claude.ai/artifact/FKKLZMhE1P3ktcAXFFYkey) (private).
+## Behind the Product
+
+GM HWM explores healthcare workforce management through product discovery, domain research, architecture design, UX engineering, and specification-driven development.
+
+### Product Workspace
+
+Business requirements, competitor analysis, product vision, architectural decisions, and delivery governance live in a [Notion workspace](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a) (private).
+
+![Product Workspace in Notion: quick navigation across product, engineering, AI and governance pages](docs/assets/product-workspace.png)
+
+### Designing Beyond the Happy Path
+
+Responsive interfaces, authorization boundaries, concurrent modifications, and recovery from uncertain operation outcomes are explored in [Claude Design mockups](https://claude.ai/artifact/FKKLZMhE1P3ktcAXFFYkey) (private). The design artifacts represent intended behavior; implemented capabilities and verification evidence are tracked separately.
+
+![Designing beyond the happy path: assignment review, conflict recovery, unknown outcome and read-only access](docs/assets/design-beyond-the-happy-path.png)
+
+More: [engineering docs](docs/README.md).
