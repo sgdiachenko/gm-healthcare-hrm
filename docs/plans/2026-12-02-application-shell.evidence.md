@@ -14,7 +14,7 @@ Date: 2026-12-02 · Plan: `2026-12-02-application-shell.md` · Spec: SPEC-03 · 
 | --- | --- | --- | --- |
 | Typecheck | `npm --prefix apps/web run typecheck` | passed | static |
 | Lint (includes the no-Material rule for `shell/` and `shared/mode/`) | `npm --prefix apps/web run lint` | passed | static |
-| Unit | `npm --prefix apps/web test -- --watch=false` | 10 files, 60 tests passed (after review fixes, verifier follow-up tests for AC-18, 26, 27, 28 and the sign-out notice tests) | unit |
+| Unit | `npm --prefix apps/web test -- --watch=false` | 10 files, 62 tests passed (after review fixes, verifier follow-up tests for AC-18, 26, 27, 28, the sign-out notice and the avatar and icon) | unit |
 | Live build | `npm --prefix apps/web run build` | passed; warning: `sign-in.css` 7.06 kB over the 6 kB component-style budget (warning level, not an error) | static |
 | Mock build | `npm --prefix apps/web run build:mock` | passed | static |
 | Browser mock smoke | `npm --prefix apps/web run test:browser-mock` (mock server on 4300) | passed | browser-mock |
@@ -56,3 +56,9 @@ Date: 2026-12-02 · Plan: `2026-12-02-application-shell.md` · Spec: SPEC-03 · 
 
 - `/code-review` (important): after a failed sign-out the header showed no retry and the only Retry sign-out lived on `/home`. Fixed by the owner's request: the shell now renders the `role="alert"` notice "Could not confirm sign-out" with a "Retry sign-out" button inside `main` on every authenticated route, not while the request is pending (SPEC-03-AC-23 and AC-39/40 reworded); `SessionLanding` no longer renders it or carries its own `signOut()` (also removes the duplicated handler nit). Unit tests added in `shell.spec.ts`; `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` and `test:browser-live` re-run and passed.
 - Claude Design originals updated in "GM HWM — Login v0.6" (Login, Shift Coverage, SPEC-03 pages, canvas notes, two Mock demo-state login frames); not part of the repository diff.
+
+## Owner feedback on PR #10 (2026-12-02)
+
+- Header parity with the Claude Design mockup: the shell now shows a decorative initials avatar before the name and an icon on Sign out (SPEC-03-AC-11 and AC-13 updated; unit tests for the initials and the icon).
+- Fonts: `Inter` was named in the stack but no font file shipped, so the system font rendered. Inter is now self-hosted (`apps/web/public/fonts/`, SIL OFL licence beside it, `@font-face` and preload; no npm dependency). `test:browser-mock` asserts that Inter is loaded; the demo nginx serves the file as `font/woff2`.
+- Re-run after the change: typecheck, lint, 62 unit tests, `build`, `build:mock`, `test:browser-mock`, `test:browser-mock-a11y` (29 axe scans), `test:browser-mock-errors`, `test:browser-live` (demo web rebuilt); the four PR screenshots were retaken.
