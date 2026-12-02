@@ -1,6 +1,6 @@
 # Web application
 
-Angular 22 standalone SPA. The live build calls the same-origin API; the mock build starts MSW and labels the sign-in screen **Mock demo mode**. Mock responses do not prove persistence or authorization. The [root README](../../README.md#run-the-sign-in-demo) lists the live demo users, password and full startup sequence.
+Angular 22 standalone SPA. The live build calls the same-origin API; the mock build starts MSW and shows a short **Mock data** pill in the application header and on the sign-in screen (its tooltip and accessible name say the data is simulated); the live build shows no mode label. Mock responses do not prove persistence or authorization. The [root README](../../README.md#run-the-sign-in-demo) lists the live demo users, password and full startup sequence.
 
 From the repository root, with Node 24.15+:
 

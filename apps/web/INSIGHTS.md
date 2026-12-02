@@ -18,6 +18,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `auth-session.spec.ts` failed 4/7 with `principal()` undefined; keeping the session query (set to `null`) and removing only other queries made 15/15 pass.
 - **Action:** To clear principal-scoped data, remove queries by predicate and empty, not remove, any query that a long-lived service observer reads.
 
+### 2026-12-02 — Sign-in fails the brand-text pixel contrast check at 1920x1080
+- **Context:** Adding 1920x1080 to the viewport loop of `browser-mock-a11y.mjs` while verifying UI-SHELL-01.
+- **Finding:** `.brand-copy h2` has a worst-case contrast of 1.2:1 over its image backdrop on the existing sign-in layout, below the 3:1 large-text threshold; the layouts the script covered before (1440, 1024, 768, 390) pass.
+- **Evidence:** `test:browser-mock-a11y` asserted "1920x1080 sign-in: .brand-copy h2 worst-case contrast 1.2:1 over its image backdrop is below 3:1"; the brand panel CSS was not changed by the shell slice.
+- **Action:** Fix the sign-in brand panel at wide viewports in a follow-up, then add 1920x1080 back to the a11y viewport list.
+
 ## Codebase Patterns
 
 ## Tool & Library Notes
@@ -34,10 +40,23 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** the mounted-`QueryObserver` test in `auth-session.spec.ts` recorded `['Mara coverage']` after the switch with cancel-then-reset and passed with reset-first.
 - **Action:** On a principal switch, reset active queries first; cancel and remove only inactive ones.
 
+### 2026-12-02 — After a route change Chromium keeps the sequential focus start at the focused heading
+- **Context:** SPEC-03 moves focus to the page `h1` after navigation; `browser-mock-a11y.mjs` `focusAudit` then pressed Tab from `body` and expected the skip link first.
+- **Finding:** `blur()` and `body.focus()` on a non-focusable body do not reset the starting point, so Tab continued after the heading and skipped the skip link and logo. Giving `body` a temporary `tabindex="-1"`, focusing it and removing the attribute restarts navigation at the document start with real Tab keystrokes (focus-visible stays true; programmatic focus of the first control did not match `:focus-visible`).
+- **Evidence:** `test:browser-mock-a11y` failed with the two missing stops, then passed 21 axe scans after the body reset.
+- **Action:** Restart sequential navigation that way in focus audits on pages that move focus programmatically.
+
+### 2026-12-02 — Local browser tests: port 4200 may belong to the Docker demo and Playwright may lack its browser
+- **Context:** Running `test:browser-mock` for UI-SHELL-01 on a machine with the Docker demo stack up.
+- **Finding:** `web-demo` publishes 127.0.0.1:4200, so `start:mock` fails with "Port 4200 is already in use" and the script silently drove the old live build. `playwright` 1.65 also lacked its pinned browser, but an older cached headless shell worked through `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
+- **Evidence:** `lsof -iTCP:4200` showed the Docker proxy; the failing smoke run printed the old "Live API mode" text; running `start:mock` on 4300 with `HRM_MOCK_URL=http://127.0.0.1:4300/` passed. `docker compose --profile demo up --build -d web-demo` rebuilt the demo on 4200 for `test:browser-live` (it also recreated `api-demo`; volumes untouched).
+- **Action:** Use another port plus `HRM_MOCK_URL` for mock runs while the demo stack is up, and rebuild `web-demo` before `test:browser-live` so it tests the current code.
+
 ## Recurring Errors & Fixes
 
 ## Session Notes
 
 - 2026-12-01 — Closed SPEC-02-AC-13/22/32/34: axe/focus/zoom browser audit, cross-tab session revalidation, CI typecheck sync fix.
+- 2026-12-02 — UI-SHELL-01 (SPEC-03): shell implemented and checked (unit, lint, builds, browser-mock, browser-live); architecture and security reviews done, plan-verifier verdict PARTIAL; owed AC-37 manual contrast review and the owner decisions in the evidence file (AC-36 order, AC-19/47 sentence placement, tooltip wording).
 
 ## Open Questions

@@ -17,6 +17,8 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - `src/mock/` — browser MSW startup, only in the mock build.
 - `src/environments/` — build-selected mock/live mode.
 - `public/mockServiceWorker.js` — MSW 3.0.8 browser worker.
+- `src/app/shell/` — layout route component for every authenticated route: skip link, sticky header, empty sidebar region, route title strategy and narrow-viewport advisory; the guard lives on the parent route. — ADR-0007, SPEC-03
+- `src/app/shared/mode/` — build-time API mode token and the shared Mock pill (Live renders nothing; no runtime switch). — ADR-0007, CR-001
 - `src/app/features/auth/` — sign-in and temporary protected landing; `shared/api/auth-session.ts` owns the session query, CSRF and principal cache clearing. — ADR-0006, SPEC-02
 
 ## Conventions
@@ -24,7 +26,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - Server data belongs in feature TanStack Query files; signals hold UI state. — `frontend-architecture`
 - Every query except `authSessionKey` is principal-scoped and is cleared on sign-out or a user switch; feature keys must not reuse that key. — ADR-0006
 - No optimistic assignment state or silent retry with a new identity. — API design §4/11
-- Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence. — AC-022
+- Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence; live shows no mode label (v0.2.1). — AC-022
 
 ## Do not touch
 - `contracts/generated/` and `contracts/dist/` — build outputs; regenerate through contract scripts.

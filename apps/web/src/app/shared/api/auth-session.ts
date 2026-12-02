@@ -6,7 +6,7 @@ import { hashKey, injectQuery, QueryClient, skipToken, type Query } from '@tanst
 import { GMHealthcareHRMAPIService } from './generated/client/hrm-api';
 import type { Session } from './generated/client/model';
 import { GetSession200Response } from './generated/zod/hrm-api.zod';
-import { environment } from '../../../environments/environment';
+import { API_MODE } from '../mode/api-mode';
 
 export type AuthStatus = 'checking' | 'anonymous' | 'authenticated' | 'error' | 'signout-unconfirmed';
 export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null;
@@ -23,6 +23,7 @@ export class AuthSession {
   private readonly client = inject(GMHealthcareHRMAPIService);
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
+  private readonly apiMode = inject(API_MODE);
   // TanStack never fetches the session itself: the adapter reads it and writes it with setQueryData,
   // so every write passes the principal check in applySession().
   private readonly sessionQuery = injectQuery<Session | null>(() => ({
@@ -61,7 +62,7 @@ export class AuthSession {
     this.status.set('checking');
     try {
       await this.csrf();
-      if (environment.mock) { this.status.set('anonymous'); return; }
+      if (this.apiMode === 'mock') { this.status.set('anonymous'); return; }
       await this.readSession();
     } catch (error) {
       if (this.code(error) === 'AUTHENTICATION_REQUIRED') this.clear();

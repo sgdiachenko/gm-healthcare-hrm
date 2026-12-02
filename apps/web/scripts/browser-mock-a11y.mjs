@@ -42,8 +42,13 @@ async function axeContrast(page, label) {
 
 // Walk Tab forward and back through the page; check each stop has a name and a visible 3:1 focus indicator.
 async function focusAudit(page, label) {
-  await page.evaluate(() => { document.activeElement?.blur(); window.getSelection()?.removeAllRanges(); });
-  await page.locator('body').focus();
+  // Restart sequential navigation at the document start: after a route change focus sits on the page heading and Chromium keeps it as the starting point.
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    document.body.setAttribute('tabindex', '-1');
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
+  });
   const describe = () => page.evaluate((probeSource) => {
     const probe = new Function(`return (${probeSource})()`)();
     const element = document.activeElement;
@@ -152,17 +157,17 @@ async function imageBackdropContrast(page, label, selectors) {
   return results.length;
 }
 
-const brandText = ['.brand-top .brand-lockup strong', '.brand-top .brand-lockup small', '.brand-tag', '.brand-copy h2', '.brand-copy > p:not(.portrait-copy):not(.mobile-copy)', '.brand-copy .portrait-copy', '.brand-copy .mobile-copy', '.brand-foot', '.portrait-foot', '.portrait-header .brand-lockup strong', '.portrait-header .brand-lockup small', '.portrait-mode'];
+const brandText = ['.brand-top .brand-lockup strong', '.brand-top .brand-lockup small', '.brand-tag', '.brand-copy h2', '.brand-copy > p:not(.portrait-copy):not(.mobile-copy)', '.brand-copy .portrait-copy', '.brand-copy .mobile-copy', '.brand-foot', '.portrait-foot', '.portrait-header .brand-lockup strong', '.portrait-header .brand-lockup small'];
 
 const signInReady = async (page) => {
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
-  await page.getByText('Mock demo mode', { exact: true }).waitFor({ state: 'attached' });
+  await page.locator('app-mock-pill .pill').first().waitFor({ state: 'attached' });
 };
 
 const browser = await chromium.launch({ headless: true, ...executable });
 try {
   // AC-32 and AC-34 across the layouts the sign-in screen ships.
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 890, height: 626 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
     const label = `${viewport.width}x${viewport.height}`;
     const page = await (await browser.newContext({ viewport })).newPage();
     await page.goto(base);
