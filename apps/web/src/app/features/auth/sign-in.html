@@ -10,7 +10,7 @@
     <p class="portrait-foot">GM HWM · Independent portfolio project</p>
   </aside>
   <section class="form-panel">
-    <div class="portrait-header"><div class="brand-lockup"><img src="/brand/a2-dark.svg" alt="" width="42" height="42"><span><strong>GM HWM</strong><small>Healthcare Workforce Management</small></span></div><span class="portrait-mode"><span class="tablet-mode-label">API mode:</span><span class="mobile-mode-label">API:</span> {{ mock ? 'Mock' : 'Live' }}</span></div>
+    <div class="portrait-header"><div class="brand-lockup"><img src="/brand/a2-dark.svg" alt="" width="42" height="42"><span><strong>GM HWM</strong><small>Healthcare Workforce Management</small></span></div></div>
     <div class="form-content">
       @if (showViewportHint()) {
         <div class="viewport-hint" role="note"><p>Sign-in works here. For shift planning, use a tablet in landscape or a wider screen.</p><button type="button" aria-label="Dismiss screen size recommendation" (click)="showViewportHint.set(false)">×</button></div>
@@ -31,7 +31,7 @@
           @if (auth.busy()) { <p class="busy-text" role="status">Signing in. Please wait.</p> }
         </form>
       }
-      <div class="demo-note"><p>Demo environment. All staff records are synthetic.</p><strong>{{ mock ? 'Mock demo mode' : 'Live API mode' }}</strong>@if (mock) { <p>Session and responses are simulated. This demo does not prove persistence or authorization.</p> }</div>
+      <div class="demo-note">@if (mock) { <p class="mock-row"><app-mock-pill /><span>Demo environment. All staff records are synthetic. Session and responses are simulated. This demo does not prove persistence or authorization.</span></p> } @else { <p>Demo environment. All staff records are synthetic.</p> }</div>
     </div>
     <p class="form-foot">© 2026 GM Healthcare · Demo application</p>
   </section>

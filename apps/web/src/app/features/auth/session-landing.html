@@ -1,15 +1,8 @@
-<main class="landing">
-  <header><div class="brand-lockup"><img src="/brand/a2-dark.svg" alt="" width="40" height="40"><span><strong>GM HWM</strong><small>Connected Life</small></span></div><span class="mode">{{ mock ? 'Mock demo mode' : 'Live API mode' }}</span></header>
-  <div class="landing-content">
-    @if (auth.status() === 'checking') { <p role="status">Checking session…</p> }
-    @if (auth.status() === 'error') { <div role="alert"><h1>Connection unavailable</h1><p>Your session status could not be confirmed.</p><button type="button" (click)="retry()">Retry</button></div> }
-    @if (auth.status() === 'signout-unconfirmed') { <div role="alert"><h1>Could not confirm sign-out</h1><p>Your information is hidden, but the server session may still be active.</p><button type="button" [disabled]="auth.busy()" (click)="signOut()">Retry sign-out</button></div> }
-    @if (auth.status() === 'authenticated' && auth.principal(); as principal) {
-      <span class="eyebrow">SIGNED IN</span><h1>Welcome, {{ principal.displayName }}</h1><p>Role: {{ principal.roles.join(', ') }}</p><p class="coming-soon">Your scheduling workspace is being prepared. Department access will be shown when the directory is available.</p>
-      @if (auth.error() === 'access') { <p role="alert">Access denied.</p> }
-      <button type="button" [disabled]="auth.busy()" (click)="signOut()">{{ auth.busy() ? 'Signing out…' : 'Sign out' }}</button>
-    }
-    <p class="viewport-guidance">For the full scheduling workspace, use a screen at least 1024 px wide.</p>
-    @if (mock) { <p class="mock-note">This session is simulated demo behavior. It does not prove persistence or authorization.</p> }
-  </div>
-</main>
+<section class="landing-content">
+  @if (auth.status() === 'checking') { <p role="status">Checking session…</p> }
+  @if (auth.status() === 'error') { <div role="alert"><h2>Connection unavailable</h2><p>Your session status could not be confirmed.</p><button type="button" (click)="retry()">Retry</button></div> }
+  @if (auth.status() === 'authenticated' && auth.principal(); as principal) {
+    <span class="eyebrow">SIGNED IN</span><h2>Welcome, {{ principal.displayName }}</h2><p>Role: {{ principal.roles.join(', ') }}</p><p class="coming-soon">Your scheduling workspace is being prepared. Department access will be shown when the directory is available.</p>
+    @if (auth.error() === 'access') { <p role="alert">Access denied.</p> }
+  }
+</section>

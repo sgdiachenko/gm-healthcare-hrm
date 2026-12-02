@@ -10,3 +10,4 @@ Technical specifications written by `spec-creator`: Data Model, UI flow and stat
 | --- | --- | --- | --- |
 | SPEC-01 | [Data Model](2026-11-28-data-model.md) | approved 2026-11-28; revisions 3.2–3.4 approved 2026-11-29; revision 3.5 approved 2026-11-29 (slice 2 gate G2); revision 3.6 (batches A and B) approved 2026-11-29 (slice 2 review round 1); revision 3.7 approved 2026-11-30 (slice 2 review round 2); revision 3.8 approved 2026-11-30 (slice 2 review round 3) | BR-001–012, OPT-BR-01/02, OPT-FR-01–03, AC-003, AC-007, AC-013–019, AC-021, OPT-AC-01/02/03/05/06 |
 | SPEC-02 | [Authentication and sign-in UI flow](2026-11-30-authentication-sign-in.md) | approved 2026-11-30; Q3 username revision 2026-12-01 | FR-002/007, BR-001/008, AC-001/018/022 (partial), OPT-AC-07 (partial) |
+| SPEC-03 | [Application shell and navigation](2026-12-02-application-shell.md) | approved | FR-007, AC-001/018/022 (shell part) |

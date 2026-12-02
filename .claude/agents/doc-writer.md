@@ -30,7 +30,7 @@ What to document, the sources to verify against (paths, diff or plan text), and 
 | Agents and skills registry | `.claude/agents/README.md`, `.claude/skills/README.md` |
 | Demo walkthrough (English) | `docs/demo/` |
 
-Never edit: `docs/product/v0.2/**`, `docs/architecture/api-design-v0.2.md` (approved snapshot), `INSIGHTS.md`, accepted ADRs (supersede instead), `.env`.
+Never edit: `docs/product/v0.2/**`, `docs/product/v0.2.1/**`, `docs/architecture/api-design-v0.2.md` (approved snapshot), `INSIGHTS.md`, accepted ADRs (supersede instead), `.env`.
 
 ## 3. Rules
 

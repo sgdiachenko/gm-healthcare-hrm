@@ -26,7 +26,7 @@ try {
   });
   await page.goto(`${base}/home`);
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
-  await page.getByText('Live API mode', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/Live API mode|API mode|Mock data|Mock demo mode/).count(), 0, 'live must show no mode indicator on sign-in');
   await page.getByLabel('Username').fill('ida');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByLabel('Password', { exact: true }).press('Enter');
@@ -56,6 +56,11 @@ try {
   catch (error) { console.error('Auth responses:', authResponses, 'Page:', await page.locator('body').innerText()); throw error; }
   await page.reload();
   await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  // SPEC-03-AC-17/-48: Live shows no mode indicator anywhere; the shell shows identity, the route title and one Sign out.
+  assert.equal(await page.getByText(/Mock data|Mock demo mode|Live API mode|API mode/).count(), 0, 'live shell must not show a mode indicator');
+  assert.equal((await page.locator('header h1').innerText()).trim(), 'Home');
+  assert.equal(await page.title(), 'Home - GM HWM');
+  assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1);
   const successAt = authResponses.findLastIndex(([method, url, status]) => method === 'POST' && url.endsWith('/login') && status === 204);
   assert.equal(authResponses[successAt + 1]?.[1].endsWith('/csrf'), true, 'successful login must refresh CSRF before session read');
   assert.equal(authResponses[successAt + 2]?.[1].endsWith('/session'), true, 'successful login must read the server session');

@@ -2,7 +2,9 @@
 
 Spec ID: SPEC-02 · Status: approved (owner decisions 2026-11-30; username correction 2026-12-01) · Supersedes: none
 
-Covers approved IDs: FR-002, FR-007; BR-001, BR-008; AC-001 (signed-in entry only), AC-018 (frontend response to authorization only), AC-022 (sign-in and landing disclosure only), OPT-AC-07 (auth browser integration only). The approved rows remain in `docs/product/v0.2/` and retain their original wording and IDs.
+> Annotation: SPEC-02-AC-1 and SPEC-02-AC-31 are superseded by SPEC-03-AC-17/19/47/48 and baseline v0.2.1 AC-022 (CR-001, 2026-12-02): live shows no mode label; mock keeps the pill and explanation.
+
+Covers approved IDs: FR-002, FR-007; BR-001, BR-008; AC-001 (signed-in entry only), AC-018 (frontend response to authorization only), AC-022 (sign-in and landing disclosure only; baseline wording is v0.2.1), OPT-AC-07 (auth browser integration only). The feature-specification rows are in `docs/product/v0.2.1/` (only AC-022 changed); the other approved documents remain in `docs/product/v0.2/`; IDs are unchanged.
 
 ## Context and covered requirements
 
@@ -36,7 +38,7 @@ Each criterion refines the cited approved row. `browser-live` is required where 
 
 ### Entry, form and visual structure
 
-- SPEC-02-AC-1 [ubiquitous, must, verify: browser-mock; refines FR-007, AC-022] The sign-in view shall disclose whether its API mode is live or mock in visible text.
+- SPEC-02-AC-1 [ubiquitous, must, verify: browser-mock; refines FR-007, AC-022] The sign-in view shall disclose whether its API mode is live or mock in visible text. (Superseded by SPEC-03-AC-17/19/47/48 and baseline v0.2.1 AC-022 (CR-001, 2026-12-02): live shows no mode label; mock keeps the pill and explanation.)
 - SPEC-02-AC-2 [ubiquitous, must, verify: browser-mock; refines FR-007, AC-022] The mock-mode disclosure shall state that its session and responses are simulated and do not prove persistence or authorization.
 - SPEC-02-AC-3 [ubiquitous, must, verify: browser-mock; refines FR-007] The sign-in form shall label its identifier **Username** and submit its value in the existing `username` form parameter.
 - SPEC-02-AC-4 [event-driven, must, verify: unit; refines FR-007] WHEN either field is empty, the username exceeds 100 characters, or the password exceeds 200 characters, the form shall prevent a login request and identify the field requiring correction.
@@ -72,7 +74,7 @@ Each criterion refines the cited approved row. `browser-live` is required where 
 - SPEC-02-AC-28 [event-driven, must, verify: browser-live; refines FR-007] WHEN the user requests sign-in while no current CSRF cookie is available, the client shall complete `/auth/csrf` before sending the login POST.
 - SPEC-02-AC-29 [ubiquitous, must, verify: browser-live; refines FR-007] The client shall send `X-XSRF-TOKEN` on same-origin login and logout POSTs using the readable `XSRF-TOKEN` cookie.
 - SPEC-02-AC-30 [ubiquitous, must, verify: browser-mock; refines AC-022] The mock UI shall label its locally simulated session as demo behavior and shall not cite mock restoration as evidence of live session security.
-- SPEC-02-AC-31 [event-driven, must, verify: browser-live; refines FR-007, AC-022] WHEN a live page is rendered, the page shall disclose live API mode without displaying mock-only guarantees or labels.
+- SPEC-02-AC-31 [event-driven, must, verify: browser-live; refines FR-007, AC-022] WHEN a live page is rendered, the page shall disclose live API mode without displaying mock-only guarantees or labels. (Superseded by SPEC-03-AC-17/19/47/48 and baseline v0.2.1 AC-022 (CR-001, 2026-12-02): live shows no mode label; mock keeps the pill and explanation.)
 
 ### Accessibility and feedback
 
@@ -119,7 +121,7 @@ The form may retain the username after a failed login to reduce redundant entry;
 
 ## Inputs and provenance
 
-- Approved product behavior: `docs/product/v0.2/product-scope-v0.2.md`, `business-rules-v0.2.md`, `feature-specification-v0.2.md`; `docs/plans/ac-map.md` records current partial coverage and owed checks.
+- Approved product behavior: `docs/product/v0.2/product-scope-v0.2.md`, `business-rules-v0.2.md`, `feature-specification-v0.2.md` (v0.2.1 at `docs/product/v0.2.1/feature-specification-v0.2.1.md` rewords AC-022 only, CR-001); `docs/plans/ac-map.md` records current partial coverage and owed checks.
 - Contract and rationale: `contracts/openapi.yaml` auth paths and schemas; `docs/architecture/api-design-v0.2.md` §§2, 5, 11; existing Angular shell and backend access package.
 - Visual input: user-provided Figma login node `4:262` (intake visual observation), attached panel preview, `gm-hwm-brand-v04.zip` `DESIGN-BRIEF.md` plus assets, owner-supplied updated `GM HWM — Login v0.6.html` (2026-12-01, visually inspected local HTML and source-inspected bundled artboards/assets), and the read [Notion Product Design & UX](https://app.notion.com/p/428f4f9ac80e812c9f58fe0913a45bf0) page. The latest owner-supplied v0.6 layout and A2/C marks refine the visual direction; Brand Kit v0.4 remains the source for heart and navy background. Notion design proposals remain design input; the owner chose username over the Figma email label.
 - The running demo database has six short synthetic usernames for staffing-manager, department-manager and disabled-user fixtures; the ordinary local database has no users. The demo seed remains unchanged. `/auth/session` returns role but no department scopes. Live identity checks require the demo profile; production department operations remain future work.

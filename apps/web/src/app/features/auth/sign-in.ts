@@ -2,13 +2,14 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { AuthSession } from '../../shared/api/auth-session';
-import { environment } from '../../../environments/environment';
+import { API_MODE } from '../../shared/mode/api-mode';
+import { MockPill } from '../../shared/mode/mock-pill';
 
-@Component({ selector: 'app-sign-in', imports: [FormField], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
+@Component({ selector: 'app-sign-in', imports: [FormField, MockPill], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
 export class SignIn implements OnDestroy {
   protected readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
-  protected readonly mock = environment.mock;
+  protected readonly mock = inject(API_MODE) === 'mock';
   protected readonly model = signal({ username: '', password: '' });
   protected readonly loginForm = form(this.model, (path) => {
     required(path.username, { message: 'Enter your username.' });

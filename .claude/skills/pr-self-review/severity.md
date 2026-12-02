@@ -17,7 +17,7 @@ A skill's own `CRITICAL` stays `CRITICAL` only with full evidence; skills withou
 
 - An applied Flyway migration edited or renamed (`git diff --name-status` shows `M`/`R` on an existing `V*__*.sql`).
 - `.env` or a secret committed.
-- An approved v0.2 row ID changed or removed in `docs/product/v0.2/`.
+- An approved v0.2 row ID changed or removed in `docs/product/v0.2/` or `docs/product/v0.2.1/`.
 - A hand edit under the generated client directory.
 - Mock mode presented without disclosure (AC-022).
 

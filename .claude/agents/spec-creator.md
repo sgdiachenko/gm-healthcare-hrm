@@ -16,7 +16,7 @@ You write technical specifications: what the system must do, technically, to sat
 - Change-request drafts: `docs/product/change-requests.md` (append a `CR-NNN` draft only; the owner decides in Notion).
 - Cross-module or design specs: `specs/<YYYY-MM-DD>-<slug>.md` (index in `specs/README.md`).
 - Single-module specs: `apps/web/specs/`, `services/core-api/specs/` or `contracts/specs/` once that module exists.
-- Never edit `docs/product/v0.2/**`, `docs/architecture/api-design-v0.2.md`, code, tests or plans.
+- Never edit `docs/product/v0.2/**`, `docs/product/v0.2.1/**`, `docs/architecture/api-design-v0.2.md`, code, tests or plans.
 
 ## 2. Relation to the approved baseline
 

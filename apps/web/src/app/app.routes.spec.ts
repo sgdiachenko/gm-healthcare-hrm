@@ -1,0 +1,25 @@
+import { routes } from './app.routes';
+import { SessionLanding } from './features/auth/session-landing';
+import { SignIn } from './features/auth/sign-in';
+import { Shell } from './shell/shell';
+
+describe('routes', () => {
+  const layout = routes.find((route) => route.component === Shell);
+
+  it('mounts every authenticated route under one guarded layout route (SPEC-03-AC-1, -2)', () => {
+    expect(layout).toBeDefined();
+    expect(layout!.canActivate?.length).toBe(1);
+    expect(layout!.canActivateChild?.length).toBe(1);
+    const home = layout!.children!.find((route) => route.path === 'home')!;
+    expect(home.component).toBe(SessionLanding);
+    expect(home.title).toBe('Home');
+    for (const child of layout!.children!) expect(child.canActivate).toBeUndefined();
+  });
+
+  it('keeps sign-in outside the shell with the same title rule (SPEC-03-AC-1)', () => {
+    const signIn = routes.find((route) => route.path === 'sign-in')!;
+    expect(signIn.component).toBe(SignIn);
+    expect(signIn.title).toBe('Sign in');
+    expect(layout!.children!.some((route) => route.component === SignIn)).toBe(false);
+  });
+});

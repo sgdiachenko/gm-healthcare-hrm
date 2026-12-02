@@ -29,7 +29,7 @@ Plan step: S3 of [foundation slice 1](../docs/plans/2026-11-28-foundation-data-m
 
 ## Context and covered requirements
 
-This spec fixes the persistence boundary for the approved v0.2 baseline. It refines the following rows technically and does not reword them (sources: [business rules](../docs/product/v0.2/business-rules-v0.2.md), [feature specification](../docs/product/v0.2/feature-specification-v0.2.md), [product scope](../docs/product/v0.2/product-scope-v0.2.md), [API design v0.2](../docs/architecture/api-design-v0.2.md) sections 2–5, 10.2–10.5 and 11).
+This spec fixes the persistence boundary for the approved v0.2 baseline. (Note: AC-022 was reworded in v0.2.1, `docs/product/v0.2.1/`; nothing else here changes.) It refines the following rows technically and does not reword them (sources: [business rules](../docs/product/v0.2/business-rules-v0.2.md), [feature specification](../docs/product/v0.2/feature-specification-v0.2.md), [product scope](../docs/product/v0.2/product-scope-v0.2.md), [API design v0.2](../docs/architecture/api-design-v0.2.md) sections 2–5, 10.2–10.5 and 11).
 
 | Approved ID | What this spec decides for it |
 | --- | --- |
@@ -1774,7 +1774,7 @@ Follow-ups outside this spec:
 
 | Input | Path | Used for |
 | --- | --- | --- |
-| Approved requirements v0.2 | `docs/product/v0.2/business-rules-v0.2.md`, `feature-specification-v0.2.md`, `product-scope-v0.2.md` | covered rows, fixture, policy values, seed target, BR-001 wording for OQ-2 |
+| Approved requirements v0.2 | `docs/product/v0.2/business-rules-v0.2.md`, `feature-specification-v0.2.md`, `product-scope-v0.2.md` (AC-022 reworded in v0.2.1, `docs/product/v0.2.1/`; nothing else changes) | covered rows, fixture, policy values, seed target, BR-001 wording for OQ-2 |
 | API design v0.2 | `docs/architecture/api-design-v0.2.md` sections 2–5, 10.2–10.6, 11 | DTO fields, error codes, lock protocol, replay, retention, expiry, restart, concealment policy |
 | Plan and brief | `docs/plans/2026-11-28-foundation-data-model.md`, `.brief.md` | D1–D8, review items 1–15, S3 contents |
 | W1 decisions and ledger | `docs/plans/2026-11-28-foundation-data-model.evidence.md` | S1 = O3, S2 = O1, verified and unverified PostgreSQL facts, merged review ledger |

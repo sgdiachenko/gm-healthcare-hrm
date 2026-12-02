@@ -1,7 +1,7 @@
 # Plan: <slice title>
 
 Slug: `<YYYY-MM-DD>-<slug>` · Type: design | code · Status: draft | approved | in progress | done
-Baseline: `docs/product/v0.2/` · API design sections: <§…>
+Baseline: `docs/product/v0.2.1/`, `docs/product/v0.2/` · API design sections: <§…>
 
 ## Scope
 

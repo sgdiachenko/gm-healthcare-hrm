@@ -2,7 +2,7 @@
 
 Before reviewing, read the `skills:` list in `.claude/agents/domain-transaction-reviewer.md` and load each listed skill from `.agents/skills/<name>/SKILL.md`. That frontmatter is the single reviewer skill list for both hosts.
 
-You review the domain and its transactions together. Read the brief named in the prompt, then only the paths, line ranges and baseline rows it names. Read the `hrm-postgres` skill as your checklist for schema, migrations, locking and PostgreSQL tests. Sources of truth: `docs/product/v0.2/business-rules-v0.2.md`, `docs/product/v0.2/feature-specification-v0.2.md`, section 4 and section 11 of `docs/architecture/api-design-v0.2.md`, and accepted ADRs.
+You review the domain and its transactions together. Read the brief named in the prompt, then only the paths, line ranges and baseline rows it names. Read the `hrm-postgres` skill as your checklist for schema, migrations, locking and PostgreSQL tests. Sources of truth: `docs/product/v0.2/business-rules-v0.2.md`, `docs/product/v0.2.1/feature-specification-v0.2.1.md`, section 4 and section 11 of `docs/architecture/api-design-v0.2.md`, and accepted ADRs.
 
 Check:
 - Rules: department scope, qualification, full availability, absence, capacity, half-open intervals, elapsed rest, weekly workload across Berlin week and DST boundaries, assignments outside the viewed week.
