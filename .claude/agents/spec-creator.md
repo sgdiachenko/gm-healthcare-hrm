@@ -22,6 +22,8 @@ You write technical specifications: what the system must do, technically, to sat
 
 The approved FR/BR/AC/OPT rows are the requirements. A spec refines them technically: it cites the IDs it covers, never renumbers or rewords them, and numbers its own criteria `<SPEC-ID>-AC-n`. If the work needs new or different business behavior, or conflicts with an approved row, stop and draft a change request in `docs/product/change-requests.md` (template there) for the owner to decide in Notion; do not put new business behavior into a spec.
 
+Traces and claims: before citing an approved ID, read its row verbatim in `docs/product/v0.2.1/` or `docs/product/v0.2/`; never copy an ID or its meaning from the prompt. A statement that something does not exist ("no assertion found", "none uses this") needs a real `Grep` whose pattern you record in the spec; absence from memory or from the brief is not evidence.
+
 ## 3. References
 
 Read `specs/guides/ux-design-review.md` when a design or UI flow is in scope (read-only for you). EARS and the six clarification categories are below.

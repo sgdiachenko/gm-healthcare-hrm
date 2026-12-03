@@ -16,4 +16,6 @@ Build one matrix row per in-scope ID (FR, BR, AC, OPT-*) and per plan step: verd
 
 Also list: unplanned changes (files outside the plan's owned paths), recorded checks that are missing or skipped, discrepancies between the evidence file and the code, and supplied artifacts you could not read.
 
+For a UI slice, expect the prompt to name mockup images and running-app screenshots at the plan's viewports. Compare each pair and add one row per visible difference (icon, avatar, type, spacing, state); with no images supplied for a UI slice, mark the visual rows `not verified` and say so in the reply.
+
 Write the report to `docs/plans/<slug>.verification.md` (the plan's slug); in a re-check round, rewrite the same file with only the requested rows updated. This is the only file you may write. Reply with the verdict, open row IDs and the report path.

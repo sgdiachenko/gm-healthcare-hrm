@@ -36,6 +36,7 @@ Claude Code resolves the named phase agents from `.claude/agents/`. Codex resolv
 2. Classify the slice: `design` (Data Model, ADR, OpenAPI, docs) or `code`.
 3. Read only the baseline rows, API design sections and files the slice touches. Confirm IDs with targeted `grep`.
 4. If a decision has real alternatives, run `brainstorm`; if approved rows need technical refinement (Data Model, UI flow, contract, P1), run `spec-creator` and wait for the owner's approval of the spec; if business behavior must change, stop for a change request (`docs/product/change-requests.md`) decided in Notion.
+   **UI slices: one spec, two passes.** Keep a single spec file (one ID, one final approval). Pass 1: `spec-creator` writes behavior, states and measurable constraints (WCAG, no sideways scroll at the target widths, target sizes) with status `draft`; where the look matters it points to a design frame instead of fixing pixels or copy. The owner checks the behavior in chat, then the mockups are drawn against that draft. When the owner says the design is frozen, run pass 2 on the same file with the frame image paths: it adds the measurable presentation criteria taken from the frames, and the owner approves the whole spec once. Do not resume `spec-creator` for each design tweak; collect the owner's design decisions and run one pass 2. Slices without a screen (Data Model, OpenAPI, ADR) need only one pass.
 5. Note ADR triggers: a new dependency, or a changed state, data-flow, caching, persistence or transaction approach needs an ADR task (`docs/adr/README.md`).
 
 ## Phase 1 — Plan
@@ -51,6 +52,8 @@ Execute only the approved steps. Single-agent: implement in the main session, lo
 ## Phase 3 — Checks
 
 Run the profile's commands for touched modules. Record in `<slug>.evidence.md` (from `.claude/skills/hrm-delivery/templates/evidence.md`): command, exit code, evidence mode, runtime (JDK, PostgreSQL image tag, browser), and what was skipped and why. For a fix, record the failing run before the fix.
+
+**UI slices: visual parity gate.** When the slice changes what a user sees and a mockup exists, capture the running app (Mock and Live where both differ) at the viewports the plan names, and put each capture next to its mockup frame. List every visible difference (icons, avatars, type, spacing, states) and close or accept each one before the PR. Give the planner the mockup image paths in Phase 1 and the verifier both sets of image paths in Phase 4; a text description of a mockup is not enough.
 
 ## Phase 4 — Verify (at most 2 rounds)
 
