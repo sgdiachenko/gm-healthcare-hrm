@@ -17,6 +17,8 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 4 | `npm --prefix contracts run check` | 0 | contract (mock) | Node 24.15.0 | fixtures:check (15 files), lint, bundle, generate, typecheck, 380 tests |
 | 5 | `npm --prefix apps/web run typecheck`, `run lint`, `run build`, `run build:mock` | 0 | static | Node 24.15.0 | `build` warns that `sign-in.css` is 1 kB over its 6 kB budget; no web source changed |
 | 6 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 62 tests |
+| 7 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 98 tests |
+| 8 | Hosted CI on PR #14 at `174c96c`: `contract`, `foundation`, `harness-static` | success | as each job | GitHub Actions | |
 
 ## Skipped or owed
 
