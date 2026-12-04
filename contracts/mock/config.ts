@@ -3,11 +3,20 @@
  *
  * The mock serves the named examples of `contracts/openapi.yaml` and labels every response with
  * `X-HRM-Data-Source: mock`. It establishes no persistence, security, authorization or concurrency
- * guarantee; those need `api-live` evidence. It is stateless apart from per-handler scenario sequences:
- * path parameters and request bodies do not change the answer.
+ * guarantee; those need `api-live` evidence. It is stateless apart from per-handler scenario sequences.
+ * Path and query parameters choose the example only for the reads listed in `matches.ts`; request bodies never do.
  */
+import type { ExampleSet } from './matches.ts';
+
 export const MOCK_DATA_SOURCE_HEADER = 'X-HRM-Data-Source';
 export const MOCK_DATA_SOURCE = 'mock';
+
+/**
+ * Set on the 404 `RESOURCE_NOT_FOUND` that answers a matched read for which the mock has no example. The body conforms
+ * to the contract; the header lets the shared API adapter report "not in mock" instead of "not found". Mock only.
+ */
+export const MOCK_MISS_HEADER = 'X-HRM-Mock-Miss';
+export const MOCK_MISS = 'no-matching-example';
 
 /** Simulates a lost response (the request may or may not have been processed): `fetch` rejects. */
 export const NETWORK_ERROR = 'network-error';
@@ -26,6 +35,11 @@ export interface MockConfig {
   readonly dataSource: typeof MOCK_DATA_SOURCE;
   /** Per-operation selection by `operationId`; unknown operation IDs are rejected. */
   readonly scenarios?: Readonly<Record<string, ScenarioSelection>>;
+  /**
+   * Which example state the matched reads serve: the pre-confirmation demo state (default) or the over-limit state
+   * (SPEC-04-AC-299). Chosen by the mock bootstrap only; features never branch on it. An entry in `scenarios` wins.
+   */
+  readonly exampleSet?: ExampleSet;
   /**
    * Origin the handlers match. Default `*` (any origin) suits Node tests. A browser worker should pass
    * `location.origin` so requests to other origins are not answered with mock data (verified in slice 3 browser smoke).

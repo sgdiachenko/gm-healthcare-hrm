@@ -32,6 +32,12 @@ Maintenance: append-only. Entries are agent drafts reviewed by a person in Git. 
 - **Evidence:** slice 2 evidence row #27 (manual, Claude Code CLI).
 - **Action:** keep `contracts/CLAUDE.md` with `@AGENTS.md`. Do not remove it unless a separate check shows that the nested `AGENTS.md` loads by itself.
 
+### 2026-12-04 — A whole Example Object can live in a generated file
+- **Context:** slice shift coverage read, S2: 96-entry examples generated from one dataset.
+- **Finding:** Redocly CLI 2.84.0 lints and bundles `components.examples.<Name>: { $ref: ./examples/icu/<Name>.json }` where the file holds `summary` and `value`; the bundle inlines it under the same component name, so the mock, the tests and orval see no difference. Node 24.15.0 runs the generator's `.ts` files directly (type stripping), so no new dependency is needed.
+- **Evidence:** `openapi.yaml` `components.examples`; `package.json` `fixtures`; `npm --prefix contracts run check` exit 0 with 380 tests.
+- **Action:** reference the whole Example Object, not a `$ref` inside `value`; keep generator code in erasable TypeScript syntax with `.ts` import suffixes.
+
 ## What Doesn't Work
 
 ### 2026-11-29 — Redocly example validation fails on closed schemas with `if/then/else` that use `properties`

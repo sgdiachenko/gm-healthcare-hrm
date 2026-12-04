@@ -2,11 +2,11 @@
 openapi: 3.1.1
 info:
   title: GM Healthcare HRM API
-  version: 1.0.0
+  version: 1.1.0
   summary: Shift coverage and schedule optimization for a fictional German healthcare network. Synthetic data only.
   description: |-
     Contract-first source for the generated Angular client, the Spring Boot API and the labelled mock (ADR-0001, ADR-0004).
-    Design rationale: `docs/architecture/api-design-v0.2.md`; data model and error mapping: SPEC-01 (revision 3.7).
+    Design rationale: `docs/architecture/api-design-v0.2.md`; data model and error mapping: SPEC-01 (revision 3.9); shift coverage reads: SPEC-04 (revision 7).
 
     Conventions:
     - Base path `/api/v1`, same-origin, session cookie plus CSRF (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header) on every mutating request.
@@ -14,6 +14,8 @@ info:
     - Optional members are omitted, never `null`. Instants are UTC RFC 3339; Berlin calendar weeks start on Monday.
     - Every response carries `Cache-Control: no-store`.
     - Examples share one synthetic ID set and follow the approved ICU fixture, but they illustrate independent snapshots, not one timeline; they are not test evidence.
+    - ICU employee, shift, candidate and workload examples under `examples/icu/` are generated from `fixtures/icu-demo/` (`npm run fixtures`); do not edit them by hand.
+    - A shift, its planned minutes and its weekly limit test belong to the Berlin week in which the shift starts (BR-010); nothing is prorated or split.
     - Responses of the contract mock carry `X-HRM-Data-Source: mock`. The mock establishes no persistence, security or concurrency guarantee (AC-022).
   license:
     name: Proprietary portfolio demo
@@ -249,7 +251,7 @@ paths:
       tags:
         - Scheduling
       summary: Shifts of a Berlin week
-      description: Shifts whose interval intersects the Berlin calendar week `[weekStart 00:00, next Monday 00:00)` Europe/Berlin, ordered by `startsAt`, then ID by unsigned bytes (SPEC-01). Coverage counts distinct shifts; nothing is prorated.
+      description: Shifts of the department whose start lies in the Berlin calendar week `[weekStart 00:00, next Monday 00:00)` Europe/Berlin, ordered by `startsAt`, then ID by unsigned bytes (SPEC-01). A shift that ends in the following week is listed in its start week only. Coverage counts distinct shifts; nothing is prorated.
       security:
         - sessionCookie: []
       parameters:
@@ -272,6 +274,10 @@ paths:
               examples:
                 icuWeek:
                   $ref: "#/components/examples/ShiftsIcuWeek"
+                icuWeekBeforeConfirmation:
+                  $ref: "#/components/examples/ShiftsIcuWeekBeforeConfirmation"
+                icuNextWeek:
+                  $ref: "#/components/examples/ShiftsIcuNextWeek"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -304,7 +310,7 @@ paths:
       tags:
         - Scheduling
       summary: Eligibility of the shift department's employees
-      description: Shift version plus every employee of the shift's department with eligibility, reason codes and planned workload per affected Berlin week (two entries when the shift crosses a week boundary). Ordered by `displayName` by Unicode code points, then ID by unsigned bytes (SPEC-01). Freeze `shiftVersion` for the confirmation. No candidate from another department.
+      description: Shift version plus every employee of the shift's department with eligibility, reason codes and planned workload for the Berlin week in which the shift starts, the weekly planned limit and the minimum rest. Ordered by `displayName` by Unicode code points, then ID by unsigned bytes (SPEC-01). Freeze `shiftVersion` for the confirmation. No candidate from another department.
       security:
         - sessionCookie: []
       parameters:
@@ -328,6 +334,14 @@ paths:
                   $ref: "#/components/examples/CandidatesWeekBoundary"
                 dstNight:
                   $ref: "#/components/examples/CandidatesDstNight"
+                icuFridayEarly:
+                  $ref: "#/components/examples/CandidatesIcuFridayEarly"
+                overLimitNight:
+                  $ref: "#/components/examples/CandidatesOverLimitNight"
+                overLimitFridayEarly:
+                  $ref: "#/components/examples/CandidatesOverLimitFridayEarly"
+                overLimitWednesdayLate:
+                  $ref: "#/components/examples/CandidatesOverLimitWednesdayLate"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -533,7 +547,7 @@ paths:
       tags:
         - Scheduling
       summary: Planned minutes per employee in a Berlin week
-      description: Planned (not worked) minutes per employee of the department in the Berlin week, ordered by `employeeId` by unsigned bytes (SPEC-01). Elapsed time across DST changes; overnight shifts count only their part inside the week.
+      description: Planned (not worked) minutes per employee of the department in the Berlin week, ordered by `employeeId` by unsigned bytes (SPEC-01). Each assigned shift that starts in the week counts its whole elapsed time (DST changes included), also when it ends in the following week; every entry carries the weekly planned limit.
       security:
         - sessionCookie: []
       parameters:
@@ -554,6 +568,12 @@ paths:
               examples:
                 icuWeek:
                   $ref: "#/components/examples/WorkloadIcuWeek"
+                icuWeekBeforeConfirmation:
+                  $ref: "#/components/examples/WorkloadIcuWeekBeforeConfirmation"
+                icuNextWeek:
+                  $ref: "#/components/examples/WorkloadIcuNextWeek"
+                icuWeekOverLimit:
+                  $ref: "#/components/examples/WorkloadIcuWeekOverLimit"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -1165,6 +1185,19 @@ components:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
       description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no arithmetic or ordering. A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
+    AssignedEmployee:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
     ShiftSummary:
       type: object
       additionalProperties: false
@@ -1179,6 +1212,7 @@ components:
         - requiredHeadcount
         - assignedHeadcount
         - staffingGap
+        - assignedEmployees
         - version
       properties:
         id:
@@ -1211,6 +1245,11 @@ components:
           type: integer
           minimum: 0
           description: "`requiredHeadcount - assignedHeadcount`, never negative."
+        assignedEmployees:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignedEmployee"
+          description: One entry per confirmed assignment, ordered by `displayName` by Unicode code points, then ID by unsigned bytes. Read from the same committed state as `assignedHeadcount`, `staffingGap` and `version`.
         version:
           $ref: "#/components/schemas/ShiftVersion"
     ReasonCode:
@@ -1233,6 +1272,7 @@ components:
         - weekStart
         - currentPlannedMinutes
         - projectedPlannedMinutes
+        - weeklyPlannedLimitMinutes
       properties:
         weekStart:
           type: string
@@ -1246,6 +1286,10 @@ components:
           type: integer
           minimum: 0
           description: Planned minutes (integer).
+        weeklyPlannedLimitMinutes:
+          type: integer
+          minimum: 1
+          description: Configured weekly planned limit (integer minutes). Planned minutes may exceed it when the limit was lowered after assignments.
     Candidate:
       type: object
       additionalProperties: false
@@ -1268,15 +1312,17 @@ components:
         workloadByWeek:
           type: array
           minItems: 1
+          maxItems: 1
           items:
             $ref: "#/components/schemas/WeeklyWorkload"
-          description: One entry per Berlin week the shift intersects, ordered by `weekStart`. For an employee who already holds the shift (`OVERLAP`), projected equals current (SPEC-01-AC-477).
+          description: Exactly one entry, for the Berlin week in which the shift starts. For an employee who already holds the shift (`OVERLAP`), projected equals current (SPEC-01-AC-477).
     CandidateResponse:
       type: object
       additionalProperties: false
       required:
         - shiftId
         - shiftVersion
+        - minimumRestMinutes
         - candidates
       properties:
         shiftId:
@@ -1284,6 +1330,10 @@ components:
           format: uuid
         shiftVersion:
           $ref: "#/components/schemas/ShiftVersion"
+        minimumRestMinutes:
+          type: integer
+          minimum: 1
+          description: Configured minimum rest between two assigned shifts (integer minutes).
         candidates:
           type: array
           items:
@@ -1334,6 +1384,7 @@ components:
       required:
         - employeeId
         - plannedMinutes
+        - weeklyPlannedLimitMinutes
       properties:
         employeeId:
           type: string
@@ -1342,6 +1393,10 @@ components:
           type: integer
           minimum: 0
           description: Planned minutes (integer).
+        weeklyPlannedLimitMinutes:
+          type: integer
+          minimum: 1
+          description: Configured weekly planned limit (integer minutes). Planned minutes may exceed it when the limit was lowered after assignments.
     WorkloadResponse:
       type: object
       additionalProperties: false
@@ -1814,589 +1869,27 @@ components:
         - id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
           name: Intensive Care Unit
     EmployeesIcu:
-      summary: "Ordered by displayName (Unicode code points), then ID: Özlem sorts last although her ID sorts first"
-      value:
-        - id: a1000000-0000-4000-8000-000000000001
-          displayName: Anna Becker
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000002
-          displayName: Ben Hoffmann
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications: []
-          active: true
-        - id: a1000000-0000-4000-8000-000000000003
-          displayName: Clara Schulz
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000004
-          displayName: David Wagner
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000005
-          displayName: Eva Fischer
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000006
-          displayName: Felix Weber
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000007
-          displayName: Greta Neumann
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: NURSE
-          qualifications:
-            - code: ICU
-              validFrom: 2024-01-01T00:00:00Z
-          active: true
-        - id: a1000000-0000-4000-8000-000000000000
-          displayName: Özlem Kaya
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          role: CARE_ASSISTANT
-          qualifications: []
-          active: true
+      $ref: ./examples/icu/EmployeesIcu.json
     ShiftsIcuWeek:
-      summary: "Every ICU shift of week 2026-11-30 after Anna was confirmed on the night shift (fixture: coverage 3/3); carries exactly the minutes of WorkloadIcuWeek"
-      value:
-        - id: 5e000000-0000-4000-8000-000000000008
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-11-30T07:00:00Z
-          endsAt: 2026-11-30T15:00:00Z
-          shiftType: EARLY
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 1
-          assignedHeadcount: 1
-          staffingGap: 0
-          version: "2"
-        - id: 5e000000-0000-4000-8000-000000000001
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-11-30T21:00:00Z
-          endsAt: 2026-12-01T05:00:00Z
-          shiftType: NIGHT
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 3
-          assignedHeadcount: 3
-          staffingGap: 0
-          version: "4"
-        - id: 5e000000-0000-4000-8000-000000000009
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-02T05:00:00Z
-          endsAt: 2026-12-02T13:00:00Z
-          shiftType: EARLY
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 1
-          assignedHeadcount: 1
-          staffingGap: 0
-          version: "2"
-        - id: 5e000000-0000-4000-8000-000000000003
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-02T13:00:00Z
-          endsAt: 2026-12-02T21:00:00Z
-          shiftType: LATE
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 2
-          assignedHeadcount: 2
-          staffingGap: 0
-          version: "3"
-        - id: 5e000000-0000-4000-8000-00000000000a
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-03T05:00:00Z
-          endsAt: 2026-12-03T13:00:00Z
-          shiftType: EARLY
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 1
-          assignedHeadcount: 1
-          staffingGap: 0
-          version: "2"
-        - id: 5e000000-0000-4000-8000-000000000004
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-03T13:00:00Z
-          endsAt: 2026-12-03T21:00:00Z
-          shiftType: LATE
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 2
-          assignedHeadcount: 2
-          staffingGap: 0
-          version: "3"
-        - id: 5e000000-0000-4000-8000-000000000005
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-04T05:00:00Z
-          endsAt: 2026-12-04T13:00:00Z
-          shiftType: EARLY
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 2
-          assignedHeadcount: 1
-          staffingGap: 1
-          version: "2"
-        - id: 5e000000-0000-4000-8000-00000000000b
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-04T13:00:00Z
-          endsAt: 2026-12-04T21:00:00Z
-          shiftType: LATE
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 2
-          assignedHeadcount: 2
-          staffingGap: 0
-          version: "3"
-        - id: 5e000000-0000-4000-8000-000000000006
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-05T17:00:00Z
-          endsAt: 2026-12-06T05:00:00Z
-          shiftType: NIGHT
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 1
-          assignedHeadcount: 1
-          staffingGap: 0
-          version: "2"
-        - id: 5e000000-0000-4000-8000-000000000007
-          departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-          startsAt: 2026-12-06T21:00:00Z
-          endsAt: 2026-12-07T05:00:00Z
-          shiftType: NIGHT
-          requiredRole: NURSE
-          requiredQualification: ICU
-          requiredHeadcount: 2
-          assignedHeadcount: 1
-          staffingGap: 1
-          version: "2"
+      $ref: ./examples/icu/ShiftsIcuWeek.json
+    ShiftsIcuWeekBeforeConfirmation:
+      $ref: ./examples/icu/ShiftsIcuWeekBeforeConfirmation.json
+    ShiftsIcuNextWeek:
+      $ref: ./examples/icu/ShiftsIcuNextWeek.json
     CandidatesIcuNight:
-      summary: "Approved fixture: ICU night shift 30 Nov 2026 22:00–06:00 Berlin, before Anna is confirmed (David and Greta are the two confirmed staff)"
-      value:
-        shiftId: 5e000000-0000-4000-8000-000000000001
-        shiftVersion: "3"
-        candidates:
-          - employee:
-              id: a1000000-0000-4000-8000-000000000001
-              displayName: Anna Becker
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 1440
-                projectedPlannedMinutes: 1920
-          - employee:
-              id: a1000000-0000-4000-8000-000000000002
-              displayName: Ben Hoffmann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 480
-          - employee:
-              id: a1000000-0000-4000-8000-000000000003
-              displayName: Clara Schulz
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - ABSENCE
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 480
-                projectedPlannedMinutes: 960
-          - employee:
-              id: a1000000-0000-4000-8000-000000000004
-              displayName: David Wagner
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - OVERLAP
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 960
-          - employee:
-              id: a1000000-0000-4000-8000-000000000005
-              displayName: Eva Fischer
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - REST_VIOLATION
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 1440
-          - employee:
-              id: a1000000-0000-4000-8000-000000000006
-              displayName: Felix Weber
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - WORKLOAD_LIMIT
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 2160
-                projectedPlannedMinutes: 2640
-          - employee:
-              id: a1000000-0000-4000-8000-000000000007
-              displayName: Greta Neumann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - OVERLAP
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 600
-                projectedPlannedMinutes: 600
-          - employee:
-              id: a1000000-0000-4000-8000-000000000000
-              displayName: Özlem Kaya
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: CARE_ASSISTANT
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - ROLE_MISMATCH
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 480
+      $ref: ./examples/icu/CandidatesIcuNight.json
+    CandidatesIcuFridayEarly:
+      $ref: ./examples/icu/CandidatesIcuFridayEarly.json
+    CandidatesOverLimitNight:
+      $ref: ./examples/icu/CandidatesOverLimitNight.json
+    CandidatesOverLimitFridayEarly:
+      $ref: ./examples/icu/CandidatesOverLimitFridayEarly.json
+    CandidatesOverLimitWednesdayLate:
+      $ref: ./examples/icu/CandidatesOverLimitWednesdayLate.json
     CandidatesWeekBoundary:
-      summary: "Night shift crossing the Berlin week boundary (Sun 6 Dec 22:00 – Mon 7 Dec 06:00): 120 + 360 minutes; state of ShiftsIcuWeek"
-      value:
-        shiftId: 5e000000-0000-4000-8000-000000000007
-        shiftVersion: "2"
-        candidates:
-          - employee:
-              id: a1000000-0000-4000-8000-000000000001
-              displayName: Anna Becker
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 1920
-                projectedPlannedMinutes: 2040
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000002
-              displayName: Ben Hoffmann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 120
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000003
-              displayName: Clara Schulz
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - AVAILABILITY_MISSING_OR_PARTIAL
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 480
-                projectedPlannedMinutes: 600
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000004
-              displayName: David Wagner
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 1080
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000005
-              displayName: Eva Fischer
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 1080
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000006
-              displayName: Felix Weber
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 2160
-                projectedPlannedMinutes: 2280
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000007
-              displayName: Greta Neumann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - OVERLAP
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 600
-                projectedPlannedMinutes: 600
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 360
-                projectedPlannedMinutes: 360
-          - employee:
-              id: a1000000-0000-4000-8000-000000000000
-              displayName: Özlem Kaya
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: CARE_ASSISTANT
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - ROLE_MISMATCH
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-11-30
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 120
-              - weekStart: 2026-12-07
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 360
+      $ref: ./examples/icu/CandidatesWeekBoundary.json
     CandidatesDstNight:
-      summary: "DST night 24 Oct 2026 22:00 CEST – 25 Oct 06:00 CET: 540 elapsed minutes; Greta at 1920 fails the limit only because the night lasts 9 hours (8 hours would reach exactly 2400)"
-      value:
-        shiftId: 5e000000-0000-4000-8000-00000000000d
-        shiftVersion: "1"
-        candidates:
-          - employee:
-              id: a1000000-0000-4000-8000-000000000001
-              displayName: Anna Becker
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 1440
-                projectedPlannedMinutes: 1980
-          - employee:
-              id: a1000000-0000-4000-8000-000000000002
-              displayName: Ben Hoffmann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 540
-          - employee:
-              id: a1000000-0000-4000-8000-000000000003
-              displayName: Clara Schulz
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 1500
-          - employee:
-              id: a1000000-0000-4000-8000-000000000004
-              displayName: David Wagner
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 1440
-                projectedPlannedMinutes: 1980
-          - employee:
-              id: a1000000-0000-4000-8000-000000000005
-              displayName: Eva Fischer
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: true
-            reasonCodes: []
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 960
-                projectedPlannedMinutes: 1500
-          - employee:
-              id: a1000000-0000-4000-8000-000000000006
-              displayName: Felix Weber
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - WORKLOAD_LIMIT
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 2160
-                projectedPlannedMinutes: 2700
-          - employee:
-              id: a1000000-0000-4000-8000-000000000007
-              displayName: Greta Neumann
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: NURSE
-              qualifications:
-                - code: ICU
-                  validFrom: 2024-01-01T00:00:00Z
-              active: true
-            eligible: false
-            reasonCodes:
-              - WORKLOAD_LIMIT
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 1920
-                projectedPlannedMinutes: 2460
-          - employee:
-              id: a1000000-0000-4000-8000-000000000000
-              displayName: Özlem Kaya
-              departmentId: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
-              role: CARE_ASSISTANT
-              qualifications: []
-              active: true
-            eligible: false
-            reasonCodes:
-              - ROLE_MISMATCH
-              - QUALIFICATION_MISSING
-            workloadByWeek:
-              - weekStart: 2026-10-19
-                currentPlannedMinutes: 0
-                projectedPlannedMinutes: 540
+      $ref: ./examples/icu/CandidatesDstNight.json
     AssignmentCommandAnna:
       summary: "Fixture: the manager confirms Anna with the frozen shift version"
       value:
@@ -2410,27 +1903,13 @@ components:
         employeeId: a1000000-0000-4000-8000-000000000001
         confirmedAt: 2026-11-29T09:15:27.481Z
     WorkloadIcuWeek:
-      summary: State of ShiftsIcuWeek (after Anna's confirmation); ordered by employeeId (unsigned bytes)
-      value:
-        weekStart: 2026-11-30
-        zone: Europe/Berlin
-        employees:
-          - employeeId: a1000000-0000-4000-8000-000000000000
-            plannedMinutes: 0
-          - employeeId: a1000000-0000-4000-8000-000000000001
-            plannedMinutes: 1920
-          - employeeId: a1000000-0000-4000-8000-000000000002
-            plannedMinutes: 0
-          - employeeId: a1000000-0000-4000-8000-000000000003
-            plannedMinutes: 480
-          - employeeId: a1000000-0000-4000-8000-000000000004
-            plannedMinutes: 960
-          - employeeId: a1000000-0000-4000-8000-000000000005
-            plannedMinutes: 960
-          - employeeId: a1000000-0000-4000-8000-000000000006
-            plannedMinutes: 2160
-          - employeeId: a1000000-0000-4000-8000-000000000007
-            plannedMinutes: 600
+      $ref: ./examples/icu/WorkloadIcuWeek.json
+    WorkloadIcuWeekBeforeConfirmation:
+      $ref: ./examples/icu/WorkloadIcuWeekBeforeConfirmation.json
+    WorkloadIcuNextWeek:
+      $ref: ./examples/icu/WorkloadIcuNextWeek.json
+    WorkloadIcuWeekOverLimit:
+      $ref: ./examples/icu/WorkloadIcuWeekOverLimit.json
     StartOptimizationCommandIcu:
       value:
         optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
@@ -2525,12 +2004,12 @@ components:
         feasibility: FEASIBLE
         canApply: true
         baselineCoverage:
-          requiredSlots: 17
-          assignedSlots: 15
+          requiredSlots: 245
+          assignedSlots: 243
           uncoveredSlots: 2
         proposedCoverage:
-          requiredSlots: 17
-          assignedSlots: 17
+          requiredSlots: 245
+          assignedSlots: 245
           uncoveredSlots: 0
         changes:
           - assignmentId: 7c000000-0000-4000-8000-000000000001
@@ -2548,11 +2027,7 @@ components:
           - employeeId: a1000000-0000-4000-8000-000000000004
             weekStart: 2026-11-30
             beforePlannedMinutes: 960
-            afterPlannedMinutes: 1080
-          - employeeId: a1000000-0000-4000-8000-000000000004
-            weekStart: 2026-12-07
-            beforePlannedMinutes: 0
-            afterPlannedMinutes: 360
+            afterPlannedMinutes: 1440
         score:
           hard: 0
           soft: 0
@@ -2566,12 +2041,12 @@ components:
         feasibility: INFEASIBLE
         canApply: false
         baselineCoverage:
-          requiredSlots: 17
-          assignedSlots: 15
+          requiredSlots: 245
+          assignedSlots: 243
           uncoveredSlots: 2
         proposedCoverage:
-          requiredSlots: 17
-          assignedSlots: 17
+          requiredSlots: 245
+          assignedSlots: 245
           uncoveredSlots: 0
         changes:
           - assignmentId: 7c000000-0000-4000-8000-000000000001
@@ -2589,11 +2064,7 @@ components:
           - employeeId: a1000000-0000-4000-8000-000000000004
             weekStart: 2026-11-30
             beforePlannedMinutes: 960
-            afterPlannedMinutes: 1080
-          - employeeId: a1000000-0000-4000-8000-000000000004
-            weekStart: 2026-12-07
-            beforePlannedMinutes: 0
-            afterPlannedMinutes: 360
+            afterPlannedMinutes: 1440
         score:
           hard: -1
           soft: 0
@@ -2607,12 +2078,12 @@ components:
         feasibility: FEASIBLE
         canApply: false
         baselineCoverage:
-          requiredSlots: 17
-          assignedSlots: 15
+          requiredSlots: 245
+          assignedSlots: 243
           uncoveredSlots: 2
         proposedCoverage:
-          requiredSlots: 17
-          assignedSlots: 15
+          requiredSlots: 245
+          assignedSlots: 243
           uncoveredSlots: 2
         changes: []
         remainingGaps:
