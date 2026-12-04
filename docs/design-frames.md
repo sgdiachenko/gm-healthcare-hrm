@@ -89,3 +89,16 @@ The images that `README.md` shows are public GitHub attachments (posted in issue
 | `app-shell-desktop-1440-mock.png` | `b072d87bbc51a2966db41569730c37f7` | `c6badaefa571` |
 | `app-shell-tablet-landscape-1024-mock.png` | `7fd47495096115004185b5e6cd74d725` | `93c68463e0c6` |
 | `app-shell-tablet-portrait-768-mock.png` | `a9209e830ee832c3f3d8d9f6fa598c74` | `dea28c2f867f` |
+
+## Assignment board drafts (input for SPEC-05, old design)
+
+Removed from the canvas on 2026-12-04 and kept as assets (board sources, not images). They predate the approved shift coverage design, so SPEC-05 needs new boards; use these only for the states and flow.
+
+| Name | Asset id | sha256 (first 12) |
+| --- | --- | --- |
+| `sc03-state-review.dc.html` | `5ee257f28fa2d853ab14ad7044fbc808` | `0a944fc1a3a9` |
+| `sc03-state-review-mock.dc.html` | `4eaa14b05582d45b5922a1f7be1a6a38` | `c6fae79da2a4` |
+| `sc03-state-submitting.dc.html` | `daefb941ea315401ed62f863d3820d0b` | `d1fd6b5e9d10` |
+| `sc03-state-success.dc.html` | `31a042fad37de3f18aef75552f5b3b51` | `38eb9f64ca56` |
+| `sc03-state-conflict.dc.html` | `78fafdf42f9aa80db33181b7849405c0` | `5c095c9cbd95` |
+| `sc03-state-unknown.dc.html` | `9380e3a53f6ff43d67e819f25994730e` | `893e2abcb6ce` |
