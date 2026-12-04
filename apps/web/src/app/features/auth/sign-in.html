@@ -12,9 +12,6 @@
   <section class="form-panel">
     <div class="portrait-header"><div class="brand-lockup"><img src="/brand/a2-dark.svg" alt="" width="42" height="42"><span><strong>GM HWM</strong><small>Healthcare Workforce Management</small></span></div></div>
     <div class="form-content">
-      @if (showViewportHint()) {
-        <div class="viewport-hint" role="note"><p>Sign-in works here. For shift planning, use a tablet in landscape or a wider screen.</p><button type="button" aria-label="Dismiss screen size recommendation" (click)="showViewportHint.set(false)">×</button></div>
-      }
       <div class="form-head"><h1>Sign in</h1><p>Use your GM HWM username to plan and review shift coverage.</p></div>
       @if (auth.status() === 'checking') { <p role="status" class="feedback">Checking session…</p> }
       @if (auth.status() === 'error') {

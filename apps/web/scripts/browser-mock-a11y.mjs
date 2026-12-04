@@ -118,6 +118,8 @@ async function imageBackdropContrast(page, label, selectors) {
   for (const selector of selectors) {
     const target = page.locator(selector).first();
     if (!(await target.count()) || !(await target.isVisible())) continue;
+    // Short viewports put some brand text below the fold; a clip must lie inside the viewport.
+    await target.scrollIntoViewIfNeeded();
     const info = await target.evaluate((element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -167,7 +169,7 @@ const signInReady = async (page) => {
 const browser = await chromium.launch({ headless: true, ...executable });
 try {
   // AC-32 and AC-34 across the layouts the sign-in screen ships.
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 890, height: 626 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 890, height: 626 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 599, height: 500 }, { width: 600, height: 500 }, { width: 1023, height: 1366 }, { width: 1024, height: 1366 }, { width: 1280, height: 699 }, { width: 1280, height: 700 }]) {
     const label = `${viewport.width}x${viewport.height}`;
     const page = await (await browser.newContext({ viewport })).newPage();
     await page.goto(base);

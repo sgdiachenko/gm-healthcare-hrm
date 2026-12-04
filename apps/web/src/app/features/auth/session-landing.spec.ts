@@ -40,6 +40,10 @@ describe('SessionLanding inside the shell', () => {
     expect(unconfirmed.textContent).not.toContain('Mara Klein');
   });
 
+  it('links to shift coverage (SPEC-04-AC-37)', () => {
+    expect(render('authenticated').el.querySelector('a')?.getAttribute('href')).toBe('/coverage');
+  });
+
   it('shows access denied without signing out (SPEC-03-AC-41)', () => {
     const { auth, fixture, el } = render('authenticated');
     auth.error.set('access');
