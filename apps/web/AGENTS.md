@@ -21,7 +21,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - `src/app/shell/` — layout route component for every authenticated route: skip link, sticky header, empty sidebar region and route title strategy; the guard lives on the parent route. — ADR-0007, SPEC-03
 - `src/app/shared/mode/` — build-time API mode token and the shared Mock pill (Live renders nothing; no runtime switch). — ADR-0007, CR-001
 - `src/app/features/auth/` — sign-in and temporary protected landing; `shared/api/auth-session.ts` owns the session query, CSRF, the auth epoch and principal cache clearing; `shared/api/return-target.ts` keeps the route to reopen after sign-in. — ADR-0006, SPEC-02 R1
-- `src/app/features/coverage/` — `/coverage` (lazy): URL selection, principal-scoped queries and `coverage-controller.ts`; the regions are not built yet. `shared/api/coverage-api.ts` validates every read and maps failures; `shared/time/berlin.ts` holds Berlin week and duration display. — SPEC-04
+- `src/app/features/coverage/` — `/coverage` (lazy): `coverage-controller.ts` (URL selection, principal-scoped queries), `coverage-page` (context row, panel or drawer, phone switch), `calendar-region` with `week-grid`, `day-view`, `shift-element`, `week-summary`, `shift-details`, `team-hours`, `phone-overview`; pure view logic in `format.ts`, `shift-view.ts`, `workload-view.ts`, `search.ts`, `reason-copy.ts`, `grid-nav.ts`; `panel-state.ts` holds the query, tab and team hours groups; `ui/` has the icon, region state, name search and drawer. `shared/api/coverage-api.ts` validates every read and maps failures; `shared/time/berlin.ts` holds Berlin week and duration display; `shared/layout/viewport.ts` is the only source of width and height switches. Tests use `page-harness.testing.ts`. — SPEC-04
 
 ## Conventions
 - Generated code comes from `contracts/openapi.yaml`; never edit `contracts/generated/` or the ignored `src/app/shared/api/generated/` copy. Builds/tests run `scripts/sync-contract.mjs` so the client uses the web app's Angular runtime. — ADR-0001/0004
@@ -30,6 +30,8 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - No optimistic assignment state or silent retry with a new identity. — API design §4/11
 - Layout rules key only to widths 600, 1024, 1280 and height 700 (`shared/styles.spec.ts`); authenticated routes use the 12/16, 14/20, 16/24, 20/28 type scale and 40 px controls below 600, 32 px from 600. — SPEC-03 R2
 - A coverage query never retries on its own; keys start with the user ID. — SPEC-04 NFR-8, AC-112
+- The client never derives eligibility, limits or rest: it shows `eligible`, `reasonCodes`, hours, limits and minimum rest as received; over-limit comes only from the week's workload entries. — SPEC-04-AC-68, AC-69, AC-284
+- Coverage controls take their height from `--ctl` (40 px below 600, 32 px from 600), set on `app-coverage-page` so the drawer, which renders outside the page frame, inherits it. — SPEC-04-AC-197
 - Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence; live shows no mode label (v0.2.1). — AC-022
 
 ## Do not touch

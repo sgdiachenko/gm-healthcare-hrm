@@ -9,7 +9,9 @@ import {
 } from './generated/zod/hrm-api.zod';
 import { ReadFailure, toReadFailure } from './read-failure';
 
-export type { Candidate, CandidateResponse, DepartmentSummary, EmployeeSummary, ShiftSummary, WorkloadResponse } from './generated/client/model';
+export type {
+  AssignedEmployee, Candidate, CandidateResponse, DepartmentSummary, EmployeeSummary, EmployeeWorkload, ReasonCode, ShiftSummary, WeeklyWorkload, WorkloadResponse,
+} from './generated/client/model';
 
 interface Schema { safeParse(value: unknown): { success: boolean; data?: unknown } }
 

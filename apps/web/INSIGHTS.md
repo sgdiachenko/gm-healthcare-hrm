@@ -26,6 +26,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Codebase Patterns
 
+### 2026-12-05 — Coverage views switch on one `Viewport` service, and tests set its size
+- **Context:** SPEC-04 changes layout at 600, 1024 and 1280 px and at 700 px height, and jsdom has no `matchMedia`.
+- **Finding:** `shared/layout/viewport.ts` holds `width` and `height` signals from `window.innerWidth` and `resize`; its computed `layout`, `phone`, `drawer`, `dayViewOffered` and `short` are the only switches. A test calls `TestBed.inject(Viewport).set(w, h)` before mounting. CSS keeps the same four breakpoints, which `styles.spec.ts` enforces.
+- **Evidence:** `calendar-panel.spec.ts` resizes 1280 → 1100 → 1400 with a selected shift; the drawer opens and closes and the URL keeps the shift.
+- **Action:** Do not add `matchMedia` or a second breakpoint list in a component.
+
 ## Tool & Library Notes
 
 ### 2026-12-01 — Headless Chromium fires no tab focus or visibility events
@@ -52,6 +58,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `lsof -iTCP:4200` showed the Docker proxy; the failing smoke run printed the old "Live API mode" text; running `start:mock` on 4300 with `HRM_MOCK_URL=http://127.0.0.1:4300/` passed. `docker compose --profile demo up --build -d web-demo` rebuilt the demo on 4200 for `test:browser-live` (it also recreated `api-demo`; volumes untouched).
 - **Action:** Use another port plus `HRM_MOCK_URL` for mock runs while the demo stack is up, and rebuild `web-demo` before `test:browser-live` so it tests the current code.
 
+### 2026-12-05 — In the mock dev server `page.goto('/coverage')` is intercepted and answered 500
+- **Context:** a Playwright probe opened `/coverage?department=…` directly on `start:mock`.
+- **Finding:** MSW intercepts the navigation request (`GET /coverage?…`) and reports "no matching request handler" with a 500, because the page URL is not an API path; reaching the route by clicking the link on `/home` works. The `/@ng/component` lines in the console are `ng serve` hot-reload requests, not app errors.
+- **Evidence:** probe console output; client-side navigation produced the full coverage screen with zero real errors.
+- **Action:** in mock browser scripts sign in and navigate in the app; ignore `/@ng/component` MSW noise.
+
 ### 2026-12-02 — Inter was declared in CSS but no font file was ever shipped
 - **Context:** The owner compared the shell header with the Claude Design mockups and saw different type.
 - **Finding:** `styles.css` listed `Inter` first in the stack, but there was no `@font-face` or font link and Inter was not installed on the development machine, so the system font rendered (the mockups load Inter from Google Fonts).
@@ -60,6 +72,18 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-05 — A template reference variable hides the component member of the same name
+- **Context:** `#search` on `<app-name-search>` next to a `search()` `viewChild` signal in the same template.
+- **Finding:** the template variable wins, so `search()?.clear()` failed with TS2349 ("NameSearch has no call signatures"); the same applies to `#title` and a `title` member.
+- **Evidence:** `ng build` error at `team-hours.ts`; a `clearSearch()` method and no reference variable fixed it.
+- **Action:** name `viewChild` signals and template references differently, or skip the reference when the query is by type.
+
+### 2026-12-05 — Custom properties for control height must be set above the drawer
+- **Context:** the drawer is rendered after the `.cv` page frame, not inside it, and `.cv-btn` used `height: var(--ctl)`.
+- **Finding:** with `--ctl` defined on `.cv`, drawer buttons got no height (`var()` without a fallback is invalid at computed time), so tabs and the close button rendered at content height.
+- **Evidence:** a screenshot at 800x900 showed small tabs; defining `--ctl` on `app-coverage-page` fixed it.
+- **Action:** define shared custom properties on the page host element, not on an inner wrapper.
+
 ### 2026-12-04 — Sign-in brand panel contrast depends on the artwork inset
 - **Context:** removing the artwork-only media rules (SPEC-02-AC-51) and moving to the 12/16 type scale.
 - **Finding:** without the old 1024–1440 inset the heart sits under `.brand-copy h2` (1.4:1 at 1440), and a 12 px, widely tracked `.brand-tag` overflows the 400 px panel at 1024. One inset (`14% 0 32%`) for the two-column layout and a narrower tag pass every viewport, 1920x1080 included, so the failure of 2026-12-02 no longer applies.
@@ -67,6 +91,8 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** run `test:browser-mock-a11y` after any sign-in layout or type change; it scrolls brand text into view before clipping.
 
 ## Session Notes
+
+- 2026-12-05 — Shift coverage W3 (S9–S13): regions, panel and drawer, team hours, phone overview; unit 247. The initial bundle grew from 496.74 kB to 527.08 kB while every coverage module stays in the lazy chunk (a stash build before and after confirmed it): the shared framework chunk grows with the Angular APIs the lazy route uses.
 
 - 2026-12-04 — Shift coverage W2 lane B: shell and sign-in R2, return target, auth epoch (closes sign-in F11), coverage data layer; unit 130, browser-mock and intercepted scripts pass.
 

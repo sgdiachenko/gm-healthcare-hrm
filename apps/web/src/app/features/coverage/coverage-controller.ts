@@ -8,6 +8,7 @@ import { ReadFailure } from '../../shared/api/read-failure';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { addDays, berlinWeekStart } from '../../shared/time/berlin';
 import { coverageKeys, coverageQueries } from './coverage-queries';
+import { overLimitIds } from './workload-view';
 import { UrlSelection, selectedDepartment, selectedShift, selectedWeek } from './selection';
 
 export type PageState = 'loading' | 'error' | 'not-available' | 'not-in-mock' | 'no-department' | 'ready';
@@ -55,6 +56,7 @@ export class CoverageController {
     const permitted = this.departments.data();
     return permitted ? selectedDepartment(this.url(), permitted) : undefined;
   });
+  readonly departmentName = computed(() => { const s = this.department(); return s?.state === 'selected' ? s.department.name : undefined; });
   readonly departmentId = computed(() => {
     const selection = this.department();
     return selection?.state === 'selected' ? selection.department.id : undefined;
@@ -73,6 +75,9 @@ export class CoverageController {
       ? coverageQueries.workload(this.api, userId, departmentId, week)
       : { queryKey: coverageKeys.workload('', '', week), queryFn: skipToken };
   });
+
+  /** Over-limit employees of the selected week, or `undefined` while that is not known (SPEC-04-AC-292, -293). */
+  readonly over = computed(() => overLimitIds(this.workload.data(), this.shifts.data()));
 
   readonly shiftSelection = computed(() => selectedShift(this.url(), this.shifts.data()));
   readonly shift = computed(() => {
@@ -116,7 +121,11 @@ export class CoverageController {
   private readonly versionPhase = linkedSignal<string, VersionState>({ source: this.selectionKey, computation: () => 'ok' });
   private readonly versionsDiffer = computed(() => {
     const shift = this.shift(), candidates = this.candidates.data();
-    return !!shift && !!candidates && candidates.shiftId === shift.id && candidates.shiftVersion !== shift.version;
+    if (!shift || !candidates || candidates.shiftId !== shift.id) return false;
+    if (candidates.shiftVersion !== shift.version) return true;
+    // An assigned employee missing from the candidates is the same kind of inconsistency (AC-259).
+    const known = new Set(candidates.candidates.map((candidate) => candidate.employee.id));
+    return shift.assignedEmployees.some((employee) => !known.has(employee.id));
   });
   readonly versionState = computed<VersionState>(() => (this.versionsDiffer() ? this.versionPhase() === 'changed' ? 'changed' : 'refetching' : 'ok'));
 

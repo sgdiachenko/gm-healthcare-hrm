@@ -23,3 +23,14 @@ export function coverageOf(shifts: readonly ShiftSummary[]): Coverage {
     shifts: total.shifts + 1,
   }), { assigned: 0, required: 0, openPlaces: 0, shiftsWithGap: 0, shifts: 0 });
 }
+
+/** The day the Day view opens on: the selected shift's day, else today if in the week, else Monday (SPEC-04-AC-91). */
+export function defaultDay(weekStart: string, selected: ShiftSummary | undefined, today: string): string {
+  const inWeek = (date: string) => date >= weekStart && date <= addDays(weekStart, 6);
+  const selectedDay = selected && berlinDate(selected.startsAt);
+  if (selectedDay && inWeek(selectedDay)) return selectedDay;
+  return inWeek(today) ? today : weekStart;
+}
+
+/** Shifts with a staffing gap in server order: the "open gaps this week" list and the jump controls (AC-183, AC-184). */
+export const openGaps = (shifts: readonly ShiftSummary[]) => shifts.filter((shift) => shift.staffingGap > 0);

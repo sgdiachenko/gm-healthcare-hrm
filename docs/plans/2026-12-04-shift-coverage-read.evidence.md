@@ -1,6 +1,6 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; next: wave W3, steps S9–S13, in a new session)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; next: wave W4, integrate then S14–S16, in a new session)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
@@ -39,13 +39,18 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 23 | `npm --prefix evals run eval:static`; `npm --prefix contracts run check` | 0 | static / contract | Node 24.15.0 | 98 and 381 tests |
 | 24 | Hosted CI on PR #14 at `e227690`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `core-api` includes the new coverage response validation |
 
+| 25 | `npm --prefix apps/web run typecheck`, `run lint`, `run build`, `run build:mock` after W3 | 0 | static | Node 24.15.0 | initial bundle 527.08 kB (warning at 500 kB; 496.74 kB before W3, confirmed by a stash build); coverage chunk 113.5 kB lazy; `sign-in.css` unchanged at 6.81 kB |
+| 26 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 247 tests (130 before W3); new files `view-logic`, `grid-nav`, `coverage-page`, `calendar-panel`, `shift-details`, `team-hours`, `phone-overview` specs |
+| 27 | `test:browser-mock`, `test:browser-mock-a11y` with `start:mock` on 4300 after W3 | 0 | browser-mock | cached headless shell 1234 | no regression: 57 axe scans, 67 pixel checks; these scripts do not open `/coverage` yet (S14) |
+| 28 | Playwright probe (not a check): `/coverage` on `start:mock` at 1280x800, 1024x768, 800x900 and 390x844, screenshots in the scratchpad | n/a | manual | cached headless shell 1234 | document 800 high at 1280x800 and the grid not scrolling (scrollHeight 470 = clientHeight 470); no horizontal scroll at any size; used to fix `--ctl`, the day header space, the cell head wrapping and the mock-miss text |
+
 SPEC-04-AC-321 (non-blocking, measured by `ReadVolumeTest`, written to `target/coverage-read-timing.txt`): Mac OS X aarch64, 10 processors, 200 employees, 21 shifts; p95 of 20 warm requests: departments 2 ms, shifts 7 ms, workload 6 ms, employees 5 ms, candidates 10 ms. Measured against Testcontainers PostgreSQL with an in-JVM application, not the compose stack the criterion names.
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| Browser-live checks and full browser acceptance for coverage | later waves | S14, S15 |
+| Browser-live checks and full browser acceptance for coverage; layout-dependent criteria of S9–S13 (sizes, sticky headers, scroll cue, wrapping and ellipsis, 1280x800 rows, axe, German strings, reduced motion, focus visibility, AC-186 scroll reset) | jsdom cannot measure them | S14, S15 |
 | Compose demo start with V005 (existing volume V004 → V005) | not started on purpose until V005 is final (S15 precondition) | S15 |
 | SPEC-04-AC-321 on the compose stack | measured on Testcontainers only | S15 or accept |
 
@@ -76,6 +81,10 @@ W2 lane A (S3–S6), api-live unless noted (check 14): SPEC-04-AC-1–20, 35, 29
 W2 lane A notes: `ProblemWriter` no longer sets `Cache-Control` (SPEC-01-AC-362; the security layer writes it, proven on 401–503). `WorkforceReads.periodsUnscoped` is called only after a scoped read. Wording to reconcile in S17 or a spec revision: SPEC-01 "Cross-module operations" says candidate facts join a `READ COMMITTED` GET, while plan decision D4 (approved) runs the coverage reads `REPEATABLE READ`.
 
 W2 lane B (S7, S8): unit — SPEC-04-AC-39–41, 43, 48–51, 77, 78, 80, 107, 111, 112, 119–123, 219, NFR-8 (`coverage-controller.spec.ts`, `coverage-api.spec.ts`, `berlin.spec.ts`, `week-view.spec.ts`, `auth-boundary-interceptor.spec.ts`; AC-42 implemented, proof in S15); SPEC-02-AC-41, 44–47, 51 (`return-target*.spec.ts`, `styles.spec.ts`); SPEC-03-AC-53, 66 (`shell.spec.ts`, `styles.spec.ts`). AC-111 closes sign-in F11. Browser-mock rows of S7 (SPEC-02-AC-39, 48–50, 52–54; SPEC-03-AC-50–52, 54–58, 61, 62, 64, 65, 67, 68, 70–74; SPEC-04-AC-36, 37) are only partly asserted by the updated smoke and a11y scripts; named assertions are S14.
+
+W3 (S9–S13), single-agent. Implemented, with the unit-level behavior asserted in jsdom through the real page over a fake read API and the contract examples; the measured parts (sizes, sticky positions, ellipsis, scroll cue, wrapping) are not asserted yet and stay owed to S14. IDs per step: SPEC-04-AC-44–47, 52–58, 102–106, 109, 129–131, 143, 145–152, 154, 224, 226, 229–233, 236, 237, 297, 301, 302, 327, 337–341, 347 (S9: `coverage-page.spec.ts`, `view-logic.spec.ts`); AC-50–55, 90–93, 128, 155, 156, 158, 160–163, 165, 168, 171, 173, 175–177, 179, 180, 182–186, 240, 279–290, 292, 293, 304–306, 308, 323, 324, 346 and the panel and drawer rules AC-81, 86–89, 126, 127, 134, 136–139, 187–196 (S10: `calendar-panel.spec.ts`, `grid-nav.spec.ts`); AC-63–65, 68–72, 74–76, 79, 201, 202, 207, 208, 210–213, 221, 238, 239, 241, 248–268, 291, 309, 310, 322, 355–358, 365 (S11: `shift-details.spec.ts`, `view-logic.spec.ts`); AC-82–85, 217, 267, 269–278, 328–336, 348–354, 363, 364 (S12: `team-hours.spec.ts`); AC-95, 97–99, 101, 132, 133, 228, 242–246, 294–296, 300, 303, 342–345, 362 (S13: `phone-overview.spec.ts`). Browser-mock verdicts belong to S14; the verdicts per ID are for `plan-verifier` in S18.
+
+W3 deviations and notes: (1) AC-259 (an assigned employee missing from the candidates) reuses the controller's refetch-once-then-data-changed flow, so `versionState` covers both a version mismatch and a missing assigned employee. (2) Team hours refetches both reads once when workload and directory name different people, then shows data-changed (AC-85). (3) The "Berlin time" statement stands in the calendar header in the Week view and in the Day card in the Day view, so it appears once per surface (AC-341). (4) A mock miss on candidates reads "not available in the mock" (AC-116, AC-258). (5) The tablet Week view's "jump to gap" reveals the element without moving focus (AC-185). (6) Announcements (AC-239–241) use the CDK `LiveAnnouncer`; the shift announcement and candidate announcement are asserted, the clear-selection messages are not. (7) `--ctl` lives on `app-coverage-page` because the drawer renders outside the page frame. (8) Owner decision needed: the initial bundle is 527.08 kB against the 500 kB warning (no error); coverage code is lazy and the growth is the shared Angular chunk. Options: accept the warning, raise the warning budget in `angular.json` (integration owner file), or find the APIs behind the growth. Nothing was changed.
 
 W2 lane B notes: `/coverage` renders no region yet (S9). The default mock opens Cardiology first (server order, AC-39), which has no coverage example, so S9 shows the not-in-mock state there. The sign-in artwork inset changed and the brand tag became narrower; at 600x500 the password placeholder is cut off (for the S16 visual check). Sign-in contrast now passes at 1920x1080, which was an accepted finding of UI-SHELL-01.
 
