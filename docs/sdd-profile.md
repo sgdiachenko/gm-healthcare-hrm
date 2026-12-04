@@ -5,14 +5,15 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 ## Orchestration
 
 - One orchestrator: [HRM delivery workflow](harness/delivery.md), invoked as `/hrm-delivery` in Claude Code or `$hrm-delivery` in Codex. The main session plans, implements, runs checks and integrates.
-- The approved snapshots under `docs/product/v0.2.1/` (feature specification) and `docs/product/v0.2/` (product scope, business rules) are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
+- The approved snapshots under `docs/product/v0.2.3/` (feature specification and business rules) and `docs/product/v0.2.2/` (product scope) are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
+- Design frames and screenshots are not committed. Keep them as private canvas assets and list them in [design-frames.md](design-frames.md); images that `README.md` shows are public GitHub attachments, not files in Git.
 - All role and skill instructions live in this repository. Claude Code discovers `.claude/agents/` and `.claude/skills/`; Codex discovers links to the same skills under `.agents/skills/` and project roles under `.codex/agents/`. Project Claude settings disable the `gm-ai-marketplace-angular-nestjs` plugins (`sdd-engineering`, `architecture-review`, `engineering-paved-path`, `research-tools`) so only the in-repo versions load there. Start HRM sessions without `--add-dir` to other repositories unless a task compares their harness.
 
 ## Paths
 
 | What | Path |
 | --- | --- |
-| Approved baseline | `docs/product/v0.2.1/` (feature specification), `docs/product/v0.2/` (product scope, business rules) (business source: Notion) |
+| Approved baseline | `docs/product/v0.2.3/` (feature specification and business rules), `docs/product/v0.2.2/` (product scope) (business source: Notion) |
 | Changes to approved requirements | `docs/product/change-requests.md` |
 | Technical specs | `specs/` |
 | Documentation index | `docs/README.md` |

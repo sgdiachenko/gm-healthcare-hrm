@@ -14,6 +14,18 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **Evidence:** file, command or test that shows it
 - **Action:** what to do or avoid next time
 
+### 2026-12-04 — GitHub attachments for README images need a created issue
+- **Context:** README images were moved out of Git to `github.com/user-attachments` URLs.
+- **Finding:** files dragged into an unsubmitted new-issue draft got URLs that returned 404 without login; after the issue was created the same URLs returned 200.
+- **Evidence:** `curl -L` on the five URLs before and after issue #13 was created, checksums equal to the removed files.
+- **Action:** create the issue first, then verify every URL anonymously before deleting local images.
+
+### 2026-12-04 — A design canvas can change under you between publishes
+- **Context:** publishing regenerated boards to the Claude Design canvas.
+- **Finding:** the canvas page re-saved `canvas.json` and a board (cosmetic changes) a minute before a publish; the version id also changes after asset uploads.
+- **Evidence:** publish warning on version `1796374977-ff0b`; `list_files` checksums differed only for those two files.
+- **Action:** when the version differs from your last publish, compare checksums and base `canvas.json` on the live copy.
+
 ## What Works
 
 - **2026-11-28** · evals — First model-backed runs (single run each, claude-haiku-5-5 under test, claude-sonnet-5-5 judge): `hrm-postgres` 5/5 practices, `domain-transaction-reviewer` 5/5, `security-reviewer` 5/5, `spring-backend-architecture` 4/5 in two runs (a different practice missed each time), workflow 6/6. Do: use `eval:repeat` before comparing skill versions; one run is not a pass rate. Evidence: `evals/results/history.jsonl` (local, gitignored).
