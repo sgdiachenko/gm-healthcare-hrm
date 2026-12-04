@@ -3,7 +3,7 @@ import {
   CONFIRMATION, EMPLOYEES, FIXTURE_NIGHT, NEXT_WEEK, OVER_LIMIT_POLICY, POLICY, WEEK, WEEK_SHIFTS,
 } from '../fixtures/icu-demo/dataset.ts';
 import { buildExamples, confirmedShifts } from '../fixtures/icu-demo/examples.ts';
-import { drift, readCommitted, renderFiles } from '../fixtures/icu-demo/generate.ts';
+import { drift, readCommitted, readCommittedSeed, renderFiles, renderSeed } from '../fixtures/icu-demo/generate.ts';
 import {
   assignmentsOf, berlinWeekStart, evaluate, plannedMinutes, validateRoster, type Shift,
 } from '../fixtures/icu-demo/rules.ts';
@@ -111,6 +111,7 @@ describe('ICU demo dataset', () => {
 
 describe('generated examples (drift check)', () => {
   it('the committed files equal the generator output', () => expect(drift(renderFiles(), readCommitted())).toEqual([]));
+  it('the committed seed migration equals the generator output', () => expect(drift(renderSeed(), readCommittedSeed())).toEqual([]));
 
   it('reports a changed, a missing and an unexpected file (negative control)', () => {
     const committed = readCommitted();

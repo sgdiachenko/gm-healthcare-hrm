@@ -10,8 +10,28 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Tool & Library Notes
 
+### 2026-12-04 — Hibernate 7.2 logs JDBC exception messages under `org.hibernate.orm.jdbc.error`
+- **Context:** the coverage read failure probes, connection-acquisition failure.
+- **Finding:** switching off `org.hibernate.engine.jdbc.spi.SqlExceptionHelper` is not enough: the WARN with the exception message comes from the logger `org.hibernate.orm.jdbc.error`.
+- **Evidence:** `CoverageReadTest.databaseAndUnexpectedFailuresAnswerStaticProblemsAndLogOnce` failed with the marker message in the log; passes with the logger OFF in `application.yaml`.
+- **Action:** keep that logger OFF; assert leakage on whole captured output, not on the application's own log line.
+
+### 2026-12-04 — A sole array argument is spread over JdbcTemplate varargs
+- **Context:** binding `uuid[]` for `= ANY(?)`.
+- **Finding:** a `UUID[]` passed as the only argument becomes the `Object...` array itself, so each element binds as its own parameter. Typed as `Object`, the array binds as one parameter.
+- **Evidence:** `shared/persistence/SqlValues.uuids`.
+- **Action:** pass SQL arrays through `SqlValues.uuids`.
+
 ## Recurring Errors & Fixes
 
+### 2026-12-04 — Local `java` and `mvn` are not on PATH
+- **Context:** W2 backend work on the owner's machine.
+- **Finding:** a Temurin 25.0.5.1 JDK and Maven 3.9.11 sit in `/private/tmp` (`jdk-25.0.5.1+2`, `apache-maven-3.9.11`, repository `/private/tmp/hrm-m2`). A reboot may remove them.
+- **Evidence:** `JAVA_HOME=/private/tmp/jdk-25.0.5.1+2/Contents/Home /private/tmp/apache-maven-3.9.11/bin/mvn -Dmaven.repo.local=/private/tmp/hrm-m2 -f services/core-api/pom.xml verify`, exit 0.
+- **Action:** look there before recording `mvn verify` as skipped.
+
 ## Session Notes
+
+- **2026-12-04** · shift coverage read, W2 lane A: V005, scheduling rules, five scoped reads; `verify` exit 0 with 72 tests on PostgreSQL 19.
 
 ## Open Questions

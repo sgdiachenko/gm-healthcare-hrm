@@ -1,11 +1,12 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; next: wave W2, steps S3–S8, in a new session)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2: lane A S3–S6 done, lane B S7, S8 in progress)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
 
 - Runtimes used: Node 24.15.0, npm (macOS, Darwin 27.2.0)
+- W2 backend: Temurin 25.0.5.1 and Maven 3.9.11 from `/private/tmp` (repository `/private/tmp/hrm-m2`), Docker 29.1.3, `postgres:19.0-alpine3.23` (Testcontainers)
 
 ## Checks run
 
@@ -20,12 +21,24 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 7 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 98 tests |
 | 8 | Hosted CI on PR #14 at `174c96c`: `contract`, `foundation`, `harness-static` | success | as each job | GitHub Actions | |
 
+| 9 | `mvn -f services/core-api/pom.xml verify` before W2 changes | 0 | unit / api-live | Java 25, PostgreSQL 19 | baseline on `3df8a04` |
+| 10 | `npm --prefix contracts run check` after adding V005 emission | 0 | contract | Node 24.15.0 | 381 tests; the drift check covers V005 |
+| 11 | `git diff --exit-code a87eeff -- …/V004__synthetic_demo_week.sql` | 0 | static | git | SHA-256 pinned in `SeedSteppingTest` |
+| 12 | `mvn … verify` first run with the coverage reads | 1 | api-live | Java 25, PostgreSQL 19 | failing run: Hibernate logged the exception message of a connection failure (SPEC-01-AC-398); fixed in `application.yaml` |
+| 13 | `-Dtest=CoverageReadTest#anAssignmentCommittedDuringAShiftsReadIsNotSeenInPart` with isolation temporarily `READ_COMMITTED` | 1 | api-live | Java 25, PostgreSQL 19 | failing run for SPEC-04-AC-12: body showed version 4 with 1 assigned; isolation restored |
+| 14 | `mvn -f services/core-api/pom.xml verify` | 0 | unit / api-live | Java 25, PostgreSQL 19 | 72 tests |
+| 15 | `validate-responses.mjs` on `live-auth`, `contract-spike`, `coverage-read` captures | 0 | api-live | Node 24.15.0 | 6, 4 and 11 responses; the third is added to `foundation.yml` |
+| 16 | `node scripts/check-uuids.mjs`; `docker compose config --quiet`; `docker compose --profile demo config --quiet` | 0 | static | Node 24.15.0, Docker 29.1.3 | 1647 UUID literals |
+
+SPEC-04-AC-321 (non-blocking, measured by `ReadVolumeTest`, written to `target/coverage-read-timing.txt`): Mac OS X aarch64, 10 processors, 200 employees, 21 shifts; p95 of 20 warm requests: departments 2 ms, shifts 7 ms, workload 6 ms, employees 5 ms, candidates 10 ms. Measured against Testcontainers PostgreSQL with an in-JVM application, not the compose stack the criterion names.
+
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| V005 SQL emission from the generator (D2) | moved from S2 to S3: writing V005 now would break core-api's demo version count before the stepping test exists | S3 |
-| core-api `verify`, database and browser checks | no backend, database or web source changed in W1 | S3–S6, S14, S15 |
+| Browser checks | later waves | S14, S15 |
+| Compose demo start with V005 (existing volume V004 → V005) | not started on purpose until V005 is final (S15 precondition) | S15 |
+| SPEC-04-AC-321 on the compose stack | measured on Testcontainers only | S15 or accept |
 
 ## AC status
 
@@ -48,6 +61,10 @@ CC-1–CC-7 are in the contract (check 4). SPEC-01-AC-92 and the other seed crit
 - 2026-12-04 SPEC-01 revision 3.9 approved by the owner.
 - 2026-12-04 Plan approved by the owner (single-agent). A script check found all 318 in-force SPEC-04 criteria assigned in the plan's traceability table. No code written.
 - 2026-12-04 W1 implemented (single-agent). Deviations: V005 emission moved to S3 (see Skipped or owed); `contracts/AGENTS.md` and `INSIGHTS.md` updated now instead of S17 because the next wave reads them; `.github/workflows/contract.yml` unchanged, as `npm test` includes the drift check.
+
+W2 lane A (S3–S6), api-live unless noted (check 14): SPEC-04-AC-1–20, 35, 298, 325, 326 (`CoverageReadTest`, `LoweredLimitTest`); AC-21–33 unit (`EligibilityRulesTest`, `ArchitectureTest`); AC-34 (`PreConfirmationFixtureTest`); AC-118, SPEC-01-AC-500 (`SeedExampleEquivalenceTest`); AC-315, SPEC-01-AC-216, 218, 220, 284, 454, 488–493, 495–499 (`SeedSteppingTest`, `SchemaIntegrationTest`); SPEC-01-AC-92, 494 (`SeedRulesTest`); AC-14 (`SchedulingPolicyStartupTest`); AC-317, NFR-7 (`ReadVolumeTest`); SPEC-01-AC-482 (`TimeZoneIndependenceTest`); AC-362 static (`CacheHeaderSourceTest`). Verdicts per ID are for `plan-verifier` in S18. SPEC-01-AC-361 and 363 are covered for the operations that exist; the write and optimization operations are not built.
+
+W2 lane A notes: `ProblemWriter` no longer sets `Cache-Control` (SPEC-01-AC-362; the security layer writes it, proven on 401–503). `WorkforceReads.periodsUnscoped` is called only after a scoped read. Wording to reconcile in S17 or a spec revision: SPEC-01 "Cross-module operations" says candidate facts join a `READ COMMITTED` GET, while plan decision D4 (approved) runs the coverage reads `REPEATABLE READ`.
 
 ## Review ledger
 

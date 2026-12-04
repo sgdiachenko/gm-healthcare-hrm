@@ -9,7 +9,7 @@ The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`
 ## Commands (verified on Node 24.15.0)
 - install: `npm --prefix contracts ci` · signatures: `npm --prefix contracts audit signatures`
 - everything in order: `npm --prefix contracts run check` (fixtures:check → lint → bundle → generate → typecheck → test)
-- generated ICU examples: `npm --prefix contracts run fixtures` (writes `examples/icu/` from `fixtures/icu-demo/`) · drift check: `npm --prefix contracts run fixtures:check` (also a test in `test/icu-demo.test.ts`)
+- generated ICU examples: `npm --prefix contracts run fixtures` (writes `examples/icu/` and `../services/core-api/src/main/resources/db/seed/V005__synthetic_icu_demo_state.sql` from `fixtures/icu-demo/`) · drift check: `npm --prefix contracts run fixtures:check` (also a test in `test/icu-demo.test.ts`)
 - lint and examples: `npm --prefix contracts run lint` · bundle: `npm --prefix contracts run bundle` (→ `dist/openapi.json`) · generate: `npm --prefix contracts run generate` (orval reads `dist/openapi.json`, so bundle first; → `generated/client/`, `generated/zod/`) · typecheck: `npm --prefix contracts run typecheck` (strict `tsc`) · test: `npm --prefix contracts test`
 - targeted: `npm --prefix contracts test -- <file>` (path relative to `contracts/`), only after `run bundle`; `test/mock.test.ts` also needs `run generate` (it imports the generated zod schemas).
 - runtime needed: none (no server, database or browser).
@@ -37,7 +37,7 @@ The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`
 
 ## Do not touch
 - `generated/`, `dist/` — rebuilt by `run generate` and `run bundle`; edits are lost.
-- `examples/icu/` — rebuilt by `run fixtures`; edit `fixtures/icu-demo/` instead.
+- `examples/icu/` and the V005 seed file — rebuilt by `run fixtures`; edit `fixtures/icu-demo/` instead. Once V005 has run on a database, a dataset change that alters it needs a new migration (Flyway checksum).
 - Approved error codes and identity names (`SHIFT_VERSION_CONFLICT`, `ASSIGNMENT_ID_REUSED`, `PROPOSAL_STALE`, `assignmentId`, `optimizationId`, `expectedShiftVersion`, `expectedProposalVersion`) — ADR-0001 decision 2; SPEC-01 OQ-7 (closed in revision 3.5).
 - `.npmrc` `ignore-scripts=true` — the only install scripts (`esbuild`, `fsevents`) are not needed (see `INSIGHTS.md`).
 

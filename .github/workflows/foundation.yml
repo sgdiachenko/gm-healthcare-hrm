@@ -46,6 +46,8 @@ jobs:
         working-directory: services/core-api
       - run: node src/test/contract/validate-responses.mjs target/contract-spike-responses.json
         working-directory: services/core-api
+      - run: node src/test/contract/validate-responses.mjs target/coverage-read-responses.json
+        working-directory: services/core-api
       - run: node scripts/check-uuids.mjs
         working-directory: services/core-api
 
