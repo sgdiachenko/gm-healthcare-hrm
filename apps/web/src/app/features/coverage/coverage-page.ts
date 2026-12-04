@@ -1,4 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { CoverageController } from './coverage-controller';
 
-@Component({ selector: 'app-coverage-page', template: '' })
-export class CoveragePage {}
+/** Route component of `/coverage`; its regions follow. */
+@Component({ selector: 'app-coverage-page', providers: [CoverageController], template: '' })
+export class CoveragePage {
+  protected readonly coverage = inject(CoverageController);
+}

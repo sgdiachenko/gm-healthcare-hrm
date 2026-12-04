@@ -60,7 +60,15 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-04 — Sign-in brand panel contrast depends on the artwork inset
+- **Context:** removing the artwork-only media rules (SPEC-02-AC-51) and moving to the 12/16 type scale.
+- **Finding:** without the old 1024–1440 inset the heart sits under `.brand-copy h2` (1.4:1 at 1440), and a 12 px, widely tracked `.brand-tag` overflows the 400 px panel at 1024. One inset (`14% 0 32%`) for the two-column layout and a narrower tag pass every viewport, 1920x1080 included, so the failure of 2026-12-02 no longer applies.
+- **Evidence:** `test:browser-mock-a11y` with 1920x1080 and the R2 viewports: 57 axe scans, 67 pixel checks, minimum 5.6:1.
+- **Action:** run `test:browser-mock-a11y` after any sign-in layout or type change; it scrolls brand text into view before clipping.
+
 ## Session Notes
+
+- 2026-12-04 — Shift coverage W2 lane B: shell and sign-in R2, return target, auth epoch (closes sign-in F11), coverage data layer; unit 130, browser-mock and intercepted scripts pass.
 
 - 2026-12-01 — Closed SPEC-02-AC-13/22/32/34: axe/focus/zoom browser audit, cross-tab session revalidation, CI typecheck sync fix.
 - 2026-12-02 — UI-SHELL-01 (SPEC-03): shell implemented and checked (unit, lint, builds, browser-mock, browser-live); architecture and security reviews done, plan-verifier verdict PARTIAL; owed AC-37 manual contrast review and the owner decisions in the evidence file (AC-36 order, AC-19/47 sentence placement, tooltip wording).
