@@ -37,6 +37,7 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 21 | `test:browser-mock` and `test:browser-mock-a11y` with `start:mock` on 4300 (`HRM_MOCK_URL`; 4200 belongs to the Docker demo) | 0 | browser-mock | cached headless shell 1234 via `PLAYWRIGHT_CHROMIUM_EXECUTABLE` | 57 axe scans, 67 brand-text pixel checks (min 5.6:1), 1920x1080 and the SPEC-02 R2 sizes added |
 | 22 | `test:browser-mock-errors` with `start` on 4201 | 0 | browser-mock (intercepted) | same | |
 | 23 | `npm --prefix evals run eval:static`; `npm --prefix contracts run check` | 0 | static / contract | Node 24.15.0 | 98 and 381 tests |
+| 24 | Hosted CI on PR #14 at `e227690`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `core-api` includes the new coverage response validation |
 
 SPEC-04-AC-321 (non-blocking, measured by `ReadVolumeTest`, written to `target/coverage-read-timing.txt`): Mac OS X aarch64, 10 processors, 200 employees, 21 shifts; p95 of 20 warm requests: departments 2 ms, shifts 7 ms, workload 6 ms, employees 5 ms, candidates 10 ms. Measured against Testcontainers PostgreSQL with an in-JVM application, not the compose stack the criterion names.
 
