@@ -26,11 +26,23 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Codebase Patterns
 
+### 2026-12-05 — A coverage data region is `app-data-region` plus a pure view model
+- **Context:** calendar, summary, shift details, team hours and the phone overview each repeated loading, failure, stale and retry-focus markup.
+- **Finding:** `region-view.ts` maps a query to `RegionView`; `ui/data-region.ts` renders the states, runs `(retry)` and moves focus to `[focusTo]`. Content goes in `ng-template[appRegionContent]`, because projected content is created even while hidden. What a region shows is built in pure `*-model.ts` files; the stateful ones sit in component-level controllers.
+- **Evidence:** `presentation-models.spec.ts` and the unchanged W3 specs pass.
+- **Action:** add a region this way; do not call `app-region-state` or `keepFocusAfter` from a feature view.
+
 ### 2026-12-05 — Coverage views switch on one `Viewport` service, and tests set its size
 - **Context:** SPEC-04 changes layout at 600, 1024 and 1280 px and at 700 px height, and jsdom has no `matchMedia`.
 - **Finding:** `shared/layout/viewport.ts` holds `width` and `height` signals from `window.innerWidth` and `resize`; its computed `layout`, `phone`, `drawer`, `dayViewOffered` and `short` are the only switches. A test calls `TestBed.inject(Viewport).set(w, h)` before mounting. CSS keeps the same four breakpoints, which `styles.spec.ts` enforces.
 - **Evidence:** `calendar-panel.spec.ts` resizes 1280 → 1100 → 1400 with a selected shift; the drawer opens and closes and the URL keeps the shift.
 - **Action:** Do not add `matchMedia` or a second breakpoint list in a component.
+
+### 2026-12-05 — The initial bundle warning is 560 kB
+- **Context:** shift coverage W3 raised the initial bundle from 496.74 kB to 527.08 kB, above the 500 kB warning, while every coverage module stayed in the lazy chunk.
+- **Finding:** the growth is the shared Angular framework chunk, which grows with the APIs the lazy route uses; the 1 MB error budget is unchanged.
+- **Evidence:** stash builds before and after W3; `ng build` after the W4 refactor reports 526.16 kB initial and a 112.80 kB coverage chunk.
+- **Action:** the owner raised `maximumWarning` to 560 kB (2026-12-05). If the warning returns, find what grew before raising it again.
 
 ## Tool & Library Notes
 
@@ -71,6 +83,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** Keep Inter self-hosted (SIL OFL, licence beside the file, Latin subset incl. German umlauts, no npm dependency); do not rely on a locally installed font.
 
 ## Recurring Errors & Fixes
+
+### 2026-12-05 — A test that reads today's date passed in CI on Friday and failed on Saturday
+- **Context:** the drawer close test of `calendar-panel.spec.ts` on the demo week 2026-11-30.
+- **Finding:** the Day view reset to "today" when the selection was cleared, so the closed Friday shift was gone and focus had no target (a real AC-127 defect). It only showed when today was another day of that week.
+- **Evidence:** 246/247 on unchanged `21ea9b0` on 2026-12-05; the test now pins the date with `vi.useFakeTimers({ toFake: ['Date'] })` and fails without the `day-view.ts` fix.
+- **Action:** pin the date in any test or browser script whose view depends on today.
 
 ### 2026-12-05 — A template reference variable hides the component member of the same name
 - **Context:** `#search` on `<app-name-search>` next to a `search()` `viewChild` signal in the same template.

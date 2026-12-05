@@ -1,64 +1,32 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, inject, viewChild } from '@angular/core';
-import { ReadFailure } from '../../shared/api/read-failure';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
-import { formatDuration } from '../../shared/time/berlin';
 import { CoverageController } from './coverage-controller';
-import { workloadFigures } from './workload-view';
-import { coverageOf } from './week-view';
-import { keepFocusAfter } from './ui/focus';
+import { regionView } from './region-view';
+import { WORKLOAD_COPY, summaryFigures } from './summary-model';
+import { DataRegion } from './ui/data-region';
 import { Icon } from './ui/icon';
-import { RegionState } from './ui/region-state';
 
 /**
- * The week summary: coverage, staffing gaps, planned workload and staff above the weekly limit, each with label, value
- * and qualifier (SPEC-04-AC-56–58, AC-129–131, AC-149–154, AC-297, AC-301, AC-302). Four figures in one row from 1280 px
- * unless short, otherwise a compact strip of the same figures in the same order.
+ * The week summary: four figures in one row from 1280 px unless short, otherwise a compact strip of the same figures in
+ * the same order.
  */
 @Component({
   selector: 'app-week-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RegionState],
+  imports: [DataRegion, Icon],
   template: `
     <section class="sum" [class.compact]="compact()" aria-labelledby="sum-title">
       <h2 id="sum-title" class="sr" #heading tabindex="-1">Week summary</h2>
-      <div class="fig" role="group" aria-labelledby="f-cov">
-        <span class="lab" id="f-cov">Coverage</span>
-        @if (c.shifts.isPending()) { <span class="val">…</span><span class="qual">Loading</span> }
-        @else if (!shifts()) { <span class="val">–</span><span class="qual">Not shown</span> }
-        @else if (empty()) { <span class="val">–</span><span class="qual">Not planned</span> }
-        @else { <span class="val"><span class="sr">{{ totals().assigned }} assigned of {{ totals().required }} required</span><span aria-hidden="true">{{ totals().assigned }} / {{ totals().required }}</span></span><span class="qual">assigned / required</span> }
-      </div>
-      <div class="fig" role="group" aria-labelledby="f-gap">
-        <span class="lab" id="f-gap">Staffing gaps</span>
-        @if (c.shifts.isPending()) { <span class="val">…</span><span class="qual">Loading</span> }
-        @else if (!shifts()) { <span class="val">–</span><span class="qual">Not shown</span> }
-        @else if (empty()) { <span class="val">–</span><span class="qual">Not planned</span> }
-        @else { <span class="val">@if (totals().openPlaces > 0) { <app-icon name="warning" /> } @else { <app-icon name="check" /> }{{ totals().openPlaces }} open</span>
-          <span class="qual">in {{ totals().shiftsWithGap }} of {{ totals().shifts }} shifts</span> }
-      </div>
-      <div class="fig" role="group" aria-labelledby="f-hrs">
-        <span class="lab" id="f-hrs">Planned workload</span>
-        @if (empty()) { <span class="val">–</span><span class="qual">Not planned</span> }
-        @else if (c.workload.data()) { <span class="val">{{ planned() }}</span><span class="qual">planned, not worked</span> }
-        @else if (c.workload.isPending()) { <span class="val">…</span><span class="qual">Loading</span> }
-        @else { <span class="val">–</span><span class="qual">Not shown</span> }
-      </div>
-      <div class="fig" role="group" aria-labelledby="f-over">
-        <span class="lab" id="f-over">Staff above the weekly limit</span>
-        @if (empty()) { <span class="val">–</span><span class="qual">Not planned</span> }
-        @else if (figures(); as f) {
-          <span class="val">@if (f.aboveLimit > 0) { <app-icon name="warning" /> }{{ f.aboveLimit }}</span>
-          <span class="qual">@if (f.sharedLimit !== undefined) { over {{ limit(f.sharedLimit) }} per week } @else { over their weekly limit }</span>
-        } @else if (c.workload.isPending()) { <span class="val">…</span><span class="qual">Loading</span> }
-        @else { <span class="val">–</span><span class="qual">Not loaded</span> }
-      </div>
+      @for (figure of figures(); track figure.id) {
+        <div class="fig" role="group" [attr.aria-labelledby]="figure.id">
+          <span class="lab" [id]="figure.id">{{ figure.label }}</span>
+          <span class="val">@if (figure.icon; as icon) { <app-icon [name]="icon" /> }@if (figure.spoken; as spoken) {<span class="sr">{{ spoken }}</span><span aria-hidden="true">{{ figure.value }}</span>} @else {{{ figure.value }}}</span>
+          <span class="qual">{{ figure.qualifier }}</span>
+        </div>
+      }
     </section>
-    @if (c.workload.isError() && !c.workload.data()) {
-      <app-region-state kind="alert" title="Workload did not load" explanation="Planned hours and over-limit marks are not shown. Try again." [reference]="reference()" (action)="retry()" />
-    } @else if (c.workload.isRefetchError()) {
-      <app-region-state kind="stale" title="Workload may be out of date." (action)="retry()" />
-    }
-    @if (c.shifts.isError() && !c.shifts.data() && c.workload.data()) { <p class="note">Shift figures are not shown.</p> }`,
+    <app-data-region [view]="workload()" [copy]="copy" [focusTo]="heading" (retry)="retry()" />
+    @if (shiftFiguresMissing()) { <p class="note">Shift figures are not shown.</p> }`,
   styles: `
     :host { display: block; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -74,22 +42,21 @@ import { RegionState } from './ui/region-state';
   `,
 })
 export class WeekSummary {
-  protected readonly c = inject(CoverageController);
+  private readonly coverage = inject(CoverageController);
   private readonly vp = inject(Viewport);
-  private readonly injector = inject(Injector);
-  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  protected readonly copy = WORKLOAD_COPY;
 
   protected readonly compact = computed(() => this.vp.layout() !== 'wide' || this.vp.short());
-  protected readonly shifts = computed(() => this.c.shifts.data());
-  protected readonly empty = computed(() => this.shifts()?.length === 0);
-  protected readonly totals = computed(() => coverageOf(this.shifts() ?? []));
-  protected readonly figures = computed(() => { const w = this.c.workload.data(); return w && workloadFigures(w); });
-  protected readonly planned = computed(() => formatDuration(this.figures()?.plannedMinutes ?? 0));
-  protected limit = formatDuration;
-  protected reference = () => { const e = this.c.workload.error(); return e instanceof ReadFailure ? e.supportReference : undefined; };
+  protected readonly figures = computed(() => summaryFigures({
+    shifts: { data: this.coverage.shifts.data(), pending: this.coverage.shifts.isPending() },
+    workload: { data: this.coverage.workload.data(), pending: this.coverage.workload.isPending() },
+  }));
+  /** Only the states of the workload read; the figures stay on screen whatever happens to it. */
+  protected readonly workload = computed(() => {
+    const query = this.coverage.workload;
+    return regionView(query.isError() && !query.data() ? 'error' : 'ready', { stale: query.isRefetchError(), error: query.error() });
+  });
+  protected readonly shiftFiguresMissing = computed(() => this.coverage.shifts.isError() && !this.coverage.shifts.data() && !!this.coverage.workload.data());
 
-  protected retry(): void {
-    void this.c.workload.refetch();
-    keepFocusAfter(() => this.heading().nativeElement, this.injector);
-  }
+  protected retry(): void { void this.coverage.workload.refetch(); }
 }

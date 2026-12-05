@@ -1,14 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, inject, viewChild } from '@angular/core';
-import type { ShiftSummary } from '../../shared/api/coverage-api';
-import { ReadFailure } from '../../shared/api/read-failure';
-import { berlinDate } from '../../shared/time/berlin';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CoverageController } from './coverage-controller';
-import { dayMonth, endDateNote, timeRange, timeStatement, typeLabel, weekdayShort } from './format';
-import { overLimitFirst } from './shift-view';
-import { coverageOf } from './week-view';
-import { keepFocusAfter } from './ui/focus';
+import { timeStatement } from './format';
+import { PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
+import { queryRegion } from './region-view';
+import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
-import { RegionState } from './ui/region-state';
+import { coverageOf } from './week-view';
 
 /**
  * The phone overview (below 600 px): free slots, the week's shifts as expandable cards, over-limit marks, and one line
@@ -18,47 +15,44 @@ import { RegionState } from './ui/region-state';
 @Component({
   selector: 'app-phone-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, RegionState],
+  imports: [DataRegion, Icon, RegionContent],
   template: `
     <section aria-labelledby="ph-title">
       <h2 id="ph-title" #heading tabindex="-1" class="sr">Shifts of the week</h2>
-      @if (c.shifts.isPending()) { <app-region-state kind="loading" title="Loading shifts" /> }
-      @else if (c.shifts.isError() && !c.shifts.data()) {
-        <app-region-state kind="alert" title="The shifts did not load" explanation="Coverage for this week is not shown. Try again." [reference]="reference()" (action)="retry()" />
-      } @else if (c.shifts.data(); as shifts) {
-        @if (c.shifts.isRefetchError()) { <app-region-state kind="stale" title="These shifts may be out of date." (action)="retry()" /> }
-        @if (shifts.length === 0) {
-          <div class="warn" role="status"><app-icon name="warning" [size]="20" /><div><p>Shifts for this week are not planned yet, so coverage is unknown.</p>
-            <button class="cv-btn" type="button" (click)="c.previousWeek()">Previous week</button></div></div>
-        } @else {
-          <p class="free"><strong>{{ free() }} free {{ free() === 1 ? 'slot' : 'slots' }}</strong><span class="time">{{ statement() }}</span></p>
-          @if (c.over() === undefined) {
-            <p class="info"><app-icon name="warning" /> Over-limit information is not loaded. <button class="cv-btn" type="button" (click)="reloadWorkload()">Retry</button></p>
-          }
-          <ul class="cards">
-            @for (shift of shifts; track shift.id) {
-              @let open = c.shift()?.id === shift.id;
-              <li class="card" [class.gap]="shift.staffingGap > 0">
-                <button type="button" class="head" [attr.aria-expanded]="open" (click)="toggle(shift.id, open)">
-                  <span class="line"><strong>{{ weekday(shift) }} {{ day(shift) }}</strong> {{ type(shift) }} {{ range(shift) }}@if (end(shift); as e) { <span class="end"> · {{ e }}</span> }</span>
-                  <span class="line">{{ shift.assignedHeadcount }} / {{ shift.requiredHeadcount }} ·
-                    @if (shift.staffingGap > 0) { <app-icon name="warning" [size]="14" /> Gap {{ shift.staffingGap }} } @else { <app-icon name="check" [size]="14" /> Covered }
-                    @if (overCount(shift) > 0) { <span class="over"><app-icon name="warning" [size]="14" /><span class="sr">{{ overCount(shift) }} over limit</span></span> }</span>
-                  <app-icon [name]="open ? 'up' : 'down'" />
-                </button>
-                @if (open) {
-                  <div class="detail">
-                    @if (shift.staffingGap > 0) { <p>{{ shift.staffingGap }} free {{ shift.staffingGap === 1 ? 'slot' : 'slots' }}</p> }
-                    <ul class="names">@for (name of names(shift); track name.id) {
-                      <li [class.over]="name.over">@if (name.over) { <app-icon name="warning" [size]="14" /> }{{ name.displayName }}@if (name.over) { · over limit }</li>
-                    }</ul>
-                  </div>
-                }
-              </li>
+      <app-data-region [view]="plan()" [copy]="copy" [focusTo]="heading" (retry)="retry()">
+        <ng-template [appRegionContent]="plan()">
+          @if (cards().length === 0) {
+            <div class="warn" role="status"><app-icon name="warning" [size]="20" /><div><p>Shifts for this week are not planned yet, so coverage is unknown.</p>
+              <button class="cv-btn" type="button" (click)="previousWeek()">Previous week</button></div></div>
+          } @else {
+            <p class="free"><strong>{{ free() }} free {{ free() === 1 ? 'slot' : 'slots' }}</strong><span class="time">{{ statement() }}</span></p>
+            @if (overUnknown()) {
+              <p class="info"><app-icon name="warning" /> Over-limit information is not loaded. <button class="cv-btn" type="button" (click)="reloadWorkload()">Retry</button></p>
             }
-          </ul>
-        }
-      }
+            <ul class="cards">
+              @for (card of cards(); track card.id) {
+                <li class="card" [class.gap]="card.gap > 0">
+                  <button type="button" class="head" [attr.aria-expanded]="card.open" (click)="toggle(card)">
+                    <span class="line"><strong>{{ card.day }}</strong> {{ card.time }}@if (card.end) { <span class="end"> · {{ card.end }}</span> }</span>
+                    <span class="line">{{ card.headcount }} ·
+                      @if (card.gap > 0) { <app-icon name="warning" [size]="14" /> Gap {{ card.gap }} } @else { <app-icon name="check" [size]="14" /> Covered }
+                      @if (card.overCount > 0) { <span class="over"><app-icon name="warning" [size]="14" /><span class="sr">{{ card.overCount }} over limit</span></span> }</span>
+                    <app-icon [name]="card.open ? 'up' : 'down'" />
+                  </button>
+                  @if (card.open) {
+                    <div class="detail">
+                      @if (card.gap > 0) { <p>{{ card.gap }} free {{ card.gap === 1 ? 'slot' : 'slots' }}</p> }
+                      <ul class="names">@for (name of card.names; track name.id) {
+                        <li [class.over]="name.over">@if (name.over) { <app-icon name="warning" [size]="14" /> }{{ name.displayName }}@if (name.over) { · over limit }</li>
+                      }</ul>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </ng-template>
+      </app-data-region>
       <p class="note">For schedule work, use a tablet or a computer.</p>
     </section>`,
   styles: `
@@ -87,23 +81,18 @@ import { RegionState } from './ui/region-state';
   `,
 })
 export class PhoneOverview {
-  protected readonly c = inject(CoverageController);
-  private readonly injector = inject(Injector);
-  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly coverage = inject(CoverageController);
+  protected readonly copy = PHONE_COPY;
 
-  protected readonly free = computed(() => coverageOf(this.c.shifts.data() ?? []).openPlaces);
-  protected readonly statement = computed(() => timeStatement(this.c.week()));
-  protected type = (shift: ShiftSummary) => typeLabel(shift.shiftType);
-  protected range = timeRange;
-  protected end = endDateNote;
-  protected weekday = (shift: ShiftSummary) => weekdayShort(berlinDate(shift.startsAt));
-  protected day = (shift: ShiftSummary) => dayMonth(berlinDate(shift.startsAt));
-  protected names = (shift: ShiftSummary) => overLimitFirst(shift, this.c.over());
-  protected overCount = (shift: ShiftSummary) => this.names(shift).filter((name) => name.over).length;
-  protected reference = () => { const e = this.c.shifts.error(); return e instanceof ReadFailure ? e.supportReference : undefined; };
+  protected readonly plan = computed(() => queryRegion(this.coverage.shifts));
+  protected readonly cards = computed(() => phoneCards(this.plan().data ?? [], this.coverage.over(), this.coverage.shift()?.id));
+  protected readonly free = computed(() => coverageOf(this.plan().data ?? []).openPlaces);
+  protected readonly statement = computed(() => timeStatement(this.coverage.week()));
+  protected readonly overUnknown = computed(() => this.coverage.over() === undefined);
 
   /** Tapping the expanded shift collapses it and removes `shift` from the URL (AC-133). */
-  protected toggle(id: string, open: boolean): void { this.c.selectShift(open ? null : id); }
-  protected retry(): void { void this.c.shifts.refetch(); keepFocusAfter(() => this.heading().nativeElement, this.injector); }
-  protected reloadWorkload(): void { void this.c.workload.refetch(); }
+  protected toggle(card: PhoneCard): void { this.coverage.selectShift(card.open ? null : card.id); }
+  protected previousWeek(): void { this.coverage.previousWeek(); }
+  protected retry(): void { void this.coverage.shifts.refetch(); }
+  protected reloadWorkload(): void { void this.coverage.workload.refetch(); }
 }
