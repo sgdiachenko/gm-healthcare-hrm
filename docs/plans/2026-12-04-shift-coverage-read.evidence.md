@@ -50,6 +50,8 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 49 | `test:browser-coverage-mock` on `start:mock` 4300 | 0 | browser-mock | same | AC-113, 116, 299, 313, 314; SPEC-03-AC-50, 67 |
 | 50 | `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` | 0 | browser-mock | same | no regression; 57 axe scans |
 | 51 | `run typecheck`, `run lint`, `run build`, `run build:mock`; `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | initial bundle 526.30 kB under the 560 kB warning; coverage chunk 113.94 kB; `sign-in.css` 6.81 kB over its 6 kB warning; 98 harness tests |
+| 52 | Hosted CI on PR #14 at `ce9385d`, then the next fix commit | 1 | browser-mock (intercepted) | GitHub Actions, ubuntu | two races in the new scripts, not in the product: AC-226 read a skeleton that had left the document; AC-316 measured the candidates list while waiting for the team list. Both now wait for the named list |
+| 53 | Hosted CI on PR #14 at `34ea281`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `web` runs 72, 5, 7 and 6 named coverage assertions |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -70,7 +72,6 @@ Owner instructions for the wave: refactor the coverage frontend without behaviou
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | Browser-live checks for coverage | needs the demo API | S15 |
-| Hosted CI run of the new coverage browser steps | after the push | S15 session |
 | Compose demo start with V005 (existing volume V004 → V005) | not started on purpose until V005 is final (S15 precondition) | S15 |
 | SPEC-04-AC-321 on the compose stack | measured on Testcontainers only | S15 or accept |
 
