@@ -8,6 +8,12 @@ const browser = await launch();
 const sum = (list, key) => list.reduce((total, entry) => total + entry[key], 0);
 const text = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ').trim();
 
+/** Picks a department in the Angular Material select by its ID's name. */
+async function chooseDepartment(page, id) {
+  await page.locator('.cv-dept mat-select').click();
+  await page.locator('.cv-dept-panel mat-option').filter({ hasText: data.departments.find((entry) => entry.id === id).name }).click();
+}
+
 /** Signs in on the mock, opens coverage from the landing page and selects the ICU. */
 async function coverage({ width = 1280, height = 800, exampleSet = 'default', department = ICU } = {}) {
   const context = await browser.newContext({ viewport: { width, height } });
@@ -19,8 +25,8 @@ async function coverage({ width = 1280, height = 800, exampleSet = 'default', de
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await page.locator('main a[href^="/coverage"]').click();
-  await page.locator('.cv-dept select option').nth(1).waitFor({ state: 'attached' });
-  if (department) await page.locator('.cv-dept select').selectOption(department);
+  await page.locator('app-calendar-region, app-phone-overview, app-region-state').first().waitFor();
+  if (department) await chooseDepartment(page, department);
   return { page, context };
 }
 const scene = async (options, body) => { const { page, context } = await coverage(options); try { await body(page); } finally { await context.close(); } };

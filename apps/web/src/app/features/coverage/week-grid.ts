@@ -20,12 +20,12 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     <div class="frame" [class.more]="moreToRight()">
       <div #scroller class="scroller" role="group" aria-label="Weekly shift plan" (keydown)="onKey($event)" (scroll)="measure()">
         <div class="grid">
-          <div class="corner" aria-hidden="true"></div>
+          <div class="corner" aria-hidden="true">Shift</div>
           @for (day of days(); track day.date) {
             <div class="dh"><span class="wd">{{ weekday(day.date) }}</span>&nbsp;<span>{{ monthDay(day.date) }}</span>@if (offsets(day.date); as o) { <span class="off">{{ o }}</span> }</div>
           }
           @for (type of types; track type) {
-            <div class="rh">{{ label(type) }}</div>
+            <div class="rh"><b>{{ label(type) }}</b><span>{{ hint(type) }}</span></div>
             @for (day of days(); track day.date) {
               <div class="cell">
                 @for (shift of shiftsOf(day.shifts, type); track shift.id) {
@@ -42,16 +42,17 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   styles: `
     :host { display: block; min-height: 0; }
     .frame { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    .scroller { flex: 1; overflow: auto; min-height: 0; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
-    .grid { display: grid; grid-template-columns: 64px repeat(7, minmax(148px, 1fr)); grid-template-rows: auto repeat(3, minmax(max-content, 1fr)); min-width: min-content; min-height: 100%; }
-    @media (min-width: 1024px) { .grid { grid-template-columns: 72px repeat(7, minmax(0, 1fr)); } }
-    .corner, .dh { position: sticky; top: 0; z-index: 3; background: #f4f7fa; border-bottom: 1px solid #d5dce5; }
-    .corner { left: 0; z-index: 4; }
-    .dh { padding: 6px 8px; font-size: 12px; line-height: 16px; color: #526176; }
-    .wd { font-weight: 600; color: #172334; }
-    .off { display: block; }
-    .rh { position: sticky; left: 0; z-index: 2; padding: 8px 6px; background: #f4f7fa; border-right: 1px solid #d5dce5; border-bottom: 1px solid #d5dce5; font-size: 12px; line-height: 16px; font-weight: 600; }
-    .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #e6ebf1; border-right: 1px solid #e6ebf1; min-width: 0; }
+    .scroller { display: flex; flex: 1; flex-direction: column; overflow: auto; min-height: 0; background: #fff; }
+    .grid { display: grid; grid-template-columns: 64px repeat(7, minmax(148px, 1fr)); grid-template-rows: auto repeat(3, minmax(max-content, 1fr)); flex: 1 0 auto; min-width: min-content; }
+    @media (min-width: 1024px) { .grid { grid-template-columns: 76px repeat(7, minmax(0, 1fr)); } }
+    .corner, .dh { position: sticky; top: 0; z-index: 3; background: #f8fafc; border-bottom: 1px solid #dde4ed; }
+    .corner { left: 0; z-index: 4; padding: 8px 10px; border-right: 1px solid #dde4ed; font-size: 12px; line-height: 16px; font-weight: 600; color: #526176; }
+    .dh { padding: 5px 8px; font-size: 14px; line-height: 20px; color: #526176; }
+    .wd { font-weight: 700; color: #172334; }
+    .off { display: block; font-size: 12px; line-height: 16px; }
+    .rh { position: sticky; left: 0; z-index: 2; display: grid; align-content: start; gap: 2px; padding: 8px; background: #fff; border-right: 1px solid #dde4ed; border-bottom: 1px solid #dde4ed; font-size: 14px; line-height: 20px; }
+    .rh span { font-size: 12px; line-height: 16px; color: #526176; }
+    .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #e8edf3; min-width: 0; }
     .none { display: grid; place-items: center; min-height: 40px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f4f7fa 0 6px, #e9eef4 6px 12px); }
     .more .scroller { box-shadow: inset -12px 0 10px -10px rgba(23, 35, 52, .35); }
     .cue { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: #526176; }
@@ -97,6 +98,7 @@ export class WeekGrid {
   protected weekday = weekdayShort;
   protected monthDay = dayMonth;
   protected label = typeLabel;
+  protected hint = (type: (typeof SHIFT_TYPES)[number]) => ({ EARLY: 'Morning start', LATE: 'Afternoon start', NIGHT: 'Ends next day' })[type];
   protected shiftsOf = (shifts: readonly ShiftSummary[], type: string) => shifts.filter((shift) => shift.shiftType === type);
   protected offsets = (date: string) => { const o = dayOffsets(date); return o.length > 1 ? o.join(', ') : undefined; };
 

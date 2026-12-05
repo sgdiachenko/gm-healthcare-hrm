@@ -19,7 +19,7 @@ import { NoMatch } from './ui/no-match';
     <header class="top">
       <div class="titles">
         <h2 id="panel-title" data-panel-title tabindex="-1" #heading>Team hours</h2>
-        <p class="sub">{{ team.departmentName() }} · Week {{ team.week() }}</p>
+        <p class="sub wk">{{ team.departmentName() }} · Week {{ team.week() }}</p>
         @if (team.totals(); as totals) {
           <p class="sub">{{ totals.planned }} planned, not worked</p>
           <p class="sub">{{ totals.withHours }} with hours · {{ totals.without }} without</p>
@@ -58,23 +58,25 @@ import { NoMatch } from './ui/no-match';
     </div>`,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
-    .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 8px; background: #fff; border-bottom: 1px solid #e6ebf1; }
-    h2 { margin: 0; font-size: 16px; line-height: 24px; }
+    .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 10px; background: #fff; border-bottom: 1px solid #e8edf3; }
+    h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; font-variant-caps: all-small-caps; color: #526176; }
     h2:focus { outline: none; }
-    .sub { margin: 0; color: #526176; }
-    .close { padding: 0; width: var(--ctl, 32px); justify-content: center; }
-    app-name-search { padding: 8px 16px; }
+    .wk { margin: 2px 0 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+    .sub { margin: 0; font-size: 12px; line-height: 16px; color: #526176; }
+    .close { padding: 0; width: var(--ctl, 32px); justify-content: center; border-color: transparent; }
+    app-name-search { padding: 10px 16px 4px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
-    .group h3 { position: sticky; top: 0; z-index: 1; margin: 0; background: #fff; font-size: 14px; line-height: 20px; }
-    .head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--ctl, 32px); border: 0; border-bottom: 1px solid #d5dce5; padding: 0; background: #fff; color: #172334; font-weight: 600; text-align: left; }
-    .list { display: grid; gap: 6px; padding: 6px 0; }
-    .entry { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid #d5dce5; border-radius: 6px; overflow-wrap: anywhere; }
-    .nm { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+    .group h3 { position: sticky; top: 0; z-index: 1; margin: 0; background: #fff; font-size: 12px; line-height: 16px; }
+    .head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--ctl, 32px); border: 0; border-bottom: 1px solid #dde4ed; padding: 0; background: #fff; color: #172334; font-weight: 700; text-align: left; }
+    .list { display: grid; }
+    .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 7px 0 6px; border-bottom: 1px solid #e8edf3; overflow-wrap: anywhere; }
+    .nm { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 700; }
     .entry.over .nm, .entry.over .hrs { color: #8a2a00; }
     .hrs { font-size: 12px; line-height: 16px; color: #526176; }
-    .bar { display: block; height: 4px; border-radius: 2px; background: #dbe3ec; }
-    .bar i { display: block; height: 100%; border-radius: 2px; background: #164f7b; }
-    .empty { margin: 4px 0; color: #526176; }
+    .bar { display: block; flex-basis: 100%; height: 4px; border-radius: 2px; background: #e3e9f0; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: #7b93b8; }
+    .entry.over .bar i { background: #8a2a00; }
+    .empty { margin: 8px 0; color: #526176; }
   `,
 })
 export class TeamHours {

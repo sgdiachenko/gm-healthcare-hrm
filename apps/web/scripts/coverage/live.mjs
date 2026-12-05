@@ -49,8 +49,10 @@ async function endSession(context) {
 async function departments(page, seen) {
   const read = seen.reads.findLast((entry) => entry.path === '/departments' && entry.status === 200);
   const body = await read.response.json();
-  const options = await page.locator('.cv-dept select option:not([disabled])').evaluateAll((nodes) => nodes.map((node) => ({ id: node.value, name: node.textContent.trim() })));
-  return { body: body.map(({ id, name }) => ({ id, name })), options };
+  await page.locator('.cv-dept mat-select').click();
+  const options = (await page.locator('.cv-dept-panel mat-option').allInnerTexts()).map((name) => name.trim());
+  await page.keyboard.press('Escape');
+  return { body, options };
 }
 
 await check(['SPEC-02-AC-42', 'SPEC-02-AC-40', 'SPEC-03-AC-3', 'AC-124', 'AC-117'], 'a deep link asks for sign-in without the shell, then opens that shift with the seeded night coverage', () => visit(async (page) => {
@@ -64,7 +66,7 @@ await check(['SPEC-02-AC-42', 'SPEC-02-AC-40', 'SPEC-03-AC-3', 'AC-124', 'AC-117
   const panel = page.locator('app-shift-details');
   await panel.getByText('2 / 3 · 1 free').waitFor();
   const element = ((await page.locator(`[data-shift-id="${NIGHT}"]`).textContent()) ?? '').replace(/\s+/g, ' ');
-  assert.match(element, /2 \/ 3\s+Gap 1/);
+  assert.match(element, /2 \/ 3.*Gap 1/);
   await page.getByRole('tab', { name: 'Assigned (2)' }).click();
   await panel.getByText('David Wagner').waitFor();
   await panel.getByText('Greta Neumann').waitFor();
@@ -75,10 +77,10 @@ await check(['AC-38'], 'the department selection offers exactly what listDepartm
   for (const [username, ids] of [['mara', [ICU]], ['noah', [CARDIOLOGY, ICU]], ['lena', [CARDIOLOGY]]]) await visit(async (page, seen) => {
     await page.goto(new URL('coverage', base).href);
     await signIn(page, username);
-    await page.locator('.cv-dept select option:not([disabled])').first().waitFor({ state: 'attached' });
+    await page.locator('app-week-summary').first().waitFor();
     const { body, options } = await departments(page, seen);
-    assert.deepEqual(options, body, username);
-    assert.deepEqual(options.map((option) => option.id).sort(), [...ids].sort(), username);
+    assert.deepEqual(options, body.map((department) => department.name), username);
+    assert.deepEqual(body.map((department) => department.id).sort(), [...ids].sort(), username);
   });
 });
 

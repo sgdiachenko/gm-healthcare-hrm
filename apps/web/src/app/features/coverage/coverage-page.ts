@@ -1,8 +1,9 @@
+import { MatSelectModule } from '@angular/material/select';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
 import { CoverageController } from './coverage-controller';
-import { isoWeek, weekLabel, weekRange } from './format';
+import { isoWeek, weekRange } from './format';
 import { PanelState } from './panel-state';
 import { PHONE_CLOSING } from './phone-model';
 import { PhoneOverview } from './phone-overview';
@@ -24,27 +25,24 @@ import { AuthSession } from '../../shared/api/auth-session';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   providers: [CoverageController, PanelState],
-  imports: [CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
+  imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
   styleUrl: './coverage-page.css',
   template: `
     <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()">
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
         <div class="cv-context">
-          <label class="cv-dept"><span class="lab">Department</span>
-            <select [disabled]="!departments().length" (change)="chooseDepartment($any($event.target).value)" aria-label="Department">
-              @if (!departmentId()) { <option value="" selected disabled>{{ departments().length ? 'Choose a department' : 'No department' }}</option> }
-              @for (department of departments(); track department.id) { <option [value]="department.id" [selected]="department.id === departmentId()">{{ department.name }}</option> }
-            </select></label>
+          <div class="cv-dept"><span class="lab" aria-hidden="true">Department</span>
+            <mat-select aria-label="Department" panelClass="cv-dept-panel" disableOptionCentering [value]="departmentId() ?? null" [disabled]="!departments().length"
+              [placeholder]="departments().length ? 'Choose a department' : 'No department'" (selectionChange)="chooseDepartment($event.value)">
+              @for (department of departments(); track department.id) { <mat-option [value]="department.id">{{ department.name }}</mat-option> }
+            </mat-select><app-icon class="chev" name="down" /></div>
           @if (showWeek()) {
             <div class="cv-week" role="group" aria-label="Week">
               <button type="button" class="cv-btn" [attr.aria-label]="vp.phone() ? 'Today, current week' : null" (click)="currentWeek()">{{ vp.phone() ? 'Today' : 'Current week' }}</button>
               <button type="button" class="cv-btn icon" aria-label="Previous week" (click)="previousWeek()"><app-icon name="left" /></button>
-              <span class="label" [class.range]="!vp.phone()">@if (vp.phone()) { {{ range() }} <span class="wk">Week {{ weekNumber() }}</span> } @else { {{ label() }} }</span>
+              <span class="label" [class.range]="!vp.phone()">@if (vp.phone()) { {{ range() }} <span class="wk">Week {{ weekNumber() }}</span> } @else {&ngsp;<span>{{ fullRange() }}</span>&ngsp;<span class="no">· Week {{ weekNumber() }}</span>}</span>
               <button type="button" class="cv-btn icon" aria-label="Next week" (click)="nextWeek()"><app-icon name="right" /></button>
             </div>
-            @if (vp.drawer() && page() === 'ready') {
-              <button type="button" class="cv-btn teamhours" #teamButton (click)="openTeam(teamButton)"><app-icon name="users" /> Team hours</button>
-            }
           }
         </div>
         @switch (page()) {
@@ -59,7 +57,10 @@ import { AuthSession } from '../../shared/api/auth-session';
             @if (vp.phone()) { <app-phone-overview /> }
             @else {
               @if (readOnly()) { <p class="cv-note">{{ departmentName() }} is view only.</p> }
-              <app-week-summary />
+              <div class="cv-sum" [class.strip]="vp.drawer()">
+                <app-week-summary />
+                @if (vp.drawer()) { <button type="button" class="cv-btn teamhours" #teamButton (click)="openTeam(teamButton)"><app-icon name="users" /> Team hours</button> }
+              </div>
               <app-calendar-region (picked)="pickShift($event)" />
             }
           }
@@ -94,7 +95,7 @@ export class CoveragePage {
   protected readonly hasShift = computed(() => !!this.coverage.shift());
   protected readonly departments = computed(() => this.coverage.departments.data() ?? []);
   protected readonly showWeek = computed(() => this.coverage.page() !== 'loading' && this.coverage.page() !== 'error' && this.coverage.page() !== 'no-department' && this.coverage.page() !== 'not-in-mock');
-  protected readonly label = computed(() => weekLabel(this.coverage.week()));
+  protected readonly fullRange = computed(() => weekRange(this.coverage.week(), true));
   protected readonly range = computed(() => weekRange(this.coverage.week()));
   protected readonly weekNumber = computed(() => isoWeek(this.coverage.week()));
   protected readonly readOnly = computed(() => !this.auth.principal()?.roles.includes('STAFFING_MANAGER'));

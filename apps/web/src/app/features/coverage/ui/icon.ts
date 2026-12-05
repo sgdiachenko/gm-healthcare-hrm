@@ -18,6 +18,7 @@ export type IconName = keyof typeof PATHS;
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-name]': 'name()' },
   template: `<svg aria-hidden="true" focusable="false" [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="path()" /></svg>`,
   styles: `:host { display: inline-flex; flex: none; } svg { display: block; }`,
 })

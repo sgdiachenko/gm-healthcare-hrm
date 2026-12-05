@@ -71,7 +71,7 @@ await check(['SPEC-03-AC-54', 'SPEC-03-AC-55', 'SPEC-03-AC-56', 'SPEC-03-AC-57',
     assert.deepEqual(await style(page.locator('header h1'), 'fontSize', 'lineHeight', 'fontWeight'), ['16px', '24px', '600']);
     if (!narrow) assert.deepEqual(await style(page.locator('header .name'), 'fontSize', 'lineHeight', 'fontWeight'), ['12px', '16px', '600']);
     if (width >= 1024) assert.deepEqual(await style(page.locator('header .role'), 'fontSize', 'lineHeight', 'fontWeight'), ['12px', '16px', '400']);
-    for (const control of ['.signout', '.cv-dept select', '.cv-week button >> nth=0']) assert.equal(Math.round((await page.locator(control).boundingBox()).height), narrow ? 40 : 32, `${width} ${control}`);
+    for (const control of ['.signout', '.cv-dept mat-select', '.cv-week button >> nth=0']) assert.equal(Math.round((await page.locator(control).boundingBox()).height), narrow ? 40 : 32, `${width} ${control}`);
     if (narrow) {
       const boxes = [];
       for (const selector of ['.brand', 'header h1', 'header .avatar', '.signout']) boxes.push(await page.locator(selector).boundingBox());

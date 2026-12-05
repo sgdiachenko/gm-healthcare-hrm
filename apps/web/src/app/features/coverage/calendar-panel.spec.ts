@@ -16,7 +16,7 @@ describe('calendar and panel (S10)', () => {
     const m = await mount();
     await ready(m);
     await m.until(() => expect(m.all('app-shift-element')).toHaveLength(10));
-    expect(m.all('.rh').map(text)).toEqual(['Early', 'Late', 'Night']);
+    expect(m.all('.rh b').map(text)).toEqual(['Early', 'Late', 'Night']);
     expect(m.all('.dh .wd').map(text)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
     expect(m.all('.none')).toHaveLength(21 - 10);
     expect(m.all('.none').every((n) => n.getAttribute('tabindex') === null && n.querySelector('button') === null)).toBe(true);
@@ -191,6 +191,8 @@ describe('calendar and panel (S10)', () => {
     await m.until(() => expect(m.all('.day')).toHaveLength(7));
     expect(m.all('.day')[0]!.getAttribute('aria-label')).toBe('Mon 30 Nov: Early covered, Late no shift, Night gap 1');
     expect(text(m.q('#gaps-title'))).toBe('Open gaps this week (3 shifts)');
+    // A night shift in the list names its end date (AC-53, frame defect FD-8).
+    expect(text(m.q('.gaps .cv-btn'))).toContain('22:00–06:00 · Ends 1 Dec');
     m.q<HTMLButtonElement>('.gaps .cv-btn')!.click();
     await m.until(() => expect(m.q('app-drawer')).not.toBeNull());
   });

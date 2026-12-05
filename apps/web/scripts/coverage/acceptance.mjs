@@ -61,7 +61,7 @@ await raw(['AC-36', 'AC-37'], '/home links to /coverage, a titled child of the s
 await at(['AC-47', 'AC-143', 'AC-340'], 'week navigation: current, previous, range, next in reading and focus order', { target: {} }, async (page) => {
   const parts = await page.locator('.cv-week > *').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? node.textContent.trim()));
   assert.deepEqual(parts, ['Current week', 'Previous week', '30 Nov – 6 Dec 2026 · Week 49', 'Next week']);
-  await page.locator('.cv-dept select').focus();
+  await page.locator('.cv-dept mat-select').focus();
   for (const name of ['Current week', 'Previous week', 'Next week']) {
     await page.keyboard.press('Tab');
     const now = await active(page);
@@ -69,7 +69,7 @@ await at(['AC-47', 'AC-143', 'AC-340'], 'week navigation: current, previous, ran
   }
 });
 await at(['AC-337', 'AC-338', 'AC-339'], 'week controls keep their width, share the department line or wrap left-aligned, label stays 240 px', {}, async (page) => {
-  const dept = await box(page.locator('.cv-dept select')), week = await box(page.locator('.cv-week')), line = await box(page.locator('.cv-context'));
+  const dept = await box(page.locator('.cv-dept mat-select')), week = await box(page.locator('.cv-week')), line = await box(page.locator('.cv-context'));
   assert.ok(week.width < line.width - dept.width, 'controls do not stretch');
   assert.ok(Math.abs((week.y + week.height) - (dept.y + dept.height)) <= 1, 'same line at 1280');
   const next = await box(page.getByRole('button', { name: 'Next week' }));
@@ -78,7 +78,7 @@ await at(['AC-337', 'AC-338', 'AC-339'], 'week controls keep their width, share 
   assert.equal(Math.round((await box(page.locator('.cv-week .label'))).width), 240);
   assert.equal(Math.round((await box(page.getByRole('button', { name: 'Next week' }))).x), Math.round(next.x), 'buttons keep their positions');
   await page.setViewportSize({ width: 600, height: 960 });
-  await until(async () => { const wrapped = await box(page.locator('.cv-week')), select = await box(page.locator('.cv-dept select')); return wrapped.y >= select.bottom && Math.abs(wrapped.x - select.x) <= 1; }, true, 'wraps to its own line, left-aligned');
+  await until(async () => { const wrapped = await box(page.locator('.cv-week')), select = await box(page.locator('.cv-dept mat-select')); return wrapped.y >= select.bottom && Math.abs(wrapped.x - select.x) <= 1; }, true, 'wraps to its own line, left-aligned');
 });
 await raw(['AC-44', 'AC-45', 'AC-231', 'AC-232'], 'a department outside the permitted list is not available, with a way out', { target: { department: '9f000000-0000-4000-8000-000000000009' } }, async (page, control) => {
   const alert = page.getByRole('alert');
@@ -86,7 +86,7 @@ await raw(['AC-44', 'AC-45', 'AC-231', 'AC-232'], 'a department outside the perm
   assert.match(await text(alert), /Not available This department or shift is not available\./);
   assert.equal(await page.locator('app-week-summary, app-calendar-region, .cv-panel').count(), 0);
   assert.equal(await page.locator('.cv-context').count(), 1);
-  assert.equal(await page.locator('.cv-dept select').evaluate((select) => select.selectedOptions[0]?.textContent.trim()), 'Choose a department');
+  assert.equal(await text(page.locator('.cv-dept mat-select')), 'Choose a department');
   assert.equal((await active(page)).tag === 'BUTTON', false, 'focus is not moved to the state');
   assert.ok(!control.requests.includes('shifts'));
   await alert.getByRole('button', { name: 'Open the first available department' }).click();
@@ -157,7 +157,7 @@ await at(['AC-55', 'AC-168'], 'several shifts of one type on one day stack in se
 });
 await at(['AC-155', 'AC-156'], 'grid of type column and Monday–Sunday with Early, Late, Night rows; empty cells are inert', {}, async (page) => {
   assert.deepEqual((await page.locator('app-week-grid .dh').allInnerTexts()).map((day) => day.slice(0, 3)), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-  assert.deepEqual(await page.locator('app-week-grid .rh').allInnerTexts(), ['Early', 'Late', 'Night']);
+  assert.deepEqual(await page.locator('app-week-grid .rh b').allInnerTexts(), ['Early', 'Late', 'Night']);
   const none = page.locator('app-week-grid .none');
   assert.equal(await none.count(), 21 - shifts.length);
   assert.equal(await none.first().innerText(), 'No shift');
@@ -253,8 +253,7 @@ await check(['AC-140', 'AC-346'], 'from 1024 the calendar fills the height left,
       assert.ok(cell.width - element.width <= 8 && cell.height - element.height <= 8, `element fills its cell ${element.width}x${element.height} in ${cell.width}x${cell.height}`);
     }
     const week = await box(page.locator('.cv-week')), line = await box(page.locator('.cv-context'));
-    const last = size.width < 1280 ? await box(page.locator('.teamhours')) : week;
-    assert.ok(line.right - last.right <= 1, 'week controls at the right');
+    assert.ok(line.right - week.right <= 1, 'week controls at the right');
     if (size.width < 1280) return;
     await shiftEl(page, NIGHT).click();
     const panel = page.locator('app-shift-details');
@@ -402,7 +401,7 @@ await at(['AC-93', 'AC-183'], 'open gaps this week, in server order, and picking
   assert.equal(await text(gaps.locator('h3')), `Open gaps this week (${gapShifts.length} shifts)`);
   const rows = await gaps.locator('button').allInnerTexts();
   assert.equal(rows.length, gapShifts.length);
-  rows.forEach((row, index) => assert.match(row, new RegExp(`(Early|Late|Night) · \\d\\d:\\d\\d–\\d\\d:\\d\\d · ${gapShifts[index].assignedHeadcount} / ${gapShifts[index].requiredHeadcount}`)));
+  rows.forEach((row, index) => assert.match(row, new RegExp(`(Early|Late|Night) · \\d\\d:\\d\\d–\\d\\d:\\d\\d( · Ends \\d+ \\w{3})? · ${gapShifts[index].assignedHeadcount} / ${gapShifts[index].requiredHeadcount}`)));
   await gaps.locator('button').nth(1).click();
   await page.getByRole('dialog').locator('#panel-title').waitFor();
   assert.equal(query(page).shift, gapShifts[1].id);
@@ -489,13 +488,15 @@ await details(['AC-65', 'AC-71', 'AC-72', 'AC-207', 'AC-210', 'AC-212', 'AC-213'
   await panel.getByRole('radio').first().check();
   await panel.getByRole('radio').nth(1).check();
   assert.equal(await panel.getByRole('radio', { checked: true }).count(), 1);
+  // The page renders after the check: wait for the mark to reach the chosen entry before measuring it.
+  await until(() => panel.locator('.entry').nth(1).evaluate((node) => node.classList.contains('chosen')), true, 'second entry chosen');
   assert.equal(await panel.locator('.entry.chosen').count(), 1);
   assert.equal(await panel.locator('.entry.chosen').evaluate((node) => getComputedStyle(node).borderTopWidth), '2px');
   await until(async () => (await said(page)).at(-1) ?? '', `${eligible[1].employee.displayName} selected`);
 });
 await raw(['AC-239', 'AC-224', 'AC-102'], 'loading keeps department and week operable; one announcement when candidates load', { width: 1280, height: 800, answer: { candidates: 'hang' }, target: { shift: NIGHT } }, async (page, control) => {
   await page.locator('app-shift-details app-region-state .loading').waitFor();
-  assert.equal(await page.locator('.cv-dept select').isDisabled(), false);
+  assert.notEqual(await page.locator('.cv-dept mat-select').getAttribute('aria-disabled'), 'true');
   await page.getByRole('button', { name: 'Next week' }).click();
   await until(() => query(page).week, NEXT_WEEK);
   delete control.answer.candidates;
@@ -673,7 +674,7 @@ await check(['AC-147', 'AC-148'], 'context row and summary wrap in order without
     assert.equal(await overflowX(page), 0);
     const order = await page.evaluate(() => [...document.querySelectorAll('.cv-dept, .cv-week, app-week-summary, .teamhours')].map((node) => node.className || node.tagName.toLowerCase()));
     assert.ok(order.indexOf('cv-dept') < order.indexOf('cv-week'));
-    await page.locator('.cv-dept select').focus();
+    await page.locator('.cv-dept mat-select').focus();
     const stops = [];
     for (let step = 0; step < 14; step += 1) {
       await page.keyboard.press('Tab');
@@ -696,7 +697,7 @@ await check(['AC-197'], 'single-line controls are 32 px from 600 and 40 below; c
       if (!(await node.innerText().catch(() => '')).trim() && !/select|app-name-search/.test(selector)) assert.ok(frame.width >= expected - 0.5, `${where} ${selector} width ${frame.width}`);
     }
   };
-  await scene({ target: { shift: NIGHT } }, async (page) => { await loaded(page); await page.locator('#tab-candidates', { hasText: '(' }).waitFor(); await measure(page, ['.cv-dept select', '.cv-week button', '.cv-panel [role=tab]', 'app-name-search .field', '.cv-panel .close', '.free button'], 32, '1280'); });
+  await scene({ target: { shift: NIGHT } }, async (page) => { await loaded(page); await page.locator('#tab-candidates', { hasText: '(' }).waitFor(); await measure(page, ['.cv-dept mat-select', '.cv-week button', '.cv-panel [role=tab]', 'app-name-search .field', '.cv-panel .close', '.free button'], 32, '1280'); });
   await scene({ width: 768, height: 1024, target: {} }, async (page) => {
     await loaded(page); await measure(page, ['.teamhours', '[role=tablist] [role=tab]'], 32, '768');
     for (const node of await page.locator('app-day-view .day, app-day-view .gaps button, app-day-view .el').all()) assert.ok((await box(node)).height >= 31.5);
@@ -704,7 +705,7 @@ await check(['AC-197'], 'single-line controls are 32 px from 600 and 40 below; c
   });
   await scene({ answer: { shifts: 503 }, target: {} }, async (page) => { await page.getByRole('alert').waitFor(); await measure(page, ['app-region-state button'], 32, 'retry'); });
   await scene({ width: 390, height: 844 }, async (page) => {
-    await loaded(page); await measure(page, ['.cv-dept select', '.cv-week button'], 40, '390');
+    await loaded(page); await measure(page, ['.cv-dept mat-select', '.cv-week button'], 40, '390');
     for (const node of await page.locator('app-phone-overview .head').all()) assert.ok((await box(node)).height >= 40);
   });
 });
@@ -921,7 +922,7 @@ await at(['NFR-4'], 'keyboard operates department, week, shift, tab, search, can
     assert.fail(`not reachable: ${selector}`);
   };
   await page.locator('app-team-hours .entry').first().waitFor();
-  await tabTo('.cv-dept select');
+  await tabTo('.cv-dept mat-select');
   await tabTo('[aria-label="Next week"]');
   await tabTo('[data-shift-id]');
   for (let step = 0; step < 3 && (await active(page)).shift !== NIGHT; step += 1) await page.keyboard.press('ArrowDown');

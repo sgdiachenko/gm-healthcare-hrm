@@ -1,6 +1,6 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; W4 part 1 done: frontend refactor and S14; next: W4 part 2, S15 and S16, in a new session)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; W4 part 1 done: frontend refactor and S14; W4 part 2 done: S15; S16 partial, awaiting owner decisions; next: W5, S17 and S18)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
@@ -57,6 +57,10 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 56 | `run typecheck`, `run lint`, `run build:demo` | 0 | static | Node 24.15.0 | new `demo` build configuration (demo week 2026-11-30) used by `apps/web/Dockerfile`; initial bundle 541.93 kB (526.30 kB before: `LiveAnnouncer` moved into the initial chunk), under the 560 kB warning |
 | 57 | `test:browser-coverage-live` (`scripts/coverage/live.mjs`) and `test:browser-live` with `HRM_LIVE_URL=http://127.0.0.1:4200` | 0 | browser-live | demo stack (Docker 29.1.3, `postgres:19.0-alpine3.23`), headless shell 1234 | 6/6 named assertions: SPEC-04-AC-38, 41, 42, 110, 117, 124, 125; SPEC-02-AC-24, 40, 42, 43; SPEC-03-AC-3. Tab activation is dispatched. Reads only |
 | 58 | Demo volume migration: `flyway_schema_history` of `hrm-demo-pgdata` and `api-demo` startup log | n/a | api-live | demo stack | V001–V004 installed 2026-11-30, V005 installed 2026-12-04 23:01 UTC on the same volume; the startup observed in S15 logs "Successfully validated 5 migrations", schema 005. The upgrade itself ran at an earlier start, not observed in this session |
+| 59 | `npm --prefix apps/web test -- --watch=false`; `run typecheck`; `run lint` after the S16 restyle | 0 | unit / static | Node 24.15.0 | 257 tests; the open-gaps end date (FD-8, AC-53) failed first, then passed |
+| 60 | `test:browser-coverage` during the restyle | 1 | browser-mock (intercepted) | headless shell 1234 | real regressions found and fixed: three Week rows no longer fit 1280x800 (AC-346), text outside the four type pairs (SPEC-03-AC-65), sr-only text flagged as clipped with German strings (AC-359). Other failures were selectors of the native select, the moved Team hours button and one race in the chosen-candidate assertion |
+| 61 | `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` after the restyle | 0 | browser-mock | headless shell 1234 | 72 + 5 + 7 and 6 named assertions; 57 axe scans. Run before the last open-gaps change; check 62 covers it |
+| 62 | `test:browser-coverage` and `test:browser-coverage-live` on the final tree; `run build`; `evals` `eval:static` | see note | browser-mock / browser-live / static | headless shell 1234, demo stack | coverage 72 + 5 + 7 named assertions; live 6/6; 98 harness tests; initial bundle 574.23 kB **over the 560 kB warning** (no error); coverage chunk 274 kB (114 kB before Material select). `test:browser-live` passed after the restyle |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -116,6 +120,27 @@ W2 lane B notes: `/coverage` renders no region yet (S9). The default mock opens 
 
 - S15: the Docker demo build opens week 2026-11-30 through `build:demo`; any other live build opens the current Berlin week (plan, owner decision 2). Live script `test:browser-coverage-live`, not run in CI (needs the demo stack).
 - Deviation: a `docker compose --profile demo up` without a service name also recreated the non-demo `postgres` container, which then failed on port 5432; it was restored with `HRM_PG_PORT=55432` and is healthy. No volume was removed. Use `up --build -d web-demo`.
+
+### S16 visual parity gate (manual): partial
+
+Frames fetched and hash prefixes matched (6 of 45): `coverage-1920-assigned`, `1280-candidates`, `1280-team`, `1024-closed`, `768-day`, `phone`. Intercepted captures compared beside them: 1280 candidates and team hours, 1024 closed, 768 Day, phone. Further captures looked at without their frame: 1280x560, 768 drawer, over-limit, candidates failure, open department list. Captures stayed in the session scratchpad. Live differs from the intercepted build only in data source (SPEC-01-AC-500); no separate Live capture was compared.
+
+Closed: department field as Angular Material select with label on the border and the owner's open panel; page background; joined summary strip; Team hours button in the strip (600–1279); calendar card with legend; type column heading and hints; shift element layout, colours and fill bars; segmented Day/Week; day buttons, Day rows and gap list; panel heading, underline tabs with count pills, free-slots row, flat assigned rows, candidate cards; team hours rows; phone cards; end date in the open-gaps list (FD-8).
+
+Open differences, for the owner to accept or return:
+
+| # | Difference from the frames |
+| --- | --- |
+| P1 | Copy kept from the implementation: "Weekly shift plan" (frame "calendar"), "Staff above the weekly limit", search placeholders, candidate hours as "Now 24 h · after this shift 32 h · limit 40 h" (frame "24 h → 32 h of 40 h") |
+| P2 | Hours have no thousands separator ("2032 h") |
+| P3 | Compact summary keeps full labels and qualifiers; it takes three lines at 768 (frame: one) |
+| P4 | The candidate hours bar has one segment (frame: current and added) |
+| P5 | Team hours and panel headings keep the department name (FD-2) and a different line break than the frames |
+| P6 | Day buttons show "30 Nov" (frame "30"); open-gap rows are one sentence (frame: columns); no legend text beside Day/Week |
+| P7 | Phone card title is the date, with type and time below (frame "Mon 30 Nov · Early") |
+| P8 | Header logo and type differ slightly (SPEC-03, not changed here) |
+
+Not compared yet (39 frames): the other 1920/1280/1024 variants, tablet drawer and Week, short height, over-limit, search and state frames. Owed with them: SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37 (owner judgement). For NFR-6: secondary control borders `#8ea0b5` on white are about 2.6:1 and shift element borders follow the lighter frame colour; status never relies on them.
 
 ## Review ledger
 

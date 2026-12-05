@@ -64,18 +64,19 @@ import { coverageOf } from './week-view';
     .warn { display: flex; gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid #e0c58a; border-radius: 8px; background: #fff7e6; color: #5c3d00; }
     .warn p { margin: 0 0 8px; }
     .cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .card { border: 1px solid #8ea0b5; border-radius: 8px; background: #fff; }
-    .card.gap { border-style: dashed; border-color: #a35f00; }
-    .head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: transparent; color: inherit; text-align: left; }
-    .head .line:nth-child(2) { grid-column: 1; }
-    .head app-icon:last-child { grid-column: 2; grid-row: 1 / span 2; }
+    .card { border: 1px solid #d3dce7; border-radius: 8px; background: #fff; }
+    .card.gap { border-style: dashed; border-color: #a35f00; background: #fdf6ec; }
+    .head { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 2px 12px; width: 100%; min-height: 60px; padding: 10px 12px; border: 0; background: transparent; color: inherit; text-align: left; }
     .line { display: block; overflow-wrap: anywhere; }
+    .line strong { display: block; }
+    .head .line:nth-child(2) { text-align: right; font-weight: 700; color: #1d7050; }
+    .card.gap .head .line:nth-child(2) { color: #7a4600; }
     .end { color: #526176; }
     .over { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #8a2a00; font-weight: 600; }
     .detail { padding: 0 12px 12px; }
     .detail p { margin: 0 0 6px; font-weight: 600; }
-    .names { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-    .names li { display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+    .names { display: grid; margin: 0; padding: 0; list-style: none; }
+    .names li { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-bottom: 1px solid #efe6d8; font-weight: 600; overflow-wrap: anywhere; }
     .names li.over { color: #8a2a00; font-weight: 600; }
     .note { margin: 16px 0 0; color: #526176; }
   `,

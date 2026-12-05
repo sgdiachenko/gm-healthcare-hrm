@@ -101,7 +101,7 @@ describe('coverage page frame and states (S9)', () => {
     expect(m.q('app-calendar-region')).toBeNull();
     expect(m.q('.cv-panel')).toBeNull();
     expect(m.q('.cv-context')).not.toBeNull();
-    expect(m.q<HTMLSelectElement>('.cv-dept select')!.value).toBe('');
+    expect(text(m.q('.cv-dept mat-select'))).toBe('Choose a department');
     (m.q('[role=alert] button') as HTMLButtonElement).click();
     await m.until(() => expect(m.controller.page()).toBe('ready'));
     expect(m.query()['department']).toBe(m.controller.departments.data()![0]!.id);

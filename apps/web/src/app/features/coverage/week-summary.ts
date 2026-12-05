@@ -30,14 +30,16 @@ import { Icon } from './ui/icon';
   styles: `
     :host { display: block; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .fig { display: grid; gap: 0; min-width: 0; padding: 8px 12px; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
+    .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line, #d5dce5); border-radius: 8px; background: #fff; }
+    .fig { display: grid; min-width: 0; padding: 4px 14px 6px; }
+    .fig + .fig { border-left: 1px solid var(--line, #d5dce5); }
     .lab { font-size: 12px; line-height: 16px; color: #526176; }
-    .val { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; line-height: 28px; font-weight: 600; }
+    .val { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .val:has(app-icon[data-name='warning']) { color: #7a4600; }
     .qual { font-size: 12px; line-height: 16px; color: #526176; }
-    .compact { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 10px; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
-    .compact .fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; padding: 0; border: 0; border-radius: 0; }
-    .compact .val { font-size: 14px; line-height: 20px; }
+    .compact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border: 0; background: transparent; }
+    .compact .fig { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0; border: 0; }
+    .compact .fig { align-items: center; }
     .note { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #526176; }
   `,
 })

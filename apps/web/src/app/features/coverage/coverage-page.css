@@ -1,25 +1,42 @@
 /* Coverage views: common controls and the page frame. Widths 600, 1024, 1280 and height 700 only (SPEC-03-AC-66). */
-app-coverage-page { --ctl: 40px; display: block; }
+app-coverage-page { --ctl: 40px; --line: #dde4ed; --field: #8ea0b5; --muted: #526176; --accent: #1755ad; --ok: #1d7050; --ok-bar: #2f8a66; --warn: #a35f00; --warn-bar: #bb7a2a; --warn-ink: #7a4600; --warn-bg: #fdf6ec; display: block; }
+body:has(app-coverage-page) { background: #f5f7fa; }
 @media (min-width: 600px) { app-coverage-page { --ctl: 32px; } }
 .cv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; font-size: 14px; line-height: 20px; }
 .cv .cv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
-.cv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--ctl); min-width: var(--ctl); padding: 0 12px; border: 1px solid #8ea0b5; border-radius: 6px; background: #fff; color: #172334; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.cv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--ctl); min-width: var(--ctl); padding: 0 12px; border: 1px solid var(--field, #8ea0b5); border-radius: 6px; background: #fff; color: #172334; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
 .cv-btn:hover { background: #f3f6f9; }
 .cv-btn.icon { padding: 0; }
 .cv-context { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
-.cv-dept { display: grid; gap: 2px; }
-.cv-dept .lab { font-size: 12px; line-height: 16px; color: #526176; }
-.cv-dept select { height: var(--ctl); min-width: 220px; max-width: 100%; border: 1px solid #8ea0b5; border-radius: 6px; padding: 0 8px; background: #fff; color: #172334; font-size: 14px; }
+.cv-dept { position: relative; width: 220px; max-width: 100%; margin-top: 6px; }
+.cv-dept .lab { position: absolute; top: -9px; left: 9px; z-index: 1; padding: 0 4px; background: linear-gradient(#f5f7fa 50%, #fff 50%); font-size: 12px; line-height: 16px; color: var(--muted); }
+.cv-dept mat-select { display: flex; align-items: center; height: var(--ctl); border: 1px solid var(--field); border-radius: 6px; padding: 0; background: #fff; color: #172334; font: 500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; }
+.cv-dept mat-select:focus-visible { outline: 3px solid #167ac2; outline-offset: 1px; }
+.cv-dept .mat-mdc-select-trigger { width: 100%; height: 100%; padding: 0 32px 0 13px; }
+.cv-dept .mat-mdc-select-arrow-wrapper { display: none; }
+.cv-dept .chev { position: absolute; right: 12px; top: calc(var(--ctl) / 2 - 8px); pointer-events: none; }
+div.mat-mdc-select-panel.cv-dept-panel { padding: 4px 0; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(23, 35, 52, .18); }
+.cv-dept-panel .mat-mdc-option { min-height: 40px; font: 400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; color: #172334; }
+div.cv-dept-panel mat-option.mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) { background: #e8f0fb; }
+.cv-dept-panel .mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text { color: #172334; font-weight: 600; }
+@media (min-width: 600px) { .cv-dept-panel .mat-mdc-option { min-height: 32px; } }
+.cv-sum { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.cv-sum.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 6px 5px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.cv-sum.strip app-week-summary { flex: 1 1 360px; min-width: 0; }
+.cv-sum .teamhours { margin-left: auto; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .cv-week { display: flex; align-items: center; gap: 6px; max-width: 100%; }
 .cv-week .label { padding: 0 6px; text-align: center; font-weight: 600; }
-.cv-week .label.range { width: 240px; text-align: center; white-space: nowrap; }
+@media (min-width: 600px) { .cv-week .label { font-size: 16px; line-height: 24px; } }
+.cv-week .label.range { min-width: 240px; text-align: center; white-space: nowrap; }
+.cv-week .label .no { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
 .cv-week .wk { display: block; font-weight: 400; color: #526176; font-size: 12px; line-height: 16px; }
 .cv-note { margin: 0; padding: 6px 10px; border-radius: 6px; background: #f4f7fa; color: #526176; }
-.cv-panel { display: flex; flex-direction: column; min-height: 0; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; overflow: hidden; }
+.cv-panel { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
 .cv.phone { max-width: 100%; }
 .cv-closing { margin: 4px 0 0; color: #526176; }
 .cv.phone .cv-context { display: grid; gap: 8px; }
-.cv.phone .cv-dept select { width: 100%; }
+.cv.phone .cv-dept { width: 100%; margin-top: 0; }
+.cv.phone .cv-dept .lab { display: none; }
 .cv.phone .cv-week { width: 100%; }
 .cv.phone .cv-week .label { flex: 1; min-width: 0; }
 /* From 1024 the week controls stand at the right of the context row, and the calendar takes the height that is left. */

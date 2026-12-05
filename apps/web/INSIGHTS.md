@@ -52,6 +52,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Tool & Library Notes
 
+### 2026-12-05 — A Material select in the lazy route grows the initial bundle
+- **Context:** S16 replaced the native department select with `mat-select`, without a form field.
+- **Finding:** the initial bundle grew from 541.92 to 574.23 kB (`@angular/forms` +20 kB, CDK +7 kB, rxjs and core +5 kB move into the shared chunk), over the 560 kB warning; the coverage chunk went from 114 to 274 kB. The overlay aligns to `.mat-mdc-select-trigger`, so field padding belongs on the trigger or the panel is offset and narrower.
+- **Evidence:** `ng build --stats-json` before and after (`dist/web/browser-stats.json`); `coverage-page.css`.
+- **Action:** measure the initial bundle when adding a Material control; in browser tests open `.cv-dept mat-select` and click a `.cv-dept-panel mat-option`.
+
 ### 2026-12-05 — Contract versions are strings in intercepted browser fixtures
 - **Context:** a generated 200-employee dataset in `scripts/coverage/support.mjs` rendered "did not load".
 - **Finding:** `version` and `shiftVersion` are strings; a numeric value fails the zod parse and looks like a failed read.

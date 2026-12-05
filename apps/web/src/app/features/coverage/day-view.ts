@@ -2,7 +2,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import type { ShiftSummary } from '../../shared/api/coverage-api';
 import { berlinDate, berlinTime } from '../../shared/time/berlin';
-import { dayMonth, SHIFT_TYPES, timeStatement, typeLabel, weekdayName, weekdayShort } from './format';
+import { dayMonth, endDateNote, SHIFT_TYPES, timeStatement, typeLabel, weekdayName, weekdayShort } from './format';
 import { ShiftElement } from './shift-element';
 import { Icon } from './ui/icon';
 import { defaultDay, openGaps, weekDays } from './week-view';
@@ -43,25 +43,30 @@ type Mark = 'covered' | 'gap' | 'none';
       <section class="gaps" aria-labelledby="gaps-title">
         <h3 id="gaps-title">Open gaps this week ({{ gaps().length }} {{ gaps().length === 1 ? 'shift' : 'shifts' }})</h3>
         <ul>@for (shift of gaps(); track shift.id) {
-          <li><button class="cv-btn gap" type="button" (click)="picked.emit(shift.id)">{{ gapText(shift) }}</button></li>
+          <li><button class="cv-btn gap" type="button" (click)="picked.emit(shift.id)"><app-icon name="warning" /> {{ gapText(shift) }}</button></li>
         }</ul>
       </section>
     }`,
   styles: `
-    :host { display: grid; gap: 12px; align-content: start; min-height: 0; overflow: auto; }
-    .picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-    .day { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 2px; border: 1px solid #8ea0b5; border-radius: 6px; background: #fff; color: #172334; font-size: 12px; line-height: 16px; }
-    .day.sel { border-width: 3px; padding: 4px 0; border-color: #164f7b; }
-    .wd { font-weight: 600; }
-    .marks { display: flex; gap: 2px; }
-    .card { padding: 10px; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
-    h3 { margin: 0; font-size: 16px; line-height: 24px; }
-    .time { margin: 0 0 8px; font-size: 12px; line-height: 16px; color: #526176; }
-    ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-    .none { display: flex; gap: 8px; padding: 8px 10px; border-radius: 6px; color: #526176; font-size: 14px; line-height: 20px; background: repeating-linear-gradient(135deg, #f4f7fa 0 6px, #e9eef4 6px 12px); }
-    .none span { font-weight: 600; color: #172334; }
-    .gaps h3 { font-size: 14px; line-height: 20px; margin-bottom: 6px; }
-    .gap { height: auto; min-height: var(--ctl, 32px); width: 100%; justify-content: flex-start; text-align: left; white-space: normal; }
+    :host { display: grid; gap: 12px; align-content: start; min-height: 0; overflow: auto; padding: 10px; }
+    .picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .day { display: grid; justify-items: center; min-width: 0; padding: 4px 2px; border: 1px solid #d3dce7; border-radius: 6px; background: #fff; color: #172334; font-size: 12px; line-height: 16px; }
+    .day.sel { border: 3px solid #1755ad; padding: 2px 0; }
+    .wd { color: #526176; }
+    .dt { font-weight: 700; }
+    .marks { display: flex; gap: 4px; color: #526176; }
+    .marks app-icon[data-name='check'] { color: #1d7050; }
+    .marks app-icon[data-name='warning'] { color: #a35f00; }
+    .card { padding: 10px 12px 12px; border: 1px solid #dde4ed; border-radius: 8px; background: #fff; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: baseline; }
+    h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+    .time { margin: 0; font-size: 12px; line-height: 16px; color: #526176; }
+    ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .card ul { grid-column: 1 / -1; }
+    .none { display: grid; grid-template-columns: minmax(72px, 100px) 1fr; gap: 12px; padding: 12px 15px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f6f8fb 0 6px, #eef2f6 6px 12px); }
+    .none span { font-weight: 700; }
+    .gaps h3 { font-size: 12px; line-height: 16px; margin-bottom: 8px; color: #526176; }
+    .gap { height: auto; min-height: var(--ctl, 32px); width: 100%; justify-content: flex-start; text-align: left; white-space: normal; border-color: #bb7a2a; background: #fdf6ec; color: #7a4600; font-weight: 600; }
+    .gap:hover { background: #fbeedb; }
   `,
 })
 export class DayView {
@@ -119,7 +124,8 @@ export class DayView {
 
   protected gapText(shift: ShiftSummary): string {
     const date = berlinDate(shift.startsAt);
-    return `${weekdayShort(date)} ${dayMonth(date)} · ${typeLabel(shift.shiftType)} · ${berlinTime(shift.startsAt)}–${berlinTime(shift.endsAt)} · ${shift.assignedHeadcount} / ${shift.requiredHeadcount}`;
+    const end = endDateNote(shift);
+    return `${weekdayShort(date)} ${dayMonth(date)} · ${typeLabel(shift.shiftType)} · ${berlinTime(shift.startsAt)}–${berlinTime(shift.endsAt)}${end ? ` · ${end}` : ''} · ${shift.assignedHeadcount} / ${shift.requiredHeadcount}`;
   }
 
   protected choose(date: string): void {

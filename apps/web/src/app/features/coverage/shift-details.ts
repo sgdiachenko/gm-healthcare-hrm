@@ -20,6 +20,7 @@ import { PersonEntry } from './ui/person-entry';
     @if (details.header(); as s) {
       <header class="top">
         <div class="titles">
+          <p class="eyebrow">Selected shift</p>
           <h2 id="panel-title" data-panel-title tabindex="-1" #heading>{{ s.title }}</h2>
           <p class="when">{{ s.interval }}</p>
           <p class="dept">{{ details.departmentName() }} · {{ s.requirement }}</p>
@@ -30,7 +31,7 @@ import { PersonEntry } from './ui/person-entry';
       @if (details.readOnly()) { <p class="ro"><app-icon name="lock" /> Your role has read-only access.</p> }
       <div class="tabs" role="tablist" aria-label="Shift details">
         @for (tab of tabs; track tab) {
-          <button type="button" role="tab" class="cv-btn tab" [id]="'tab-' + tab" aria-controls="tab-body" [attr.aria-selected]="details.tab() === tab" [tabindex]="details.tab() === tab ? 0 : -1" (click)="details.setTab(tab)" (keydown)="tabKey($event)">@if (tab === 'assigned') {Assigned ({{ s.assignedHeadcount }})} @else {Candidates@if (details.groups()?.eligibleCount !== undefined) { ({{ details.groups()?.eligibleCount }}) }}</button>
+          <button type="button" role="tab" class="cv-btn tab" [id]="'tab-' + tab" aria-controls="tab-body" [attr.aria-selected]="details.tab() === tab" [tabindex]="details.tab() === tab ? 0 : -1" (click)="details.setTab(tab)" (keydown)="tabKey($event)">@if (tab === 'assigned') {<span>Assigned <span class="n"><i>(</i>{{ s.assignedHeadcount }}<i>)</i></span></span>} @else {<span>Candidates@if (details.groups()?.eligibleCount !== undefined) {&ngsp;<span class="n"><i>(</i>{{ details.groups()?.eligibleCount }}<i>)</i></span> }</span>}</button>
         }
       </div>
       <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
@@ -62,22 +63,28 @@ import { PersonEntry } from './ui/person-entry';
     }`,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
-    .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 8px; background: #fff; border-bottom: 1px solid #e6ebf1; }
+    .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; background: #fff; }
     .titles { min-width: 0; }
-    h2 { margin: 0; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+    .eyebrow { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; font-variant-caps: all-small-caps; color: #526176; }
+    h2 { margin: 2px 0 0; font-size: 16px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
     h2:focus { outline: none; }
-    .when, .dept { margin: 0; color: #526176; overflow-wrap: anywhere; }
-    .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-weight: 600; }
+    .when, .dept { margin: 0; overflow-wrap: anywhere; }
+    .dept { font-size: 12px; line-height: 16px; color: #526176; }
+    .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 16px; line-height: 24px; font-weight: 700; color: #1d7050; }
     .status.gap { color: #7a4600; }
-    .close { padding: 0; width: var(--ctl, 32px); justify-content: center; }
+    .close { padding: 0; width: var(--ctl, 32px); justify-content: center; border-color: transparent; }
     .ro { display: flex; gap: 6px; align-items: center; margin: 0; padding: 6px 16px; background: #f4f7fa; color: #526176; font-size: 12px; line-height: 16px; }
-    .tabs { display: flex; gap: 4px; padding: 8px 16px 0; }
-    .tab[aria-selected='true'] { background: #164f7b; border-color: #164f7b; color: #fff; }
-    app-name-search { padding: 8px 16px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 8px 0; border-bottom: 1px solid #dde4ed; }
+    .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #526176; }
+    .tab[aria-selected='true'] { border-bottom-color: #1755ad; color: #1755ad; font-weight: 700; }
+    .n { padding: 0 8px; border-radius: 10px; background: #e8eef6; font-size: 12px; line-height: 16px; }
+    .n i { font-size: 0; }
+    app-name-search { padding: 10px 16px 8px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
-    .list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-    .entry { padding: 8px 10px; border: 1px solid #d5dce5; border-radius: 6px; background: #fff; overflow-wrap: anywhere; }
-    .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; padding: 8px 10px; border: 1px dashed #a35f00; border-radius: 6px; background: #fffaf0; font-weight: 600; }
+    .list { margin: 0; padding: 0; list-style: none; }
+    .entry { padding: 9px 2px; border-bottom: 1px solid #e8edf3; overflow-wrap: anywhere; }
+    .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #a35f00; border-radius: 6px; background: #fdf6ec; color: #7a4600; font-weight: 700; }
+    .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
     .empty { margin: 8px 0; color: #526176; }
   `,
 })
