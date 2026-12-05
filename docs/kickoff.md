@@ -1,12 +1,12 @@
 # Kickoff
 
-**Current milestone:** slice 3, shared foundation scaffold (`apps/web`, `services/core-api`, `compose.yaml`), merged in PR #7 with local and hosted foundation/contract/harness checks passing. Authentication & Sign-in (SPEC-02) is the active code slice. Done: slice 1 Data Model (SPEC-01, ADR-0001–0003) and slice 2 contract-first OpenAPI (PR #4, `contracts/openapi.yaml` 1.0.0, SPEC-01 revision 3.8, ADR-0004). Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
+**Current milestone:** shift coverage, read side (SPEC-04, [plan](plans/2026-12-04-shift-coverage-read.md), PR #14): live scoped reads, the `/coverage` screen and the grown synthetic seed. Nothing can be assigned yet. Merged before it: Data Model (SPEC-01, ADR-0001–0003), contract-first OpenAPI (PR #4), shared foundation (PR #7), Authentication & Sign-in (SPEC-02, PR #8) and the application shell (SPEC-03). Next: manual confirmation of one assignment (SPEC-05, to be written), then Timefold. Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
 
-**Start slice 3 from:**
+**Start the next slice from:**
 - `docs/plans/ac-map.md` — verdicts and owed checks per acceptance criterion.
-- `docs/adr/0004-contract-toolchain.md` — decision 8 (criterion for generated Spring interfaces vs hand-written controllers) and its owed table.
-- `docs/plans/2026-11-29-contract-openapi.evidence.md` — log and review ledger; items owed to slice 3: client UUIDs pinned to RFC 9562 (server 400 or zod `guid()`), a `FAIL_COMMIT` option that also fails `rollback()`, the browser `setupWorker` mock path, live conformance of the auth operations, Spring defaults against the closed `Problem` schema (no `instance`).
-- Open owner decision: pin GitHub actions to commit SHAs (ledger F66).
+- `docs/adr/0002-transactional-scheduling-consistency.md` and `docs/adr/0008-shift-coverage-read-side.md` — write consistency and the read side it builds on.
+- `docs/plans/2026-12-04-shift-coverage-read.evidence.md` — log, review ledger and owed checks.
+- Seed rule: V005 must be on `main` before any runtime writer of assignments or proposals.
 - Cost rules: give agents section and ID anchors, not whole documents; repeat review rounds only for CRITICAL/WARNING (`/hrm-delivery` Phase 5).
 
 ## Goal and delivery order
@@ -18,7 +18,7 @@ At foundation intake, start with section 11 of the [API design](architecture/api
 1. Review the conceptual model and persistence boundary. Check lock ordering and the state covered by revisions/fingerprints before deciding tables or migrations. Produce focused ADRs for contract-first delivery, transactional scheduling consistency and async optimization.
 2. Author and validate `contracts/openapi.yaml` for all 15 operations. Validate examples, errors and security. Prove that the Angular client can be generated and compiled. Plan mock/live conformance from the same contract.
 3. Put shared types, fixtures and checks in place, then deliver the manual workflow. Prefer a live Spring Boot/PostgreSQL path when feasible. A contract-compatible mock keeps frontend work moving if the backend is timeboxed. Capture mode-specific evidence.
-4. Deliver minimal Timefold Solver Community Edition inside Spring Boot. One department and Berlin week, existing assignments fixed, bounded solve, immutable proposal and explicit versioned apply. Verify atomic commit/audit, replay, stale context and conflicts with manual assignment on the live path. Use synthetic target data of 20 employees, 3 departments, 7 days.
+4. Deliver minimal Timefold Solver Community Edition inside Spring Boot. One department and Berlin week, existing assignments fixed, bounded solve, immutable proposal and explicit versioned apply. Verify atomic commit/audit, replay, stale context and conflicts with manual assignment on the live path. Use synthetic target data of 108 employees (96 in ICU), 3 departments, 7 days (CR-002).
 5. Use the working flow for a short English walkthrough, backed by checks. Keep P1 work behind the P0 delivery sequence. See [Architecture overview](architecture/overview.md#ai-in-the-product-p1-after-verified-p0) for the read-first copilot and approved UI catalog direction.
 
 ## Read by task

@@ -1,6 +1,6 @@
 # GM HWM
 
-**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers will see eligible staff and exclusion reasons, then explicitly confirm an assignment that the server rechecks. The current demo includes secure sign-in and synthetic scheduling data; the staffing workflow and optimization are next.
+**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming an assignment that the server rechecks is next. The current demo includes secure sign-in and a read-only shift coverage screen on synthetic data. Nothing can be assigned yet, and optimization is not built.
 
 Docker Compose is the only prerequisite; the first build downloads the application images and dependencies.
 
@@ -45,19 +45,25 @@ The harness gives each feature a structured path from requirements and an approv
 
 ### Sign-in and session foundation
 
-The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend already stores each user's role and permitted departments, but authorization for scheduling operations will be completed with those operations in the next slice.
+The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend applies each user's permitted departments to the shift coverage reads; authorization for assignment and optimization writes will come with those operations.
 
 <img src="https://github.com/user-attachments/assets/f813c76e-eaae-46f6-876f-7b9d9e16c8c2" alt="Desktop sign-in screen in live API mode" width="600"> <img src="https://github.com/user-attachments/assets/e29d3969-c99c-47da-bd0a-237e026c4a3b" alt="Mobile sign-in screen in live API mode" width="200">
 
+### Shift coverage (read only)
+
+Open **Shift coverage** after signing in. A week shows each shift with its assigned and required staff and the gaps. Selecting a shift shows who is assigned, every candidate of the department with exclusion reasons and planned hours, and the team's hours for the week. Phones show an overview without candidates. A user sees only permitted departments; the server applies the scope and calculates eligibility, limits and rest. The limits are synthetic demo values, not legal compliance.
+
+The demo opens the week of 30 November 2026. As `mara`, the ICU night shift of that day has 2 of 3 places filled.
+
 ### Contract and synthetic demo data
 
-An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. PostgreSQL already contains 20 synthetic employees across three departments, plus initial ICU shifts and assignments. These records make the upcoming staffing workflow testable without real employee data; the scheduling screens and API operations are still pending.
+An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. The demo database holds 108 synthetic employees across three departments, 96 of them in ICU, with planned demo weeks. No real employee data is used.
 
 ## Next
 
-### Manual shift coverage
+### Confirming an assignment
 
-A staffing manager will see a week's coverage gaps, compare eligible employees and exclusion reasons, review projected hours and explicitly confirm one assignment. The server will recheck qualifications, availability, rest, workload and current shift state before saving. Access will combine role and department scope: an ICU Department Manager can view only permitted ICU data, while a Staffing Manager can confirm assignments only within their permitted departments. The image is a **design draft**, not a running feature.
+A manager will explicitly confirm one candidate, and the server will recheck qualifications, availability, rest, workload and current shift state before saving. Only a Staffing Manager will be able to confirm, within permitted departments. The image is a **design draft**, not a running feature.
 
 <img src="https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a" alt="Planned shift coverage workspace design draft" width="720">
 

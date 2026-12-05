@@ -30,4 +30,6 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 | [0004](0004-contract-toolchain.md) | Contract toolchain | Proposed |
 | [0005](0005-module-boundary-check.md) | Executable module boundary checks | Proposed |
 | [0006](0006-frontend-auth-session.md) | Frontend authentication session ownership | Proposed |
-| [0007](0007-authenticated-app-shell.md) | Authenticated application shell | Accepted |
+| [0007](0007-authenticated-app-shell.md) | Authenticated application shell | Accepted (two bullets superseded in part by 0009) |
+| [0008](0008-shift-coverage-read-side.md) | Shift coverage read side | Proposed |
+| [0009](0009-shell-and-sign-in-revisions.md) | Shell and sign-in revisions | Proposed |

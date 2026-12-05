@@ -1,6 +1,6 @@
 # Architecture overview
 
-Engineering decisions for the foundation. Approved requirements are in `docs/product/v0.2/`; contract decisions in [API design v0.2](api-design-v0.2.md), section 11 first. Slice 3 adds Angular and Spring scaffolds, PostgreSQL migrations, a separate synthetic demo seed, and four live auth operations. Scheduling and optimization operations are still future slices.
+Engineering decisions for the foundation. Approved requirements are in `docs/product/v0.2.3/` (feature specification, business rules) and `docs/product/v0.2.2/` (product scope); contract decisions in [API design v0.2](api-design-v0.2.md), section 11 first. The Angular and Spring applications, PostgreSQL migrations, a separate synthetic demo seed, four live auth operations and five live shift coverage reads exist. Assignment writes and optimization are future slices ([ADR-0008](../adr/0008-shift-coverage-read-side.md)).
 
 Business context (vision, discovery, roadmap, product rationale) is owned in Notion: [project hub](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a), [Architecture Lab](https://app.notion.com/p/41ff4f9ac80e814397d4dc26252174de), [shift planning case](https://app.notion.com/p/423f4f9ac80e8106b9fed4cd49c816c8), [competitor research](https://app.notion.com/p/423f4f9ac80e81b68961f872a0c68897), [documentation governance](https://app.notion.com/p/424f4f9ac80e81b495ebc574b2427248). Notion is private; links are for the owner and authorized readers.
 
@@ -9,11 +9,11 @@ Business context (vision, discovery, roadmap, product rationale) is owned in Not
 | Area | Decision | Status |
 | --- | --- | --- |
 | Repository | Polyglot monorepo: `apps/web`, `services/core-api`, `contracts/`, `docs/`; Angular CLI, no Nx, no SSR; no P0 BFF | scaffold implemented |
-| Frontend | Angular standalone SPA and Tailwind shell implemented; Angular Material + CDK, TanStack Query, FullCalendar Standard, Material Table and Chart.js belong to later workflow slices | scaffold implemented; workflow dependencies deferred |
+| Frontend | Angular standalone SPA, Tailwind shell, TanStack Query and Angular Material/CDK; the shift coverage week grid is native. FullCalendar Standard, Material Table and Chart.js are not added | shift coverage read side implemented |
 | API | OpenAPI (`contracts/openapi.yaml`) is the source of truth; typed Angular client generated from it; contract-compatible mock for tests and fallback | [ADR-0001](../adr/0001-contract-first-delivery.md) (Accepted); toolchain [ADR-0004](../adr/0004-contract-toolchain.md) (Proposed) |
-| Backend | Java 25 / Spring Boot 4.0.10 modular monolith, JDBC access foundation, Spring Data JPA and Flyway; hand-written controllers with OpenAPI response validation after [ADR-0004](../adr/0004-contract-toolchain.md) decision 8 spike | scaffold implemented; scheduling modules owed |
+| Backend | Java 25 / Spring Boot 4.0.10 modular monolith, JDBC access foundation, Spring Data JPA and Flyway; hand-written controllers with OpenAPI response validation after [ADR-0004](../adr/0004-contract-toolchain.md) decision 8 spike | Workforce and Scheduling reads implemented; writes and Optimization owed |
 | Database | PostgreSQL `19.0-alpine3.23` in Compose and Testcontainers; Flyway 11.14.1 warns that 19 is newer than its verified version 18 | migrations and seed verified on 19 |
-| Security | Spring Security session authentication, HttpOnly cookie, CSRF, same-origin proxy, DB-backed role and department snapshot, hashed synthetic demo passwords | auth foundation implemented; operation-specific scope owed |
+| Security | Spring Security session authentication, HttpOnly cookie, CSRF, same-origin proxy, DB-backed role and department snapshot, hashed synthetic demo passwords | auth and coverage read scope implemented; write and optimization scope owed |
 | Runtime | macOS development, Linux containers via Compose; no cloud or Kubernetes | decided |
 | Tests | Vitest, Playwright (mock and live labelled), JUnit, Testcontainers PostgreSQL integration | decided; commands set at scaffold |
 | Consistency | Short READ COMMITTED transactions, deterministic row locks, revisions and exact replay (API design section 11) | [ADR-0002](../adr/0002-transactional-scheduling-consistency.md) (Accepted) |
@@ -23,7 +23,7 @@ Business context (vision, discovery, roadmap, product rationale) is owned in Not
 
 1. Foundation: data model review, executable OpenAPI for all 15 operations, scaffold, pinned dependencies and checks. Worktrees only after the shared foundation is committed.
 2. Manual shift coverage: coverage and planned hours, gap → eligible candidates with exclusion reasons → one confirmed assignment, with server revalidation, 409 recovery, unknown-outcome reconciliation and query invalidation. Prefer the live Spring Boot/PostgreSQL path; a contract-compatible mock keeps the frontend moving and is always labelled.
-3. Minimal Timefold optimization on synthetic data (20 employees, 3 departments, 7 days): hard rules as constraints, minimize uncovered slots then balance planned workload; comparison UI, manager approval, transactional apply and audit.
+3. Minimal Timefold optimization on synthetic data (108 employees, 96 of them in ICU, 3 departments, 7 days; CR-002): hard rules as constraints, minimize uncovered slots then balance planned workload; comparison UI, manager approval, transactional apply and audit.
 4. English walkthrough backed by recorded checks.
 
 ## Frontend trade-offs

@@ -17,9 +17,11 @@ The Angular foundation had a CSRF bootstrap and generated HttpClient operations 
 - The generated login call sends a native `URLSearchParams` body. Angular sets its default `Content-Type` to `application/json`, so the adapter explicitly passes `application/x-www-form-urlencoded`. The executable contract and generated code remain unchanged.
 - Mock mode starts anonymous on a fresh page, uses the contract example session only after a mock login and labels the simulation. It does not claim cookie or authorization evidence.
 
+**Amendment (shift coverage read side, [ADR-0008](0008-shift-coverage-read-side.md)).** The auth epoch is exposed to the response interceptor: a 401 or 403 that answers a request of an earlier epoch is ignored. An anonymous user who asks for an internal route returns to it after sign-in (`shared/api/return-target.ts`, SPEC-02 R1).
+
 ## Consequences
 
-The auth adapter is one place to clear principal-scoped cache when later feature queries arrive. Material adds pinned dependencies without adding a component on this screen. The session is re-read by the adapter on every restoration, after login and on tab activation; a frontend role never grants department access. Feature query keys must not reuse `authSessionKey`. Still owed: late 401s from protected requests of an earlier epoch are not yet tagged (security F4, with the first protected read).
+The auth adapter is one place to clear principal-scoped cache when later feature queries arrive. Material adds pinned dependencies without adding a component on this screen. The session is re-read by the adapter on every restoration, after login and on tab activation; a frontend role never grants department access. Feature query keys must not reuse `authSessionKey`. Late 401s and 403s from protected requests of an earlier epoch are tagged since the first protected reads (see the amendment).
 
 ## Alternatives considered
 

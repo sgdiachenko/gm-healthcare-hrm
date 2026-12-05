@@ -1,6 +1,6 @@
 # Acceptance map
 
-All 29 approved v0.2 acceptance criteria (AC-022 is reworded in baseline v0.2.1, `docs/product/v0.2.1/feature-specification-v0.2.1.md`; the AC-022 row below records evidence for the v0.2.1 wording; CR-001 was verified on 2026-12-03). Required mode copies the feature specification test level (U = unit/domain, M = mock can demonstrate UI, L = live backend required for authoritative proof); map it to the evidence modes in `docs/sdd-profile.md`. An `L` row is at most `partial` until `api-live` or `browser-live` evidence exists. Update a row when a slice closes.
+All 29 approved v0.2 acceptance criteria (AC-022 is reworded in baseline v0.2.1, `docs/product/v0.2.1/feature-specification-v0.2.1.md`; the AC-022 row below records evidence for the v0.2.1 wording; CR-001 was verified on 2026-12-03). AC-019 is reworded in baseline v0.2.3 (CR-003): planned hours count a shift's whole elapsed time in the Berlin week in which it starts; its row records evidence for that wording. Required mode copies the feature specification test level (U = unit/domain, M = mock can demonstrate UI, L = live backend required for authoritative proof); map it to the evidence modes in `docs/sdd-profile.md`. An `L` row is at most `partial` until `api-live` or `browser-live` evidence exists. Update a row when a slice closes.
 
 | AC | Requirements | Required mode | Slice | Verdict | Mode reached | Owed check / owner |
 | --- | --- | --- | --- | --- | --- | --- |
