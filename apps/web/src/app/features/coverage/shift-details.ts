@@ -84,7 +84,7 @@ import { PersonEntry } from './ui/person-entry';
     app-name-search { padding: 10px 16px 8px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
     .list { margin: 0; padding: 0; list-style: none; }
-    .entry { padding: 9px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
+    .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
     .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
     .empty { margin: 8px 0; color: #526176; }

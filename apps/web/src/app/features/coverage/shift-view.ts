@@ -5,8 +5,8 @@ import { isOverLimit } from './workload-view';
 const byNameThenId = (a: { name: string; id: string }, b: { name: string; id: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
-/** How many names a Week view shift element shows: none at short height, 3 from 1280, 2 below (AC-280). */
-export const visibleNameCount = (width: number, short: boolean) => (short ? 0 : width >= 1280 ? 3 : 2);
+/** How many names a Week view shift element shows: none at short height, all from 1280, 2 below (AC-280). */
+export const visibleNameCount = (width: number, short: boolean) => (short ? 0 : width >= 1280 ? Number.POSITIVE_INFINITY : 2);
 
 export interface CellName { readonly id: string; readonly text: string; readonly full: string; readonly over: boolean }
 export interface CellNames {

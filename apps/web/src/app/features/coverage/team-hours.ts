@@ -68,7 +68,7 @@ import { NoMatch } from './ui/no-match';
     .head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--ctl, 32px); border: 0; border-bottom: 1px solid #e1e6ee; padding: 0 2px; background: #fff; color: #526176; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; }
     .order { font-weight: 400; letter-spacing: 0; text-transform: none; }
     .list { display: grid; }
-    .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 7px 0 6px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
+    .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 11px 0 10px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .nm { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 700; }
     .entry.over .nm, .entry.over .hrs { color: #8a2a00; }
     .hrs { position: relative; display: flex; gap: 8px; margin-left: auto; font-size: 12px; line-height: 16px; color: #526176; font-variant-numeric: tabular-nums; }

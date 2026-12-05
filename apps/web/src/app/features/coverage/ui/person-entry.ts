@@ -20,7 +20,7 @@ import { Icon } from './icon';
       <span class="bar" aria-hidden="true"><i [style.width.%]="hours.fill"></i><b [style.width.%]="hours.added"></b></span>
     }`,
   styles: `
-    :host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; flex: 1; }
+    :host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; min-width: 0; flex: 1; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .nm { display: flex; align-items: center; gap: 4px; font-weight: 700; }
     .meta { color: #526176; font-size: 12px; line-height: 16px; }

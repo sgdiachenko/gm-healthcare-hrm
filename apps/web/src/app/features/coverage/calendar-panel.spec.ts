@@ -61,7 +61,7 @@ describe('calendar and panel (S10)', () => {
     expect(m.all('[data-shift-id][aria-pressed="true"]')).toHaveLength(0);
   });
 
-  it('shows 3 names at 1280, 2 at 1024 and none at short height, with "+k" (AC-280, AC-282)', async () => {
+  it('shows every assigned name from 1280 without "+k", keeping 3 in the accessible text (AC-280, AC-282, AC-366)', async () => {
     const wide = await mount();
     await ready(wide);
     await wide.until(() => expect(wide.all('app-shift-element')).toHaveLength(10));
@@ -69,8 +69,19 @@ describe('calendar and panel (S10)', () => {
     expect(night.querySelectorAll('.nm')).toHaveLength(2);
     expect(text(night)).not.toContain('+');
     const early = element(wide, icuShifts[0]!.id);
-    expect(early.querySelectorAll('.nm')).toHaveLength(3);
-    expect(text(early)).toContain('+25');
+    expect(early.querySelectorAll('.nm')).toHaveLength(icuShifts[0]!.assignedHeadcount);
+    expect(early.querySelector('.names .more')).toBeNull();
+    expect(early.querySelectorAll('.nm:not([aria-hidden])')).toHaveLength(3);
+    expect(text(early.querySelector('.names > .sr'))).toBe(`and ${icuShifts[0]!.assignedHeadcount - 3} more`);
+  });
+
+  it('shows 2 names and "+k" at 1024 (AC-280, AC-282)', async () => {
+    const m = await mount({ width: 1024 });
+    await ready(m);
+    await m.until(() => expect(m.all('app-shift-element')).toHaveLength(10));
+    const early = element(m, icuShifts[0]!.id);
+    expect(early.querySelectorAll('.nm')).toHaveLength(2);
+    expect(text(early)).toContain(`+${icuShifts[0]!.assignedHeadcount - 2}`);
   });
 
   it('shows no names at short height (AC-280)', async () => {

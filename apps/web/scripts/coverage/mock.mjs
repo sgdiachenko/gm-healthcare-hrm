@@ -86,7 +86,7 @@ await check(['AC-299'], 'the over-limit example set shows the marks at all four 
     assert.ok(await page.locator('app-shift-element .over svg').count() > 0);
     assert.equal(await page.locator('app-week-summary .fig').nth(3).locator('svg').count(), 1);
     if (height === 560) assert.ok(await page.locator('app-shift-element .count .over').count() > 0);
-    else if (width === 1024) assert.ok(await page.locator('app-shift-element .names > .over:not(.nm)').count() > 0);
+    else if (width === 1024) assert.ok(await page.locator('app-shift-element .names .over:not(.nm)').count() > 0);
     await page.locator(`[data-shift-id="${shiftId('3')}"]`).click();
     const entry = page.locator('app-shift-details .entry').first();
     await entry.locator('.nm svg').waitFor();

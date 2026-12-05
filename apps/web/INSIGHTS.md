@@ -108,6 +108,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-05 — A scroll list inside a button needs absolute positioning and a keyboard path
+- **Context:** SPEC-04-AC-366, every assigned name inside a calendar shift element.
+- **Finding:** the list must not size the grid row: a relative wrapper with an absolutely positioned scroller does that. axe `scrollable-region-focusable` flags it because the button, not the list, is focusable; the wheel scrolls it in Chromium, Firefox and WebKit.
+- **Evidence:** `shift-element.ts`; the AC-366 assertion and the narrow axe exclusion in `scripts/coverage/acceptance.mjs`.
+- **Action:** keep one Tab stop and scroll from the focused element with Page Up/Down; do not widen the axe exclusion.
+
 ### 2026-12-05 — jsdom accepted focus and layout that a browser refuses
 - **Context:** first browser run of the coverage views after 247 green unit tests.
 - **Finding:** (1) `focus()` in a microtask right after closing the drawer failed, because `.cv-main` stayed `inert` until the next render; use `afterNextRender`. (2) A `display: grid` wrapper without `grid-template-columns: minmax(0, 1fr)` grew to the Week grid's min-content width and widened the page at 600–1023. (3) A parent rule `app-name-search { padding: 0 16px }` overrode the child's `:host` vertical padding. (4) Fixed `grid-template-rows` counted an optional child, so the `1fr` row stayed empty.

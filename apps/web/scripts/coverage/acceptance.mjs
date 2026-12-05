@@ -229,10 +229,31 @@ await at(['AC-175', 'AC-176'], 'one Tab stop; arrows move, Home and End go to th
   await page.keyboard.press('Tab');
   assert.equal((await active(page)).shift, null, 'one stop');
 });
+await check(['AC-280', 'AC-282', 'AC-366'], 'from 1280 every name is listed and the mouse wheel scrolls it inside the element', async () => {
+  for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }]) await scene(size, async (page) => {
+    await loaded(page);
+    const busy = shiftEl(page, WEDNESDAY_LATE), list = busy.locator('.list');
+    const before = await box(busy), status = await box(busy.locator('.status'));
+    assert.equal(await busy.locator('.more').count(), 0);
+    assert.ok(await list.evaluate((node) => node.scrollHeight > node.clientHeight), 'the names overflow their list');
+    assert.ok(status.bottom <= before.bottom, 'the status stays in the element');
+    await list.hover();
+    await page.mouse.wheel(0, 200);
+    await until(() => list.evaluate((node) => node.scrollTop > 0), true, 'wheel scrolls the names');
+    assert.equal((await box(busy)).height, before.height);
+    assert.equal(query(page).shift, undefined, 'scrolling selects nothing');
+    await list.click();
+    await until(() => query(page).shift, WEDNESDAY_LATE, 'a click on the names selects the shift');
+    await list.evaluate((node) => { node.scrollTop = 0; });
+    await busy.focus();
+    await page.keyboard.press('PageDown');
+    await until(() => list.evaluate((node) => node.scrollTop > 0), true, 'Page Down scrolls the names of the focused element');
+  });
+});
 await check(['AC-280', 'AC-308'], 'N names by width and height; a long name truncates with the full name kept', async () => {
   const long = 'Maximiliane Hohenzollern-Sigmaringen-Wittgenstein';
   const set = { ...exampleSet(), shifts: shifts.map((shift) => (shift.id === NIGHT ? { ...shift, assignedEmployees: [{ ...shift.assignedEmployees[0], displayName: long }, shift.assignedEmployees[1]] } : shift)) };
-  for (const [size, count] of [[{ width: 1280, height: 800 }, 3], [{ width: 1024, height: 768 }, 2], [{ width: 1280, height: 560 }, 0]]) await scene({ ...size, set }, async (page) => {
+  for (const [size, count] of [[{ width: 1280, height: 800 }, shifts.find((shift) => shift.id === WEDNESDAY_LATE).assignedHeadcount], [{ width: 1024, height: 768 }, 2], [{ width: 1280, height: 560 }, 0]]) await scene({ ...size, set }, async (page) => {
     await loaded(page);
     const busy = shiftEl(page, WEDNESDAY_LATE);
     assert.equal(await busy.locator('.names .nm').count(), count, `${size.width}x${size.height}`);
@@ -827,7 +848,7 @@ await check(['AC-285', 'AC-286', 'AC-287', 'AC-291', 'AC-294', 'AC-295', 'AC-297
   const set = overLimitSet();
   const limit = new Set(set.workload.employees.filter((e) => e.plannedMinutes > e.weeklyPlannedLimitMinutes).map((e) => e.employeeId));
   const overIn = (id) => set.shifts.find((s) => s.id === id).assignedEmployees.filter((e) => limit.has(e.id));
-  for (const [size, n] of [[{ width: 1280, height: 800 }, 3], [{ width: 1024, height: 768 }, 2], [{ width: 1280, height: 560 }, 0]]) await scene({ ...size, set }, async (page) => {
+  for (const [size, n] of [[{ width: 1280, height: 800 }, Number.POSITIVE_INFINITY], [{ width: 1024, height: 768 }, 2], [{ width: 1280, height: 560 }, 0]]) await scene({ ...size, set }, async (page) => {
     await loaded(page);
     await page.locator('app-shift-element .over').first().waitFor();
     for (const id of [WEDNESDAY_LATE, FRIDAY_EARLY]) {
@@ -839,7 +860,7 @@ await check(['AC-285', 'AC-286', 'AC-287', 'AC-291', 'AC-294', 'AC-295', 'AC-297
         assert.notEqual(await name.evaluate((node) => getComputedStyle(node).color), 'rgb(23, 35, 52)');
       }
       if (count > n) {
-        const mark = element.locator(n === 0 ? '.count .over' : '.names > .over:not(.nm)');
+        const mark = element.locator(n === 0 ? '.count .over' : '.names .over:not(.nm)');
         assert.equal(await content(mark), `${count - n} over limit`);
         assert.equal(await mark.locator('svg').count(), 1);
       }
@@ -874,7 +895,11 @@ const sizes = [[1920, 1080], [1440, 900], [1280, 800], [1280, 560], [1024, 768],
 const phones = [[390, 844], [360, 800]];
 async function audit(page, label) {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  assert.deepEqual(result.violations.map((rule) => `${rule.id}: ${rule.nodes.slice(0, 4).map((node) => node.target.join(' ')).join(', ')}`), [], label);
+  // The name list of a calendar element is no Tab stop: the element is, and Page Up/Down scroll the list (AC-175, AC-366).
+  const violations = result.violations
+    .map((rule) => ({ ...rule, nodes: rule.id === 'scrollable-region-focusable' ? rule.nodes.filter((node) => !/\.names[^ ]* > \.list[^ ]*$/.test(node.target.join(' '))) : rule.nodes }))
+    .filter((rule) => rule.nodes.length > 0);
+  assert.deepEqual(violations.map((rule) => `${rule.id}: ${rule.nodes.slice(0, 4).map((node) => node.target.join(' ')).join(', ')}`), [], label);
   assert.equal(await overflowX(page), 0, `${label}: document scrolls sideways`);
 }
 for (const [width, height] of [...sizes, ...phones]) {

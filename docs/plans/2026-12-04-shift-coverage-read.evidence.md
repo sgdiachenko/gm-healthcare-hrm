@@ -65,6 +65,10 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 64 | Hosted CI on PR #14 at `bb44018`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | the live scripts are not run in CI |
 | 65 | Owner review pass: `berlin.spec.ts` with the thousands cases before the change; then `npm --prefix apps/web test -- --watch=false`, `run typecheck`, `run lint`, `run build` | 1, then 0 | unit / static | Node 24.15.0 | 259 tests; initial bundle 574.58 kB, still over the 560 kB warning |
 | 66 | `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors`, `test:browser-coverage-live`, `test:browser-live`, `eval:static` on the final tree | 0 | browser-mock / browser-live / static | headless shell 1234, demo stack | 72 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans; 98 harness tests. Assertions that restated the old wording were updated |
+| 67 | Owner instructions of 2026-12-05: `npm --prefix apps/web test -- --watch=false` with the new AC-280/282/366 tests before the change | 1, then 0 | unit | Node 24.15.0 | SPEC-04 revision 8: every assigned name in the cell from 1280, scrolling inside it; 260 tests |
+| 68 | `test:browser-coverage` first run after the change | 1 | browser-mock (intercepted) | headless shell 1234 | axe `scrollable-region-focusable` on the cell name list. The list stays outside the Tab order (AC-175); Page Up/Down on the focused element scroll it, and the audit excludes that rule for exactly this list |
+| 69 | All web, browser-mock, browser-live and `eval:static` checks on the final tree | 0 | unit / browser-mock / browser-live / static | headless shell 1234, demo stack | 73 + 5 + 7, 6 mock and 6 live named assertions; initial bundle 574.58 kB under the 590 kB warning (owner accepted raising it, 2026-12-05); `sign-in.css` still 810 B over its 6 kB warning |
+| 70 | Mouse wheel scroll of a cell name list in Playwright Firefox and WebKit (probe, not a suite) | n/a | browser-mock (intercepted) | firefox-1572, webkit-2388 | both scroll the list |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -136,6 +140,8 @@ Owner review of 2026-12-05 (first list P1–P8): P1 (implementation copy) accept
 - Closed: board palette and weights; header brand, borders and Sign out (SPEC-03 header, owner request); content padding 14/16; thousands separator in hours; shift details lines and tab colours; assigned hours as "16 h of 40 h" with the meaning kept for assistive technology; candidate hours as "24 h → 32 h of 40 h" with the second bar segment; team hours eyebrow, week title, group headings and rows; compact summary with short labels (one line at 768 and 1024); Day view toolbar, legend, day buttons, rows and gap list columns; "Jump to gap" buttons; phone cards with date and shift type. The 768 Week view scrolls sideways, as `coverage-768-week` does.
 - Kept differences: the department name in panel headings (SPEC-04-AC-201, AC-217; the boards omit it, frame defect FD-2); "Ends d MMM" on night rows of the gap list (AC-53, FD-8); implementation copy accepted as P1; the dot before "Week 49" (example of AC-145).
 - Compared side by side after the pass: 1280 shift details, candidates and team hours, 768 Day, phone. The other frames are still not compared; owed with SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37.
+
+Third pass (owner, 2026-12-05): from 1280 and not short, Week view cells list every assigned person and scroll (SPEC-04 revision 8; the boards still show three names and "+k"). Team hours and Assigned rows are looser than the boards, on the owner's request.
 
 ## Review ledger
 

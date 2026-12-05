@@ -14,8 +14,8 @@ import { Icon } from './ui/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <button type="button" class="el" [class.gap]="gap()" [class.sel]="selected()" [class.row]="variant() === 'row'"
-      [attr.aria-pressed]="selected()" [attr.data-shift-id]="shift().id" [tabindex]="tabIndex()" (click)="picked.emit(shift().id)">
+    <button type="button" class="el" [class.gap]="gap()" [class.sel]="selected()" [class.row]="variant() === 'row'" [class.all]="all()"
+      [attr.aria-pressed]="selected()" [attr.data-shift-id]="shift().id" [tabindex]="tabIndex()" (click)="picked.emit(shift().id)" (keydown)="scrollNames($event)">
       <span class="head"><span class="type"><span class="tn" [class.sr]="variant() === 'cell'">{{ type() }}</span>&ngsp;<span class="range">{{ range() }}</span></span>
         <span class="count">{{ shift().assignedHeadcount }} / {{ shift().requiredHeadcount }}
           @if (names().hiddenOver > 0 && nameCount() === 0) {
@@ -25,15 +25,15 @@ import { Icon } from './ui/icon';
       <span class="status">@if (gap()) { <app-icon name="warning" [size]="14" /> Gap {{ shift().staffingGap }} } @else { <app-icon name="check" [size]="14" /> Covered }</span>
       @if (end(); as note) { <span class="end">{{ note }}</span> }
       @if (nameCount() > 0 && shift().assignedHeadcount > 0) {
-        <span class="names">
-          @for (name of names().names; track name.id) {
-            <span class="nm" [class.over]="name.over">@if (name.over) { <app-icon name="warning" [size]="12" /> }<span class="short" aria-hidden="true">{{ name.text }}</span><span class="sr">{{ name.full }}{{ name.over ? ', over limit' : '' }}</span></span>
+        <span class="names"><span class="list">
+          @for (name of names().names; track name.id; let i = $index) {
+            <span class="nm" [class.over]="name.over" [attr.aria-hidden]="unspoken(i, name.over) ? 'true' : null">@if (name.over) { <app-icon name="warning" [size]="12" /> }<span class="short" aria-hidden="true">{{ name.text }}</span><span class="sr">{{ name.full }}{{ name.over ? ', over limit' : '' }}</span></span>
           }
           @if (names().more > 0) {
             <span class="more">+{{ names().more }}</span>
             @if (names().hiddenOver > 0) { <span class="over"><app-icon name="warning" [size]="14" />{{ names().hiddenOver }}<span class="sr"> over limit</span></span> }
           }
-        </span>
+        </span>@if (others() > 0) { <span class="sr">and {{ others() }} more</span> }</span>
       }
       @if (variant() === 'row') { <app-icon class="go" name="right" /> }
     </button>`,
@@ -53,6 +53,12 @@ import { Icon } from './ui/icon';
     .gap .fill i { background: #b8762a; }
     .names { order: 1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; }
     .nm { flex-basis: 100%; }
+    .list { display: contents; }
+    /* From 1280 the list takes the height the element has and scrolls; its content never sizes the grid row (AC-366). */
+    .all .names { position: relative; flex: 1 1 48px; min-height: 48px; }
+    .all .list { display: block; position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c5cdd8 transparent; }
+    .all .nm { display: flex; }
+    .all .status { margin-top: 3px; }
     .nm { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
     .short { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nm.over { color: #8a2a00; font-weight: 600; }
@@ -94,6 +100,20 @@ export class ShiftElement {
   protected readonly range = computed(() => timeRange(this.shift()));
   protected readonly gap = computed(() => this.shift().staffingGap > 0);
   protected readonly end = computed(() => endDateNote(this.shift()));
+  /** Every name is listed and scrolls inside the element (AC-366). */
+  protected readonly all = computed(() => this.nameCount() === Number.POSITIVE_INFINITY);
+  /** In that list the accessible text keeps the first names and every over-limit one; the rest is counted. */
+  protected readonly unspoken = (index: number, over: boolean) => this.all() && index >= 3 && !over;
+  protected readonly others = computed(() => this.names().names.filter((name, index) => this.unspoken(index, name.over)).length);
+  /** Page Up and Page Down scroll the focused element's names, which are no Tab stop of their own (AC-175, AC-366). */
+  protected scrollNames(event: KeyboardEvent): void {
+    if (!this.all() || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+    const list = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.list');
+    if (!list || list.scrollHeight <= list.clientHeight) return;
+    event.preventDefault();
+    list.scrollTop += (event.key === 'PageDown' ? 1 : -1) * list.clientHeight;
+  }
+
   protected readonly names = computed(() => cellNames(this.shift(), this.over(), this.nameCount()));
   protected readonly percent = computed(() => Math.min(100, (this.shift().assignedHeadcount / this.shift().requiredHeadcount) * 100));
 }

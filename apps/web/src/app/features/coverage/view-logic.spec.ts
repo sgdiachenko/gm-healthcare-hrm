@@ -84,7 +84,7 @@ describe('calendar names', () => {
   const shift: ShiftSummary = { ...night, assignedHeadcount: 5, assignedEmployees: ['Ann Aa', 'Bea Bb', 'Cem Cc', 'Dora Dd', 'Eli Ee'].map((displayName, i) => ({ id: `e${i}`, displayName })) };
 
   it('shows N names, over-limit first, with "+k" and the hidden over-limit count (AC-280, AC-282, AC-283, AC-286)', () => {
-    expect(visibleNameCount(1280, false)).toBe(3);
+    expect(visibleNameCount(1280, false)).toBe(Number.POSITIVE_INFINITY);
     expect(visibleNameCount(1024, false)).toBe(2);
     expect(visibleNameCount(1280, true)).toBe(0);
     const names = cellNames(shift, new Set(['e3']), 3);
