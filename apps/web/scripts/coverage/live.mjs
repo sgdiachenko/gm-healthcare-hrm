@@ -119,6 +119,29 @@ await check(['AC-42', 'AC-41', 'SPEC-02-AC-40'], 'the URL carries department, we
   assert.equal(pathAndQuery(shared), wanted(nightLink), 'shared link');
 }));
 
+/** Answers the next session read with a 503; every other request, and the retry, reaches the live API. */
+const failNextSessionRead = (page) => page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', json: { type: 'about:blank', title: 'Unavailable', status: 503, code: 'SERVICE_TEMPORARILY_UNAVAILABLE', traceId: 'feedbeef0123456789abcdef01234567' } }), { times: 1 });
+
+await check(['SPEC-02-AC-42'], 'a deep link whose session read fails keeps the route when the retry answers 401 (first read intercepted)', () => visit(async (page) => {
+  await failNextSessionRead(page);
+  await page.goto(nightLink);
+  await page.getByRole('button', { name: 'Retry' }).first().click();
+  await signInHeading(page).waitFor();
+  await signIn(page, 'mara');
+  await calendar(page);
+  assert.equal(pathAndQuery(page), wanted(nightLink));
+}));
+
+await check(['SPEC-02-AC-40'], 'a session retry on sign-in that answers 200 opens the retained route (read after login intercepted)', () => visit(async (page) => {
+  await page.goto(nightLink);
+  await signInHeading(page).waitFor();
+  await failNextSessionRead(page);
+  await signIn(page, 'mara');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await calendar(page);
+  assert.equal(pathAndQuery(page), wanted(nightLink));
+}));
+
 await check(['AC-110', 'AC-124', 'SPEC-02-AC-24', 'SPEC-02-AC-43'], 'a session that ended on /coverage: the next read is 401, nothing of the department stays, sign-in returns there', () => visit(async (page, seen, context) => {
   await page.goto(nightLink);
   await signIn(page, 'mara');

@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { AuthSession } from '../../shared/api/auth-session';
 import { ReadFailure } from '../../shared/api/read-failure';
 import { ICU, NIGHT, icuShifts, icuWorkload } from './examples.testing';
 import { MANAGER, READER, WEEK, fakeApi, mount, ready } from './page-harness.testing';
@@ -204,5 +206,22 @@ describe('coverage page frame and states (S9)', () => {
     await ready(m);
     (m.byText('.cv-week button', /Next week/) ?? m.q('[aria-label="Next week"]'))!.click();
     await m.until(() => expect(m.query()).toEqual({ department: ICU, week: '2026-12-07' }));
+  });
+});
+
+describe('coverage page with an unconfirmed session', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('shows the session failure with a manual retry instead of loading or an empty department (SPEC-02-AC-27, -42)', async () => {
+    const m = await mount();
+    await ready(m);
+    const auth = TestBed.inject(AuthSession);
+    const retry = vi.spyOn(auth, 'retryRestore').mockResolvedValue();
+    auth.status.set('error');
+    await m.until(() => expect(text(m.q('[role=alert]'))).toContain('Your session status could not be confirmed.'));
+    expect(text(m.el)).not.toMatch(/Loading departments|No department/);
+    expect(m.q('mat-select')).toBeNull();
+    (m.byText('[role=alert] button', 'Retry') as HTMLButtonElement).click();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

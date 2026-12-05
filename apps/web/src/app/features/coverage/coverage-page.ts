@@ -30,6 +30,8 @@ import { AuthSession } from '../../shared/api/auth-session';
   template: `
     <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()">
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
+        @if (sessionFailed()) { <app-region-state class="cv-state" kind="alert" title="Connection unavailable" explanation="Your session status could not be confirmed." (action)="retrySession()" /> }
+        @else {
         <div class="cv-context">
           @if (onlyDepartment(); as only) {
             <div class="cv-dept one"><span class="lab">Department</span><span class="name">{{ only.name }}</span></div>
@@ -68,6 +70,7 @@ import { AuthSession } from '../../shared/api/auth-session';
               <app-calendar-region (picked)="pickShift($event)" />
             }
           }
+        }
         }
         @if (vp.phone() && page() !== 'ready') { <p class="cv-closing">{{ phoneClosing }}</p> }
       </div>
@@ -111,6 +114,8 @@ export class CoveragePage {
 
   /** The drawer is open for a selected shift (also from the URL or a resize) or for team hours (AC-126, AC-136). */
   protected readonly drawerOpen = computed(() => this.vp.drawer() && this.coverage.page() === 'ready' && (!!this.coverage.shift() || this.panel.teamOpen()));
+  /** A failed session read names no principal: nothing is queried, so the page offers the retry itself (SPEC-02-AC-27). */
+  protected readonly sessionFailed = computed(() => this.auth.status() === 'error');
   private opener: HTMLElement | null = null;
   private lastShift: string | null = null;
 
@@ -136,6 +141,7 @@ export class CoveragePage {
 
   protected previousWeek(): void { this.coverage.previousWeek(); }
   protected nextWeek(): void { this.coverage.nextWeek(); }
+  protected retrySession(): void { void this.auth.retryRestore(); }
   protected retryDepartments(): void { void this.coverage.departments.refetch(); }
   protected chooseDepartment(id: string): void { if (id) this.coverage.selectDepartment(id); }
   protected currentWeek(): void { this.coverage.selectWeek(this.coverage.currentWeek()); }

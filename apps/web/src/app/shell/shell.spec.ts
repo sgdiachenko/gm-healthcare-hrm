@@ -71,7 +71,7 @@ describe('Shell', () => {
     expect(el.querySelector('header img[src="x"]')).toBeNull();
     expect(el.querySelector('.name')?.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(el.querySelector('.role')?.textContent).toBe('Staffing manager');
-    expect(el.querySelector('.who')?.getAttribute('aria-label')).toContain('Staffing manager');
+    expect(el.querySelector('.who')?.getAttribute('aria-label')).toBe('<img src=x onerror=alert(1)>, Staffing manager');
     expect(el.textContent).not.toMatch(/department/i);
   });
 

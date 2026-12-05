@@ -52,6 +52,16 @@ public final class Api {
         return http.send(request(path).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** A POST that carries a valid CSRF token and an empty JSON body. */
+    public HttpResponse<String> post(String path) throws Exception {
+        get("auth/csrf");
+        String token = cookies.getCookieStore().getCookies().stream()
+                .filter(cookie -> cookie.getName().equals("XSRF-TOKEN")).map(HttpCookie::getValue)
+                .findFirst().orElseThrow();
+        return http.send(request(path).header("Content-Type", "application/json").header("X-XSRF-TOKEN", token)
+                .POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     /** The parsed body of a 200. */
     public JsonNode read(String path) throws Exception {
         HttpResponse<String> response = get(path);

@@ -64,6 +64,22 @@ describe('retaining the route a session ends on', () => {
     expect(target.consume()).toBe('/coverage?week=2026-11-30');
   });
 
+  it.each([
+    ['CSRF_INVALID', (request: TestRequest) => request.flush({ code: 'CSRF_INVALID' }, { status: 403, statusText: 'Forbidden' }), true],
+    ['a network failure', (request: TestRequest) => request.error(new ProgressEvent('error')), false],
+    ['500', (request: TestRequest) => request.flush({ code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' }), false],
+    ['503', (request: TestRequest) => request.flush({ code: 'SERVICE_TEMPORARILY_UNAVAILABLE' }, { status: 503, statusText: 'Unavailable' }), false],
+  ])('keeps it through a sign-in that fails with %s (SPEC-02-AC-45)', async (_name, fail, refreshesToken) => {
+    read('/api/v1/departments');
+    (await next('/departments')).flush(...unauthorized);
+    const attempt = auth.login('mara', 'demo');
+    // The ended session dropped nothing of the token the adapter holds, so the login request is sent at once.
+    fail(await next('/auth/login'));
+    if (refreshesToken) await noContent('/auth/csrf');
+    expect(await attempt).toBe(false);
+    expect(target.consume()).toBe('/coverage?week=2026-11-30');
+  });
+
   it('keeps nothing after the user signs out (AC-47)', async () => {
     target.retain('/coverage');
     const signOut = auth.logout();

@@ -2,6 +2,12 @@
 
 Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL.md`.
 
+### 2026-12-05 — Every authenticated route must render the failed session read itself
+- **Context:** a live assertion for SPEC-02-AC-42 on a `/coverage` deep link found no Retry button.
+- **Finding:** the guard lets `status() === 'error'` reach any shell route, and the shell shows no notice for it; only `/home` did. `/coverage` kept "Loading departments" because its queries are skipped without a principal.
+- **Evidence:** `coverage-page.spec.ts` "unconfirmed session" test; `scripts/coverage/live.mjs` SPEC-02-AC-42 check.
+- **Action:** a new authenticated route needs the error state with `retryRestore()` and a test for it, or move the notice into the shell when a third route arrives.
+
 ## What Works
 
 ### 2026-12-05 — Match frames from the board sources, not from the captures

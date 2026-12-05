@@ -1,7 +1,7 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; W4 part 1 done: frontend refactor and S14; W4 part 2 done: S15; S16 partial, awaiting owner decisions; next: W5, S17 and S18)
-Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: verify (W1–W4 done; W5: S17 done, S18 in progress; verify round 1 PARTIAL, gaps closed except owner items)
+Verify round: 1/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
 
@@ -79,6 +79,17 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 78 | Owner answers to the choice list: web tests, `lint`, `build`, `build:mock`; `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors`; `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo; `eval:static` | 0 on the final tree | unit / browser-mock / browser-live / static | headless shell 1234, demo stack | 262 tests; 74 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans; 98 harness tests. Earlier runs failed on the phone over-limit text (unit) and a required-criteria list still naming SPEC-03-AC-70 |
 | 79 | Hosted CI on PR #14 at `9c97b7e`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | the live scripts are not run in CI |
 | 80 | After the "as recommended" decision: web tests, `typecheck`, `lint`, `build`, `build:mock`; the five browser-mock suites; `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo; `eval:static` | 0 | unit / browser-mock / browser-live / static | headless shell 1234, demo stack | 262 tests; 74 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans; 98 harness tests; initial bundle 574.94 kB under the 590 kB warning |
+| 81 | S17: `npm --prefix evals ci`, `run typecheck`, `run eval:static`; link check of the edited docs; grep for the old week-membership and 20-employee wording | 0 | static | Node 24.15.0 | 98 harness tests; no broken link; the only remaining hit is accepted ADR-0002 on facts that intersect the affected window, which is current behaviour. The edited `domain-transaction-reviewer` eval case (defect now: UTC week instead of Berlin start week) was not run model-backed (optional, cost) |
+| 82 | S18 local run at `085fe89`, first pass: `mvn … verify` | 127 | n/a | macOS | `/private/tmp` cleanup had removed Maven and the local repository; the three `validate-responses.mjs` runs of that pass read captures from 20:17 and are not counted |
+| 83 | S18 at `085fe89`: `mvn clean verify` (Maven 3.9.11 restored from the Apache archive, SHA-512 checked, empty local repository); `validate-responses.mjs` x3; `check-uuids.mjs` | 0 | unit / api-live / static | Temurin 25.0.5.1, PostgreSQL 19, Docker 29.1.3 | 74 tests; 6 + 4 + 11 responses conform; 1681 UUID literals. AC-321 p95 ms: departments 4, shifts 9, workload 6, employees 5, candidates 15 |
+| 84 | S18 at `085fe89`: contracts `ci`, `audit signatures`, `run check`; web `ci`, `typecheck`, `lint`, `build`, `build:mock`, tests; `docker compose config` both profiles; `eval:static` | 0 | contract / static / unit | Node 24.15.0 | 381 contract and 262 web tests; initial bundle 574.94 kB; style budget warnings: `sign-in.css` 6.81 kB and `coverage-page.css` 6.05 kB over 6 kB (under the 8 kB error) |
+| 85 | S18 at `085fe89`: `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-coverage-mock` (mock on 4300); `test:browser-mock-errors`, `test:browser-coverage` (4201); `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo (4200) | 0 | browser-mock / browser-live | headless shell 1234, demo stack | 74 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans |
+| 86 | Hosted CI on PR #14 at `085fe89`: `contract`, `core-api`, `static` passed when last read; `web` still running then | see note | as each job | GitHub Actions | superseded by the run on the next commit |
+| 87 | Verify round 1 gaps, new assertions: `npm --prefix apps/web test` (AC-122, AC-171, SPEC-02-AC-45, SPEC-03-AC-60/69) | 0 | unit | Node 24.15.0 | 268 tests; the behaviour already existed |
+| 88 | `mvn … verify` with the POST caller-snapshot probe (SPEC-01-AC-390); three `validate-responses.mjs` runs | 0 | api-live / static | as #83 | 75 tests; 6 + 4 + 11 responses conform |
+| 89 | `test:browser-coverage-live` with the new session-retry assertions (SPEC-02-AC-40, AC-42) | 1 | browser-live | demo stack | real defect: after a failed session read on `/coverage` the page showed "No department" and "Loading departments" with no retry (SPEC-02-AC-27, AC-42) |
+| 90 | `npm --prefix apps/web test` with the new page test before and after the `coverage-page.ts` fix | 1, 0 | unit | Node 24.15.0 | before: 1 failed of 269; after: 269 pass |
+| 91 | After the fix: `lint`, `typecheck`, `build`, `build:mock`; `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-coverage-mock`, `test:browser-mock-errors`, `test:browser-coverage`; `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo; `eval:static` | 0 | static / browser-mock / browser-live | headless shell 1234, demo stack | 75 + 5 + 7 (NFR-4 now drives day buttons and retry by keyboard), 6 mock and 8 live named assertions; 57 axe scans |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -168,6 +179,23 @@ Owner review of 2026-12-05 (first list P1–P8): P1 (implementation copy) accept
 - Compared side by side after the pass: 1280 shift details, candidates and team hours, 768 Day, phone. The other frames are still not compared; owed with SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37.
 
 Third pass (owner, 2026-12-05): from 1280 and not short, Week view cells list every assigned person and scroll (SPEC-04 revision 8; the boards still show three names and "+k"). Team hours and Assigned rows are looser than the boards, on the owner's request.
+
+### S16 frame defects FD-1–FD-10 (recorded 2026-12-05 after verify round 1)
+
+| FD | Applied as the spec resolves it; assertion |
+| --- | --- |
+| 1 | fixture governs: `PreConfirmationFixtureTest`, `SeedExampleEquivalenceTest` (AC-34, -118) |
+| 2 | department name kept: AC-63 (`shift-details.spec.ts:29`), AC-201 (`acceptance.mjs:472`) |
+| 3 | AC-297 (`acceptance.mjs:119`, `coverage-page.spec.ts:177`) |
+| 4 | no Team hours button from 1280: AC-87, -137 (`acceptance.mjs:299`) |
+| 5 | AC-152 (`acceptance.mjs:119`) |
+| 6 | AC-251 (`shift-details.spec.ts:87`) |
+| 7 | AC-106 (`coverage-page.spec.ts:85`), AC-267 (`team-hours.spec.ts:41`) |
+| 8 | AC-53 (`view-logic.spec.ts:45`, `acceptance.mjs:148`) |
+| 9 | AC-283 (`view-logic.spec.ts:86`) |
+| 10 | "Check the spelling or clear the search" (`ui/no-match.ts`), AC-272 (`acceptance.mjs:639`) |
+
+The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC-03-AC-63 and AC-37; the tiles named as captured but not each viewed fall under that acceptance.
 
 ## Review ledger
 

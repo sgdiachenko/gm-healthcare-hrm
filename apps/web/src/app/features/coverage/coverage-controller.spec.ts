@@ -91,6 +91,21 @@ describe('coverage controller', () => {
     await until(() => expect(query()).toEqual({ department: CARDIOLOGY, week: '2026-12-07' }));
   });
 
+  it('replaces the history entry when the user changes department, week or shift (AC-122)', async () => {
+    const { controller, query, until } = await open(`/coverage?department=${ICU}&week=${WEEK}`);
+    await until(() => expect(api.shifts).toHaveBeenCalled());
+    const navigate = vi.spyOn(Router.prototype, 'navigate');
+    controller.selectShift(NIGHT);
+    await until(() => expect(query()['shift']).toBe(NIGHT));
+    controller.nextWeek();
+    await until(() => expect(query()['week']).toBe('2026-12-07'));
+    controller.selectDepartment(CARDIOLOGY);
+    await until(() => expect(query()['department']).toBe(CARDIOLOGY));
+    expect(navigate.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(navigate.mock.calls.every(([, extras]) => extras?.replaceUrl)).toBe(true);
+    navigate.mockRestore();
+  });
+
   it('asks for candidates of a URL shift only after the week contains it (AC-119–121)', async () => {
     let release!: (shifts: ShiftSummary[]) => void;
     api.shifts.mockImplementation(() => new Promise((resolve) => { release = resolve; }));

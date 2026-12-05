@@ -353,6 +353,24 @@ class CoverageReadTest {
     }
   }
 
+  @Test
+  void aTemporaryCallerSnapshotFailureOnAPostWithAValidTokenIsTheStatic503() throws Exception {
+    Api api = Api.signedIn(port, "mara");
+    String path = "shifts/" + RANDOM_ID + "/assignments";
+    assertThat(api.post(path).statusCode()).isNotIn(401, 403, 503);
+    List<Runnable> faults = List.of(() -> connection(1), () -> statement("FROM app_user", "57P01"));
+    for (Runnable fault : faults) {
+      // post() reads /auth/csrf first, which uses no database, so the fault meets the POST's caller snapshot.
+      fault.run();
+      HttpResponse<String> response = api.post(path);
+      SqlProbe.reset();
+      ObjectNode body = problem(response, 503, "SERVICE_TEMPORARILY_UNAVAILABLE");
+      assertThat(body.size()).isEqualTo(5);
+      assertThat(response.headers().firstValue("Retry-After")).isEmpty();
+      assertThat(response.body()).doesNotContain("sensitive-marker");
+    }
+  }
+
   private static void statement(String fragment, String state) {
     SqlProbe.beforeStatement(sql -> fail(sql, fragment, state));
   }

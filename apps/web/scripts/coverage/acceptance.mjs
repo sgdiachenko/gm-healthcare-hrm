@@ -980,6 +980,34 @@ await at(['NFR-4'], 'keyboard operates department, week, shift, tab, search, can
   await page.keyboard.press('Enter');
   await until(() => page.locator('app-team-hours .group .head').first().getAttribute('aria-expanded'), 'false');
 });
+await check(['NFR-4'], 'day buttons and a region retry work by keyboard, with the selected day exposed', async () => {
+  const tabTo = async (page, selector) => {
+    for (let step = 0; step < 60; step += 1) {
+      await page.keyboard.press('Tab');
+      if (await page.evaluate((s) => document.activeElement.matches(s), selector)) {
+        assert.ok(await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== 'none' || s.boxShadow !== 'none'; }), `focus ring on ${selector}`);
+        return;
+      }
+    }
+    assert.fail(`not reachable: ${selector}`);
+  };
+  await scene({ width: 768, height: 1024, target: {} }, async (page) => {
+    await page.locator('app-day-view .day').first().waitFor();
+    await tabTo(page, 'app-day-view .day[aria-pressed=false]');
+    const label = (await active(page)).label;
+    await page.keyboard.press('Enter');
+    await until(() => page.locator('app-day-view .day[aria-pressed=true]').getAttribute('aria-label'), label);
+    assert.equal(await page.locator('app-day-view .day[aria-pressed=true]').count(), 1);
+  });
+  await scene({ answer: { shifts: 503 }, target: {} }, async (page, control) => {
+    const alert = page.getByRole('alert').filter({ hasText: 'The weekly shift plan did not load' });
+    await alert.waitFor();
+    await tabTo(page, 'app-calendar-region app-region-state button');
+    delete control.answer.shifts;
+    await page.keyboard.press('Enter');
+    await shiftEl(page, NIGHT).waitFor();
+  });
+});
 await details(['NFR-5'], 'result counts and a cleared selection are announced without moving focus; errors are alerts', {}, async (page, _control, panel) => {
   await panel.locator('#tab-candidates').click();
   await panel.getByRole('radio').first().check();

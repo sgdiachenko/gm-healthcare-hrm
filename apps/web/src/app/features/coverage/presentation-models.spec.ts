@@ -1,4 +1,5 @@
 import { ReadFailure } from '../../shared/api/read-failure';
+import { calendarRequirement } from './calendar-model';
 import { NIGHT, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
 import { QueryState, queryRegion } from './region-view';
 import { assignedPeople, candidateGroups, candidateStatus, choiceLost } from './shift-details-model';
@@ -67,5 +68,15 @@ describe('team hours and summary models', () => {
     expect(figures.map((f) => [f.value, f.qualifier])).toEqual([['–', 'Not shown'], ['–', 'Not shown'], ['…', 'Loading'], ['…', 'Loading']]);
     const empty = summaryFigures({ shifts: { data: [], pending: false }, workload: { data: icuWorkload, pending: false } });
     expect(empty.every((f) => f.value === '–' && f.qualifier === 'Not planned')).toBe(true);
+  });
+});
+
+describe('calendar header requirement', () => {
+  it('names the role and qualification only when every week shift requires the same pair (SPEC-04-AC-171)', () => {
+    const pair = { ...night, requiredRole: 'NURSE' as const, requiredQualification: 'ICU' as const };
+    expect(calendarRequirement([pair, { ...pair, id: 'other' }])).toBe('Nurse · ICU');
+    expect(calendarRequirement([pair, { ...pair, requiredQualification: 'CARDIOLOGY' as never }])).toBeUndefined();
+    expect(calendarRequirement([pair, { ...pair, requiredRole: 'PHYSICIAN' as never }])).toBeUndefined();
+    expect(calendarRequirement([])).toBeUndefined();
   });
 });
