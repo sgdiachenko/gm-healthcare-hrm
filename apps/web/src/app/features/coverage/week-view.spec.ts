@@ -1,4 +1,4 @@
-import { icuShifts } from './examples.testing';
+import { icuShifts } from '../../shared/api/examples.testing';
 import { coverageOf, weekDays } from './week-view';
 
 describe('week view values (SPEC-04-AC-50)', () => {

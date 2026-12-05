@@ -51,7 +51,11 @@ export class TeamHoursController {
       const fetching = this.coverage.workload.isFetching() || this.coverage.employees.isFetching();
       untracked(() => {
         if (!mismatch) this.refetchedOnce = false;
-        else if (!fetching && !this.refetchedOnce) { this.refetchedOnce = true; this.retry(); }
+        else if (!fetching && !this.refetchedOnce) {
+          this.refetchedOnce = true;
+          this.coverage.refetchWorkloadOnce();
+          void this.coverage.employees.refetch();
+        }
       });
     });
   }

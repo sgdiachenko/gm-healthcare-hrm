@@ -43,8 +43,7 @@ public class CoverageReadService {
     public List<CoverageViews.ShiftSummary> shifts(CallerSnapshot caller, UUID departmentId, BerlinWeek week) {
         requireDepartment(caller, departmentId);
         List<ShiftQueries.ShiftRow> rows = shifts.startingIn(caller.scope(), departmentId, week.range());
-        Map<UUID, Set<UUID>> assignees =
-                shifts.assigneesUnscoped(rows.stream().map(ShiftQueries.ShiftRow::id).toList());
+        Map<UUID, Set<UUID>> assignees = shifts.assigneesStartingIn(caller.scope(), departmentId, week.range());
         List<Employee> employees = workforce.employees(caller.scope(), departmentId);
         return rows.stream().map(row -> summary(row, assignees.getOrDefault(row.id(), Set.of()), employees)).toList();
     }

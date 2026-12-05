@@ -3,6 +3,7 @@ package de.gmhealthcare.hrm.coverage;
 import static de.gmhealthcare.hrm.coverage.ReadFixture.*;
 import static de.gmhealthcare.hrm.support.Fixtures.ICU;
 import static de.gmhealthcare.hrm.support.Fixtures.OTHER;
+import static de.gmhealthcare.hrm.support.Fixtures.berlin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.gmhealthcare.hrm.support.Api;
@@ -205,6 +206,35 @@ class CoverageReadTest {
     }
     assertThat(candidate(held, SAME_LOW).path("eligible").asBoolean()).isTrue();
     assertThat(candidate(held, SAME_LOW).path("workloadByWeek").get(0).path("projectedPlannedMinutes").asInt()).isEqualTo(480);
+  }
+
+  @Test
+  void candidatesReadTheFollowingWeekWithinTheMinimumRest() throws Exception {
+    JdbcTemplate owner = Databases.owner(postgres, url);
+    Fixtures f = new Fixtures(owner);
+    String overlap = "5e000000-0000-4000-8000-0000000000a1", tooSoon = "5e000000-0000-4000-8000-0000000000a2";
+    String rested = "5e000000-0000-4000-8000-0000000000a3", midnight = "5e000000-0000-4000-8000-0000000000a4";
+    f.shift(overlap, ICU, berlin("2026-12-07T05:00"), berlin("2026-12-07T13:00"), "EARLY", 1, 1);
+    f.shift(tooSoon, ICU, berlin("2026-12-07T16:59"), berlin("2026-12-07T23:00"), "LATE", 1, 1);
+    f.shift(rested, ICU, berlin("2026-12-07T17:00"), berlin("2026-12-07T23:00"), "LATE", 1, 1);
+    f.shift(midnight, ICU, berlin("2026-12-07T00:00"), berlin("2026-12-07T04:00"), "NIGHT", 1, 1);
+    try {
+      f.assign(overlap, SAME_LOW);
+      f.assign(tooSoon, OCTOBER);
+      f.assign(rested, MARCH);
+      Api api = Api.signedIn(port, "mara");
+      JsonNode night = api.read("shifts/" + SUNDAY_NIGHT + "/candidates");
+      assertThat(reasons(night, SAME_LOW)).contains("OVERLAP");
+      assertThat(reasons(night, OCTOBER)).containsExactly("REST_VIOLATION");
+      assertThat(reasons(night, MARCH)).doesNotContain("OVERLAP", "REST_VIOLATION");
+      assertThat(candidate(night, OCTOBER).path("workloadByWeek").get(0).path("currentPlannedMinutes").asInt()).isZero();
+      assertThat(texts(api.read("departments/" + ICU + "/shifts" + WEEK), "id")).doesNotContain(midnight, overlap);
+    } finally {
+      for (String shift : List.of(overlap, tooSoon, rested, midnight)) {
+        owner.update("DELETE FROM assignment WHERE shift_id = ?::uuid", shift);
+        owner.update("DELETE FROM shift WHERE id = ?::uuid", shift);
+      }
+    }
   }
 
   private static List<String> reasons(JsonNode response, String employee) {

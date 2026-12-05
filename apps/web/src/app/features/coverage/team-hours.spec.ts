@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query';
 import { AuthSession, authSessionKey } from '../../shared/api/auth-session';
 import type { EmployeeSummary } from '../../shared/api/coverage-api';
-import { ICU, icuEmployees, icuShifts } from './examples.testing';
+import { ICU, icuEmployees, icuShifts } from '../../shared/api/examples.testing';
 import { PanelState, TeamHoursState } from './panel-state';
 import { FakeApi, MANAGER, WEEK, fakeApi, mount } from './page-harness.testing';
 

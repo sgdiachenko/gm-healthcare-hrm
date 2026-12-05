@@ -9,6 +9,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition;
+import de.gmhealthcare.hrm.architecture.fixtures.ForbiddenUnscopedCaller;
 import de.gmhealthcare.hrm.architecture.fixtures.domain.ForbiddenDomainDependency;
 import de.gmhealthcare.hrm.access.web.ForbiddenPersistenceImport;
 import de.gmhealthcare.hrm.shared.PermittedDepartments;
@@ -24,6 +25,11 @@ class ArchitectureTest {
 
   private static final ArchRule WEB_CALLS_NO_UNSCOPED_READ = noClasses()
       .that().resideInAPackage("..web..")
+      .should().callMethodWhere(target(nameMatching(".*Unscoped")));
+
+  /** Today's one caller of the allow-list is candidate listing (SPEC-01-AC-257); a new caller is added here on purpose. */
+  private static final ArchRule ONLY_ALLOWED_CLASSES_CALL_UNSCOPED_READS = noClasses()
+      .that().doNotHaveFullyQualifiedName("de.gmhealthcare.hrm.scheduling.application.CoverageReadService")
       .should().callMethodWhere(target(nameMatching(".*Unscoped")));
 
   private static final ArchRule ONLY_ACCESS_GRANTS_DEPARTMENTS = noClasses()
@@ -77,5 +83,12 @@ class ArchitectureTest {
         .importPackages("de.gmhealthcare.hrm");
     ONLY_ACCESS_GRANTS_DEPARTMENTS.check(production);
     WEB_CALLS_NO_UNSCOPED_READ.check(production);
+    ONLY_ALLOWED_CLASSES_CALL_UNSCOPED_READS.check(production);
+  }
+
+  @Test
+  void negativeControlRejectsAnUnlistedCallerOfAnUnscopedRead() {
+    assertThrows(AssertionError.class, () -> ONLY_ALLOWED_CLASSES_CALL_UNSCOPED_READS.check(
+        new ClassFileImporter().importClasses(ForbiddenUnscopedCaller.class)));
   }
 }

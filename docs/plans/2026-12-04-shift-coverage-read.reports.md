@@ -26,3 +26,118 @@ Verbatim hand-backs of the independent verifier and reviewers.
 > - Technical-spec conflict (not a baseline row): specs/2026-11-28-data-model.md:1549 still says READ COMMITTED, while plan D4 and the code use REPEATABLE READ.
 >
 > Limits: I sampled browser assertion bodies and relied on the named-ID gate and check #85 for the rest. The changed-file list comes from the brief because I could not compute a diff. The "Not checked" section of the report lists the remaining gaps.
+
+## security-reviewer · round 1 · 2026-12-05
+
+> Result: 0 CRITICAL, 1 WARNING, 1 SUGGESTION.
+>
+> **F1 · WARNING · confidence HIGH (code path), low data impact**
+> - **Where:** `apps/web/src/app/features/coverage/coverage-controller.ts:111-112`, with `team-hours-controller.ts:33-38`.
+> - **Boundary:** department scope concealment in the client (SPEC-04-AC-44, "a department or shift read returns 404").
+> - **Failure scenario:** the page failure list holds only `shifts`, `workload` and `candidates`, not `employees` (`listDepartmentEmployees`). A user's department scope is revoked mid-session while shifts and workload are cached. The user opens Team hours in the drawer, and the first employees read returns 404. The page stays `ready`, so the calendar keeps showing that department's names, and team hours shows only a load error. If employees data was already cached, a 404 on refetch keeps it, marked as possibly out of date (`team-hours-controller.ts:38`). It clears only when another read refetches and returns 404. The server discloses nothing new.
+> - **Fix:** add `this.employees.error()` to `failures` at line 111.
+> - **Test:** in `coverage-controller.spec.ts`, let shifts and workload succeed and `api.employees` reject with `new ReadFailure('not-found')`. Assert `page() === 'not-available'`, both for a first read and for a refetch over cached data.
+>
+> **F2 · SUGGESTION · confidence MEDIUM (assumes default firewall and path matching; pending api-live)**
+> - **Where:** `services/core-api/src/main/java/de/gmhealthcare/hrm/access/web/AccessFilter.java:32-33`, with `SecurityConfig.java:43` (`anyRequest().permitAll()`).
+> - **Boundary:** authentication on the five reads (AC-4).
+> - **Failure scenario:** the filter compares the raw `getRequestURI()` with `/api/v1/`, while MVC matches the decoded path. An anonymous `GET /%61pi/v1/departments` should skip the filter and reach the controller. No data leaks, because the required `@RequestAttribute(CallerSnapshot.ATTRIBUTE)` is missing. The likely answer is 500 `INTERNAL_ERROR` plus an error log line instead of 401. The POST role check is skipped too, which matters for SPEC-05 writes.
+> - **Fix:** match on the decoded path within the application, or make everything outside the explicit public paths require the session.
+> - **Test:** in `CoverageReadTest`, send anonymous and signed-in requests with one percent-encoded letter for all five reads. Expect 401 when anonymous, and never a 200 without scope applied.
+>
+> Checked, no finding (static): scope and concealment on the five reads; exposure and absence; logs; return target; epoch and cache; session failure on `/coverage`; mock switches; CI and Docker.
+>
+> GAP, unread scope: SPEC-04 outside the assigned sections and "API reads" to "Entry, selection and URL"; plan, evidence, SPEC-01/02/03 revisions, ADR-0008/0009, API design, baseline, ac-map, S17 commit; backend `CoverageViews` (grep only), `Employee`, `Period`, domain rules, `AuthController`, `HeaderOnlyCsrfTokenHandler`, header writers, V005/V006, tests except `CoverageReadTest:200-275`; contract `openapi.yaml`, fixtures, mock handlers and matches, tests; web components and models other than page, controller, queries, panel state, team hours controller and region view, shell, time, layout, styles, templates, specs; browser scripts grepped only; `nginx.conf` branch change not checked. Runtime checks pending from this lane.
+
+## domain-transaction-reviewer · round 1 · 2026-12-05
+
+> No CRITICAL findings. `core` = `services/core-api/src`.
+>
+> **F1 · WARNING** · `core/main/java/de/gmhealthcare/hrm/scheduling/application/CoverageReadService.java:46-47` (also `scheduling/persistence/ShiftQueries.java:56`; `core/test/java/de/gmhealthcare/hrm/architecture/ArchitectureTest.java:25-27`) · SPEC-01-AC-257, AC-254
+> - Problem: `shifts()` calls `assigneesUnscoped`. The `*Unscoped` allow-list in SPEC-01 "Scoped reads and authorization data" covers candidate listing, confirmation, apply and snapshot capture, not the week shift list. AC-257 is `verify: static`, but ArchUnit only checks AC-202 and AC-255.
+> - Failure scenario: no leak today, because the IDs come from the scoped `startingIn`. A later caller can pass unscoped shift IDs and read another department's assignees while the build stays green.
+> - Fix: make the list-read query scoped, for example `assignees(PermittedDepartments, departmentId, range)` filtering `assignment.department_id = ANY(?)`. Add an ArchUnit rule that limits callers of `.*Unscoped` to the allow-listed classes, with a negative control. Amending the allow-list instead is an owner/spec decision.
+>
+> **F2 · WARNING** · `core/test/java/de/gmhealthcare/hrm/coverage/ReadFixture.java:72-73` and `coverage/CoverageReadTest.java:187-196`; SQL under test `scheduling/persistence/ShiftQueries.java:86-90` · SPEC-04-AC-35, BR-006/BR-007
+> - Problem: on PostgreSQL only the preceding-week side of the adjacent-week window is exercised. No fixture assigns a shift in the following week close to a target.
+> - Failure scenario: if the second branch is broken, candidates for `SUNDAY_NIGHT` would show someone eligible who starts a shift on Monday 7 Dec within 11 h, and every current test stays green.
+> - Test: two employees with next-week assignments against `SUNDAY_NIGHT` (ends 07 Dec 06:00). One starts 07 Dec 05:00 and expects `OVERLAP`. One starts 07 Dec 16:59 and expects `REST_VIOLATION`; 17:00 is eligible. Assert `currentPlannedMinutes` is 0 for week 11-30. A next-week shift starting exactly 07 Dec 00:00 would also pin the exclusive upper bound of AC-9 in SQL.
+>
+> **F3 · SUGGESTION** · `ReadVolumeTest.java:67-70` · NFR-7: both generated departments have 21 shifts; shift count does not vary. Parameterize it (3 and 21).
+>
+> **F4 · SUGGESTION** · `SeedSteppingTest.java:157-162`: only V004 has a pinned digest. A later `dataset.ts` edit plus `npm run fixtures` rewrites V005 and `fixtures:check` passes; an existing demo volume then fails Flyway validation. Pin SHA-256 for V005 and V006.
+>
+> **F5 · SUGGESTION** · `SeedSteppingTest.java:102-107` · SPEC-01-AC-501: "Emergency rows unchanged" is checked only as a count. Compare the 12 `b2000000-*` employee rows before and after V006; only Cardiology `display_name` may differ.
+>
+> Checked, no finding: eligibility rules; start-week attribution; read-only `REPEATABLE READ` and the concurrent-commit test; scoped lookup before facts reads, constant statement counts; V006 against AC-498, AC-501–504; seed stepping and negative controls; V005 through the generator. SPEC-01 `READ COMMITTED` wording already recorded in ADR-0008.
+>
+> GAP: nothing executed; evidence and plan body not read; V005 SQL text; `contracts/fixtures/icu-demo/{examples,generate}.ts`; `scheduling/api/*`, `SchedulingPolicyProperties`, `CoverageViews`, `CoverageController`, `workforce/{api,web}`, JPA entities, `access/**`, `shared/web`, `LockWaitProperties`, `application*.yaml`; several tests and `support/*`; SPEC-01 "Time storage" not in full; `docs/product` and ADR-0009 not opened; no claim on a department/start index for `assignmentsStartingIn`.
+
+## plan-verifier · round 2 · 2026-12-05
+
+> Verdict: PARTIAL (verify round 2 of 2). No commands were run; the recorded checks #86-#91 are the evidence.
+>
+> Closed in this round (met): SPEC-04-AC-122, SPEC-04-AC-171, SPEC-02-AC-27 (new row; the `/coverage` fix is shown by unit and browser-live with an intercepted 503; no browser-mock assertion opens `/coverage` with a failed session read), SPEC-02-AC-40, SPEC-02-AC-42, SPEC-02-AC-45, SPEC-03-AC-60, SPEC-03-AC-69.
+>
+> Open row IDs:
+> - S16: unmet. FD-1 to FD-10 application is now recorded, but the owner has not accepted SPEC-04-AC-247, NFR-6, SPEC-03-AC-63 and AC-37.
+> - S18: unmet, in progress (not re-checked).
+> - SPEC-04-AC-247, SPEC-04 NFR-6, SPEC-03-AC-63, SPEC-03-AC-37: not verified. No images supplied, including the new session-failure state.
+> - SPEC-04 NFR-4: partial. The department select and the week buttons are still only reached by Tab or focused (`acceptance.mjs:961-962`); no coverage script operates them by keyboard.
+> - SPEC-01-AC-390: partial. The POST caller-snapshot case is closed (`CoverageReadTest.java:356-372`). However, the criterion requires "the temporary-failure test set" (connection-acquisition timeout from `EXHAUST_POOL`, plus `RAISE_SQLSTATE` 08000-08P01, 57P01-57P03, 53300) at its probe points. The tests inject only a synthetic 08001 at acquisition and 57P03, 08006 or 57P01 in statements. Round 1 missed this. It needs either the full-set test or an owner or spec decision that representative faults suffice.
+> - SPEC-04-AC-321 (and the NFR-9 compose measurement): partial, non-blocking.
+>
+> Also outstanding: no hosted CI result is recorded for the round 2 commit, and the review ledger is empty.
+
+## architecture-reviewer · round 1 · 2026-12-05
+
+> Static review only. No CRITICAL findings; 4 WARNING, 3 SUGGESTION.
+>
+> ### F1 WARNING: a refetch that changes the selected shift resets the tab and clears the search
+> - Where: `apps/web/src/app/features/coverage/panel-state.ts:60-67`
+> - Constraint: SPEC-04-AC-249 and AC-276 (reset only when the shift, department or week changes)
+> - Cause: both effects call `coverage.shift()?.id` inside the effect, so they depend on the `shift()` object, not on its ID.
+> - Failure: the user is on "Candidates" with a query typed. A focus refetch or the AC-77 reconcile returns the same shift ID with a new version or assigned list. The tab jumps to "Assigned" and the query is erased.
+> - Fix and proof: depend on a `computed(() => coverage.shift()?.id)`. Unit test with the same shift and a bumped version: tab and query unchanged.
+>
+> ### F2 WARNING: AC-293 is only partly implemented
+> - Where: `summary-model.ts:45-54`, `workload-view.ts:11-15`, `week-summary.ts:62-65`
+> - Constraint: SPEC-04-AC-293, AC-292, AC-131
+> - Cause: (a) there is no "one refetch" when the workload lacks an assigned employee; (b) the summary tile takes only `workload.data`, not `coverage.over()`.
+> - Failure: calendar and phone drop the marks as "unknown", while the full-version tile still shows a count, possibly "0" with no warning icon, until some unrelated refetch.
+> - Fix and proof: refetch the workload once on this mismatch; if it persists, render `f-over` as "Not loaded" with retry. Unit test: exactly 2 workload calls, no count in the tile and no marks.
+>
+> ### F3 WARNING: body scroll lock is never released if the page is destroyed with the drawer open
+> - Where: `coverage-page.ts:135-138`
+> - Constraint: SPEC-04-AC-122, AC-126, AC-191
+> - Failure: at 600-1279 px, open a shift and press browser Back; `/home` keeps `overflow: hidden`.
+> - Fix and proof: effect cleanup or `DestroyRef`; test by destroying with the drawer open.
+>
+> ### F4 WARNING: a `shared` spec imports from a feature
+> - Where: `apps/web/src/app/shared/api/coverage-api.spec.ts:4` imports `../../features/coverage/examples.testing`
+> - Constraint: `frontend-architecture` dependency direction.
+> - Fix and proof: move the example helpers under `shared/api` or read the contract examples directly; a grep for `features/` under `shared/` returns nothing.
+>
+> ### F5 SUGGESTION: ADR-0008 decision 1 is wider than the code
+> `listDepartmentEmployees` uses the default isolation with two statements (`WorkforceDirectory.java:15`, `WorkforceQueries.java:42-61`). No runtime writer of employees today. Set `REPEATABLE_READ` or narrow the ADR wording while it is Proposed.
+>
+> ### F6 SUGGESTION: two department reads sit outside the shared state handling
+> `coverage-controller.ts:103-113`: (a) a failed focus refetch of `listDepartments` with cached data shows no out-of-date marker or retry; (b) a 404 from `listDepartmentEmployees` is missing from `failures`.
+>
+> ### F7 SUGGESTION: non-reactive state read inside a `computed`
+> `team-hours-controller.ts:30-36` reads the plain field `refetchedOnce`. Make it a signal.
+>
+> Checked with no finding: core-api boundaries; contract version record; web data flow; mock matching; ADR amendments, supersession note and index (ADR-0009 read, not verified against code).
+>
+> GAP: no diff of `openapi.yaml` against `main`; mock-to-live equivalence not verified. Unread: SPEC-04 API reads, domain rules, calendar, details and team hours criteria beyond grep, edge cases, NFRs, traceability; most of `openapi.yaml`, `contracts/test/**`, fixtures, generated output; core-api domain rules, `scheduling.api`, `access/**`, `shared/**`, seeds, tests except `ArchitectureTest`; most presentational web components, `shell/**`, `features/auth/**`, routes, styles, environments, `angular.json`, `Dockerfile`, most specs; browser scripts, CI workflow, S17 docs other than ADRs, SPEC-01/02/03, ac-map.
+
+## /code-review medium · round 1 · 2026-12-05
+
+> I reviewed the application code inline and ran no tests. I did not read the browser acceptance scripts under `apps/web/scripts/coverage/`, most of the new test files or the `contracts/test` changes in depth.
+>
+> 1. important · `panel-state.ts:65` · The details panel jumps back to "Assigned" and clears the search when the selected shift's data changes on a refetch (SPEC-04-AC-249, AC-276).
+> 2. important · `coverage-page.ts:137` · Page scrolling can stay locked after leaving shift coverage while the drawer is open.
+> 3. important · `coverage-page.ts:148` · "Open the first available department" does nothing when the failing department is already the first or only one: it re-selects from the cached list and refetches nothing; errored queries have `retryOnMount: false`, so the cached 404 stays until a full reload.
+> 4. nit · `coverage-page.ts:151` · Closing the drawer can leave focus on `body` where buttons are not focused on click (Safari) (SPEC-04-AC-89).
+> 5. nit · `calendar-region.ts:94` · The Day view's "today" is computed once and never updates while mounted (SPEC-04-AC-91).
+> 6. nit · `calendar-region.ts:47` · From 1024 px the calendar keeps `role="tabpanel"` and `aria-labelledby="view-week"` although no tab list is rendered.

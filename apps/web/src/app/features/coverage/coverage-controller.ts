@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { injectQuery, skipToken } from '@tanstack/angular-query';
+import { QueryClient, injectQuery, skipToken } from '@tanstack/angular-query';
 import { AuthSession } from '../../shared/api/auth-session';
 import { CoverageApi } from '../../shared/api/coverage-api';
 import { ReadFailure } from '../../shared/api/read-failure';
@@ -28,6 +28,7 @@ export class CoverageController {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthSession);
   private readonly demoWeek = inject(DEMO_WEEK);
+  private readonly queryClient = inject(QueryClient);
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly url = computed<UrlSelection>(() => {
@@ -84,7 +85,7 @@ export class CoverageController {
     const selection = this.shiftSelection();
     return selection.state === 'selected' ? selection.shift : undefined;
   });
-  private readonly shiftId = computed(() => this.shift()?.id);
+  readonly shiftId = computed(() => this.shift()?.id);
 
   readonly candidates = injectQuery(() => {
     const userId = this.userId(), departmentId = this.departmentId(), shiftId = this.shiftId(), week = this.week();
@@ -108,10 +109,25 @@ export class CoverageController {
     }
     if (department.state === 'none-permitted') return 'no-department';
     if (department.state === 'not-permitted' || this.shiftSelection().state === 'unknown') return 'not-available';
-    const failures = [this.shifts.error(), this.workload.error(), this.candidates.error()].map(kindOf);
+    const failures = [this.shifts.error(), this.workload.error(), this.candidates.error(), this.employees.error()].map(kindOf);
     if (failures.includes('not-found')) return 'not-available';
     return 'ready';
   });
+
+  /** The directory answered 404: its query stays asked, so that the not-available state does not undo itself. */
+  readonly directoryRefused = computed(() => kindOf(this.employees.error()) === 'not-found');
+
+  /** The loaded workload lacks someone assigned to a week shift: refetched once, then said to be not loaded (AC-293). */
+  private readonly workloadIncomplete = computed(() => !!this.workload.data() && !!this.shifts.data() && !this.over());
+  private readonly workloadRetried = linkedSignal<string, boolean>({ source: () => `${this.departmentId() ?? ''} ${this.week()}`, computation: () => false });
+  readonly workloadMissing = computed(() => this.workloadIncomplete() && this.workloadRetried() && !this.workload.isFetching());
+
+  /** One automatic workload refetch per selection, shared by this check and the team hours one (AC-85, AC-293). */
+  refetchWorkloadOnce(): void {
+    if (untracked(this.workloadRetried)) return;
+    this.workloadRetried.set(true);
+    void this.workload.refetch({ cancelRefetch: false });
+  }
 
   private readonly selectionKey = computed(() => `${this.departmentId() ?? ''} ${this.week()} ${this.url().shift ?? ''}`);
 
@@ -135,6 +151,14 @@ export class CoverageController {
   private confirmed: string | null = null;
 
   constructor() {
+    effect(() => {
+      const incomplete = this.workloadIncomplete(), loaded = !!this.workload.data() && !!this.shifts.data();
+      if (!loaded || this.workload.isFetching() || this.shifts.isFetching()) return;
+      untracked(() => {
+        if (incomplete) this.refetchWorkloadOnce();
+        else this.workloadRetried.set(false);
+      });
+    });
     // Defaults are written into the URL in place of the current history entry (AC-123).
     effect(() => {
       const url = this.url(), week = this.week(), departmentId = this.departmentId();
@@ -194,6 +218,15 @@ export class CoverageController {
 
   selectCandidate(employeeId: string | null): void {
     if (this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+  }
+
+  /** Leaves the not-available state: the permitted list is read again and no cached refusal is reused. */
+  async openFirstDepartment(): Promise<void> {
+    const first = (await this.departments.refetch()).data?.[0];
+    if (!first) return;
+    this.selectDepartment(first.id);
+    const userId = this.userId();
+    if (userId) await this.queryClient.resetQueries({ queryKey: ['coverage', userId], predicate: (query) => query.state.error !== null });
   }
 
   private write(selection: UrlSelection): void {

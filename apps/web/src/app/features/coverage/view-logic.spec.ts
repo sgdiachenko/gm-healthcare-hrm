@@ -1,5 +1,5 @@
 import type { CandidateResponse, EmployeeSummary, ShiftSummary, WorkloadResponse } from '../../shared/api/coverage-api';
-import { NIGHT, icuEmployees, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
+import { NIGHT, icuEmployees, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
 import {
   balanceText, dayOffsets, endDateNote, isoWeek, shiftInterval, shiftTitle, shortName, timeRange, timeStatement, weekLabel, weekRange,
 } from './format';

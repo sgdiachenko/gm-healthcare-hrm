@@ -3,7 +3,7 @@ import candidatesNight from '../../../../../../contracts/examples/icu/Candidates
 import employees from '../../../../../../contracts/examples/icu/EmployeesIcu.json';
 import shiftsWeek from '../../../../../../contracts/examples/icu/ShiftsIcuWeekBeforeConfirmation.json';
 import workloadWeek from '../../../../../../contracts/examples/icu/WorkloadIcuWeekBeforeConfirmation.json';
-import type { CandidateResponse, DepartmentSummary, EmployeeSummary, ShiftSummary, WorkloadResponse } from '../../shared/api/coverage-api';
+import type { CandidateResponse, DepartmentSummary, EmployeeSummary, ShiftSummary, WorkloadResponse } from './coverage-api';
 
 export const ICU = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 export const CARDIOLOGY = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';

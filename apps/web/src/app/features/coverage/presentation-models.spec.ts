@@ -1,6 +1,6 @@
 import { ReadFailure } from '../../shared/api/read-failure';
 import { calendarRequirement } from './calendar-model';
-import { NIGHT, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
+import { NIGHT, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
 import { QueryState, queryRegion } from './region-view';
 import { assignedPeople, candidateGroups, candidateStatus, choiceLost } from './shift-details-model';
 import { summaryFigures } from './summary-model';

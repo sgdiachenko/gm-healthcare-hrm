@@ -2,6 +2,12 @@
 
 Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL.md`.
 
+### 2026-12-05 — Two effects that refetch the same query start two requests
+- **Context:** the AC-85 and AC-293 checks both refetch workload when one assigned person is missing.
+- **Finding:** `refetch()` cancels an in-flight fetch by default, and effects that fire at different times each start their own; also an effect that reads `shift()?.id` reruns for every new shift object, not only for a new ID.
+- **Evidence:** `review-fixes.spec.ts` (3 calls instead of 2 before the shared `refetchWorkloadOnce`; tab reset on a version bump).
+- **Action:** keep one owner for an automatic refetch; make effects depend on a `computed` ID.
+
 ### 2026-12-05 — Every authenticated route must render the failed session read itself
 - **Context:** a live assertion for SPEC-02-AC-42 on a `/coverage` deep link found no Retry button.
 - **Finding:** the guard lets `status() === 'error'` reach any shell route, and the shell shows no notice for it; only `/home` did. `/coverage` kept "Loading departments" because its queries are skipped without a principal.

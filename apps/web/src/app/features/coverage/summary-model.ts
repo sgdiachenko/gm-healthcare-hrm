@@ -10,6 +10,10 @@ export const WORKLOAD_COPY: RegionCopy = {
   notInMock: notInMockCopy('Workload is'),
 };
 
+export const INCOMPLETE_COPY: RegionCopy = {
+  error: { title: 'Over-limit information is not loaded', explanation: 'The workload does not cover everyone assigned this week. Try again.' },
+};
+
 export interface SummaryFigure {
   readonly id: 'f-cov' | 'f-gap' | 'f-hrs' | 'f-over';
   readonly label: string;
@@ -26,7 +30,8 @@ export interface SummaryFigure {
 
 export interface SummaryInput {
   readonly shifts: { readonly data: readonly ShiftSummary[] | undefined; readonly pending: boolean };
-  readonly workload: { readonly data: WorkloadResponse | undefined; readonly pending: boolean };
+  /** `incomplete`: the data lacks someone assigned to a week shift, so nothing is said about the limit (AC-293). */
+  readonly workload: { readonly data: WorkloadResponse | undefined; readonly pending: boolean; readonly incomplete?: boolean };
 }
 
 const SHORT = { 'f-cov': 'Coverage', 'f-gap': 'Gaps', 'f-hrs': 'Planned', 'f-over': 'Over limit' } as const;
@@ -49,6 +54,7 @@ export function summaryFigures({ shifts, workload }: SummaryInput): SummaryFigur
     fromShifts('f-gap', () => figure('f-gap', `${totals.openPlaces} open`, `in ${totals.shiftsWithGap} of ${totals.shifts} shifts`, { icon: totals.openPlaces > 0 ? 'warning' : 'check', short: { label: SHORT['f-gap'], qualifier: `in ${totals.shiftsWithGap} of ${totals.shifts}` } })),
     fromWorkload('f-hrs', 'Not shown', (data) => figure('f-hrs', formatDuration(workloadFigures(data).plannedMinutes), 'planned, not worked', { short: { label: SHORT['f-hrs'], qualifier: '' } })),
     fromWorkload('f-over', 'Not loaded', (data) => {
+      if (workload.incomplete) return figure('f-over', '–', 'Not loaded');
       const { aboveLimit, sharedLimit } = workloadFigures(data);
       return figure('f-over', `${aboveLimit}`, sharedLimit !== undefined ? `over ${formatDuration(sharedLimit)} per week` : 'over their weekly limit', { short: { label: sharedLimit !== undefined ? `Over ${formatDuration(sharedLimit)}` : SHORT['f-over'], qualifier: '' }, ...(aboveLimit > 0 ? { icon: 'warning' as const } : {}) });
     }),

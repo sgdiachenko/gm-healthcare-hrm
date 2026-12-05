@@ -1,7 +1,7 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import type { CandidateResponse } from '../../shared/api/coverage-api';
 import { ReadFailure } from '../../shared/api/read-failure';
-import { ICU, NIGHT, icuShifts, nightCandidates } from './examples.testing';
+import { ICU, NIGHT, icuShifts, nightCandidates } from '../../shared/api/examples.testing';
 import { READER, WEEK, fakeApi, mount, ready } from './page-harness.testing';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();

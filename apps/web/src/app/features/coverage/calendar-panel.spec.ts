@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { ICU, NIGHT, icuShifts, icuWorkload } from './examples.testing';
+import { ICU, NIGHT, icuShifts, icuWorkload } from '../../shared/api/examples.testing';
 import { WEEK, fakeApi, mount, ready } from './page-harness.testing';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();

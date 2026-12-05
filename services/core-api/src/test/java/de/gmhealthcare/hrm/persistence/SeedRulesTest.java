@@ -104,7 +104,7 @@ class SeedRulesTest {
         new BerlinWeek(monday.plusWeeks(1)).range().end());
     return new Seed(rows, shifts.assignmentsStartingIn(scope, department, around), employees,
         workforce.periods(employees.stream().map(Employee::id).toList()),
-        shifts.assigneesUnscoped(rows.stream().map(ShiftQueries.ShiftRow::id).toList()));
+        shifts.assigneesStartingIn(scope, department, new BerlinWeek(monday).range()));
   }
 
   /** Capacity, and every rule for each assignment against the employee's other assignments (SPEC-01-AC-92). */

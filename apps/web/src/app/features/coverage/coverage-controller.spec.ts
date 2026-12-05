@@ -10,7 +10,7 @@ import { ReadFailure } from '../../shared/api/read-failure';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { CoveragePage } from './coverage-page';
 import type { CoverageController } from './coverage-controller';
-import { CARDIOLOGY, ICU, NIGHT, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
+import { CARDIOLOGY, ICU, NIGHT, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
 
 const WEEK = '2026-11-30';
 const USER = 'd5000000-0000-4000-8000-000000000001';

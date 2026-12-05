@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ReadFailure } from '../../shared/api/read-failure';
-import { ICU, NIGHT, icuShifts, icuWorkload } from './examples.testing';
+import { ICU, NIGHT, icuShifts, icuWorkload } from '../../shared/api/examples.testing';
 import { READER, WEEK, fakeApi, mount } from './page-harness.testing';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();

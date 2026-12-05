@@ -52,13 +52,17 @@ public class ShiftQueries {
                 shiftId, SqlValues.uuids(scope.ids())).stream().findFirst();
     }
 
-    /** Employee IDs with a confirmed assignment, by shift ID; called with shifts a scoped query returned. */
-    public Map<UUID, Set<UUID>> assigneesUnscoped(Collection<UUID> shiftIds) {
+    /** Employee IDs with a confirmed assignment, by shift ID, for the department's shifts that start in the range. */
+    public Map<UUID, Set<UUID>> assigneesStartingIn(PermittedDepartments scope, UUID departmentId, TimeRange range) {
         Map<UUID, Set<UUID>> assignees = new HashMap<>();
-        jdbc.query("SELECT shift_id, employee_id FROM assignment WHERE shift_id = ANY(?)", rs -> {
+        jdbc.query("""
+                SELECT shift_id, employee_id FROM assignment
+                WHERE department_id = ? AND department_id = ANY(?) AND shift_starts_at >= ? AND shift_starts_at < ?
+                """, rs -> {
             assignees.computeIfAbsent(rs.getObject("shift_id", UUID.class), id -> new HashSet<>())
                     .add(rs.getObject("employee_id", UUID.class));
-        }, SqlValues.uuids(shiftIds));
+        }, departmentId, SqlValues.uuids(scope.ids()),
+                SqlValues.parameter(range.start()), SqlValues.parameter(range.end()));
         return assignees;
     }
 

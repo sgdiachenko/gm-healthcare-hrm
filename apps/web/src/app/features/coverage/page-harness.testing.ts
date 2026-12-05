@@ -13,7 +13,7 @@ import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { Viewport } from '../../shared/layout/viewport';
 import type { CoverageController } from './coverage-controller';
 import { CoveragePage } from './coverage-page';
-import { CARDIOLOGY, ICU, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
+import { CARDIOLOGY, ICU, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
 
 export const WEEK = '2026-11-30';
 export const USER = 'd5000000-0000-4000-8000-000000000001';

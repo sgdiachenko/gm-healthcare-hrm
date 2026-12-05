@@ -1,5 +1,5 @@
 import { MatSelectModule } from '@angular/material/select';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
 import { CoverageController } from './coverage-controller';
@@ -122,7 +122,7 @@ export class CoveragePage {
   constructor() {
     effect(() => {
       this.coverage.candidatesWanted.set(!this.vp.phone());
-      this.coverage.teamHoursShown.set(!this.vp.phone() && this.coverage.page() === 'ready' && !this.coverage.shift() && (this.vp.layout() === 'wide' || this.panel.teamOpen()));
+      this.coverage.teamHoursShown.set(!this.vp.phone() && (this.coverage.page() === 'ready' || this.coverage.directoryRefused()) && !this.coverage.shift() && (this.vp.layout() === 'wide' || this.panel.teamOpen()));
     });
     // Switching between shift details and team hours clears the search query (AC-276).
     let kind: string | undefined;
@@ -137,6 +137,8 @@ export class CoveragePage {
       document.body.style.overflow = open ? 'hidden' : '';
     });
     effect(() => { const id = this.coverage.shift()?.id; if (id) this.lastShift = id; });
+    // Leaving the route with the drawer open (browser Back) must not keep the page locked.
+    inject(DestroyRef).onDestroy(() => { document.body.style.overflow = ''; });
   }
 
   protected previousWeek(): void { this.coverage.previousWeek(); }
@@ -145,7 +147,7 @@ export class CoveragePage {
   protected retryDepartments(): void { void this.coverage.departments.refetch(); }
   protected chooseDepartment(id: string): void { if (id) this.coverage.selectDepartment(id); }
   protected currentWeek(): void { this.coverage.selectWeek(this.coverage.currentWeek()); }
-  protected openFirst(): void { const first = this.departments()[0]; if (first) this.coverage.selectDepartment(first.id); }
+  protected openFirst(): void { void this.coverage.openFirstDepartment(); }
 
   protected pickShift(id: string): void {
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;

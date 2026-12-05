@@ -1,7 +1,7 @@
 # Evidence: Shift coverage, read side
 
 Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: verify (W1–W4 done; W5: S17 done, S18 in progress; verify round 1 PARTIAL, gaps closed except owner items)
-Verify round: 1/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
+Verify round: 1/2 · Review round: 1/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
 
@@ -90,6 +90,9 @@ Verify round: 1/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 89 | `test:browser-coverage-live` with the new session-retry assertions (SPEC-02-AC-40, AC-42) | 1 | browser-live | demo stack | real defect: after a failed session read on `/coverage` the page showed "No department" and "Loading departments" with no retry (SPEC-02-AC-27, AC-42) |
 | 90 | `npm --prefix apps/web test` with the new page test before and after the `coverage-page.ts` fix | 1, 0 | unit | Node 24.15.0 | before: 1 failed of 269; after: 269 pass |
 | 91 | After the fix: `lint`, `typecheck`, `build`, `build:mock`; `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-coverage-mock`, `test:browser-mock-errors`, `test:browser-coverage`; `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo; `eval:static` | 0 | static / browser-mock / browser-live | headless shell 1234, demo stack | 75 + 5 + 7 (NFR-4 now drives day buttons and retry by keyboard), 6 mock and 8 live named assertions; 57 axe scans |
+| 92 | Review round 1 fixes: `npm --prefix apps/web test` with `review-fixes.spec.ts` against the previous sources, then with the fixes | 1, 0 | unit | Node 24.15.0 | before: 5 failed of 274 (F4, F5, F6, F1, F8); after: 274 pass |
+| 93 | `mvn verify` (Maven 3.9.11 from the scratchpad); three `validate-responses.mjs`; `check-uuids.mjs` | 0 | unit / api-live / static | as #83 | 79 tests (ArchUnit AC-257 rule with negative control, following-week candidates, temporary-failure set); 6 + 4 + 11 conform; 1686 UUID literals |
+| 94 | All contract, web, browser-mock, intercepted, browser-live and `eval:static` checks on the fixed tree (the script's own `mvn` step used a removed path and is covered by #93) | 0 | contract / unit / static / browser-mock / browser-live | headless shell 1234, demo stack | 381 contract, 274 web tests; 75 + 5 + 7 (NFR-4 now operates department and week controls by keyboard), 6 mock and 8 live named assertions; 57 axe scans |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -201,3 +204,24 @@ The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC
 
 | F# | Source | Sev | `file:line` | Summary | Status | Round |
 | --- | --- | --- | --- | --- | --- | --- |
+| F1 | security-reviewer F1 (also architecture F6b) | WARNING | `coverage-controller.ts` | a 404 of the directory did not give the not-available state | fixed, `review-fixes.spec.ts` | 1 |
+| F2 | domain-transaction F1 | WARNING | `CoverageReadService.java`, `ShiftQueries.java` | the week shift list called an `*Unscoped` read off the allow-list; no AC-257 rule | fixed: scoped query, ArchUnit rule with negative control | 1 |
+| F3 | domain-transaction F2 | WARNING | `CoverageReadTest.java` | the following-week side of the candidate window was not proven on PostgreSQL | fixed: new api-live test (behaviour was correct) | 1 |
+| F4 | architecture F1, code-review 1 | WARNING | `panel-state.ts` | a refetch of the selected shift reset the tab and search | fixed, `review-fixes.spec.ts` | 1 |
+| F5 | architecture F2 | WARNING | `coverage-controller.ts`, `summary-model.ts` | AC-293: no single refetch and the tile counted without data | fixed, `review-fixes.spec.ts`; new copy "Over-limit information is not loaded" | 1 |
+| F6 | architecture F3, code-review 2 | WARNING | `coverage-page.ts` | page scroll stayed locked after leaving with the drawer open | fixed, `review-fixes.spec.ts` | 1 |
+| F7 | architecture F4 | WARNING | `shared/api/coverage-api.spec.ts` | a shared spec imported a feature | fixed: fixtures moved to `shared/api/examples.testing.ts` | 1 |
+| F8 | code-review 3 | WARNING | `coverage-page.ts` | "Open the first available department" reused the cached 404 | fixed, `review-fixes.spec.ts` | 1 |
+| F9 | plan-verifier round 2 | partial | `acceptance.mjs` | NFR-4: department select and week buttons not operated by keyboard | fixed, check #94 | 1 |
+| F10 | plan-verifier round 2 | partial | `TemporaryFailureSetTest.java` | SPEC-01-AC-390: the full temporary-failure test set | added (check #93). Limit: SQLSTATEs are thrown above the pool, not beneath it as SPEC-01 "RAISE_SQLSTATE" describes | 1 |
+| F11 | security F2 | SUGGESTION | `AccessFilter.java:32` | a percent-encoded path would skip the filter (answers 500, no data) | open, owner picks; relevant before SPEC-05 writes | 1 |
+| F12 | domain-transaction F3 | SUGGESTION | `ReadVolumeTest.java` | statement counts do not vary the shift count | open | 1 |
+| F13 | domain-transaction F4 | SUGGESTION | `SeedSteppingTest.java` | pin V005 and V006 digests once final | open | 1 |
+| F14 | domain-transaction F5 | SUGGESTION | `SeedSteppingTest.java` | compare Emergency rows, not only their count | open | 1 |
+| F15 | architecture F5 | SUGGESTION | `adr/0008`, `WorkforceDirectory.java` | the employee list read does not use `REPEATABLE READ` | open | 1 |
+| F16 | architecture F6a | SUGGESTION | `coverage-controller.ts` | a failed departments refetch shows no out-of-date marker | open | 1 |
+| F17 | architecture F7 | SUGGESTION | `team-hours-controller.ts` | plain field read inside `computed` | open | 1 |
+| F18 | code-review 4 | SUGGESTION | `coverage-page.ts` | drawer close may focus `body` in Safari | open | 1 |
+| F19 | code-review 5 | SUGGESTION | `calendar-region.ts` | Day view "today" is computed once | open | 1 |
+| F20 | code-review 6 | SUGGESTION | `calendar-region.ts` | `tabpanel` without tabs from 1024 | open | 1 |
+| GAP | reviewers, round 1 | — | — | unread: most presentational web components, much of the contract diff and browser scripts; each report lists its scope. SPEC-04 full-read split: domain (API reads, rules, calendar, NFRs), architecture (context, entry, panel, states, mock, presentation to revision 3, interactions, open questions), security (details, team hours, phone, revision 3 to edge cases, mockups to security notes) | recorded | 1 |

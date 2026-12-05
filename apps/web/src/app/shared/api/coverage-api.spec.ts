@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ICU, NIGHT, icuShifts, icuWorkload, nightCandidates } from '../../features/coverage/examples.testing';
+import { ICU, NIGHT, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
 import { CoverageApi } from './coverage-api';
 
 const WEEK = '2026-11-30';

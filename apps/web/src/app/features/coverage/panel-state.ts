@@ -58,11 +58,11 @@ export class PanelState {
     const team = inject(TeamHoursState);
     // A new shift, department or week clears the query; a new shift opens the Assigned tab.
     effect(() => {
-      void coverage.departmentId(); void coverage.week(); void coverage.shift()?.id;
+      void coverage.departmentId(); void coverage.week(); void coverage.shiftId();
       untracked(() => this.query.set(''));
     });
     effect(() => {
-      void coverage.shift()?.id;
+      void coverage.shiftId();
       untracked(() => this.tab.set('assigned'));
     });
     effect(() => {

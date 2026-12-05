@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Viewport } from '../../shared/layout/viewport';
 import { CoverageController } from './coverage-controller';
 import { regionView } from './region-view';
-import { WORKLOAD_COPY, summaryFigures } from './summary-model';
+import { WORKLOAD_COPY, INCOMPLETE_COPY, summaryFigures } from './summary-model';
 import { DataRegion } from './ui/data-region';
 import { Icon } from './ui/icon';
 
@@ -26,7 +26,7 @@ import { Icon } from './ui/icon';
         </div>
       }
     </section>
-    <app-data-region [view]="workload()" [copy]="copy" [focusTo]="heading" (retry)="retry()" />
+    <app-data-region [view]="workload()" [copy]="copy()" [focusTo]="heading" (retry)="retry()" />
     @if (shiftFiguresMissing()) { <p class="note">Shift figures are not shown.</p> }`,
   styles: `
     :host { display: block; }
@@ -56,17 +56,17 @@ import { Icon } from './ui/icon';
 export class WeekSummary {
   private readonly coverage = inject(CoverageController);
   private readonly vp = inject(Viewport);
-  protected readonly copy = WORKLOAD_COPY;
+  protected readonly copy = computed(() => (this.coverage.workloadMissing() ? INCOMPLETE_COPY : WORKLOAD_COPY));
 
   protected readonly compact = computed(() => this.vp.layout() !== 'wide' || this.vp.short());
   protected readonly figures = computed(() => summaryFigures({
     shifts: { data: this.coverage.shifts.data(), pending: this.coverage.shifts.isPending() },
-    workload: { data: this.coverage.workload.data(), pending: this.coverage.workload.isPending() },
+    workload: { data: this.coverage.workload.data(), pending: this.coverage.workload.isPending(), incomplete: !!this.coverage.shifts.data() && !this.coverage.over() },
   }));
   /** Only the states of the workload read; the figures stay on screen whatever happens to it. */
   protected readonly workload = computed(() => {
     const query = this.coverage.workload;
-    return regionView(query.isError() && !query.data() ? 'error' : 'ready', { stale: query.isRefetchError(), error: query.error() });
+    return regionView((query.isError() && !query.data()) || this.coverage.workloadMissing() ? 'error' : 'ready', { stale: query.isRefetchError(), error: query.error() });
   });
   protected readonly shiftFiguresMissing = computed(() => this.coverage.shifts.isError() && !this.coverage.shifts.data() && !!this.coverage.workload.data());
 
