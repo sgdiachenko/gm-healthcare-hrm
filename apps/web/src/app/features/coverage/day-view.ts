@@ -61,7 +61,7 @@ type Mark = 'covered' | 'gap' | 'none';
     .time { margin: 0; font-size: 12px; line-height: 16px; color: #526176; }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
     .card ul { grid-column: 1 / -1; }
-    .none { display: grid; grid-template-columns: minmax(72px, 100px) 1fr; gap: 12px; padding: 14px 15px; border-radius: 8px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f6f8fb 0 6px, #eef2f6 6px 12px); }
+    .none { display: grid; grid-template-columns: minmax(72px, 100px) 1fr; gap: 12px; padding: 14px 15px; border-radius: 8px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #f2f5f8 8px 16px); }
     .none span { font-weight: 700; }
     .gaps h3 { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; color: #526176; }
     .gap { height: auto; min-height: var(--ctl, 32px); width: 100%; justify-content: flex-start; gap: 12px; text-align: left; white-space: normal; border-color: #b8762a; border-radius: 8px; background: #fdf6ec; color: #7a4106; font-weight: 400; }

@@ -16,9 +16,10 @@ let next = 0;
     @if (active()) { <p class="count" role="status">{{ shown() }} of {{ total() }} matches</p> }`,
   styles: `
     :host { display: block; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: #fff; }
-    .field { display: flex; align-items: center; gap: 6px; min-height: var(--ctl, 32px); border: 1px solid #8792a2; border-radius: 6px; padding: 0 8px; background: #fff; color: #526176; }
+    .field { display: flex; align-items: center; gap: 8px; min-height: var(--ctl, 32px); border: 1px solid #8792a2; border-radius: 6px; padding: 0 0 0 12px; background: #fff; color: #526176; }
     input { flex: 1; min-width: 0; height: calc(var(--ctl, 32px) - 4px); border: 0; padding: 0; background: transparent; color: #172334; font-size: 14px; line-height: 20px; }
     input::placeholder { color: #526176; }
+    input::-webkit-search-cancel-button { display: none; }
     input:focus-visible { outline: none; }
     .field:focus-within { outline: 3px solid #167ac2; outline-offset: 1px; }
     .clear { display: grid; place-items: center; width: var(--ctl, 32px); height: calc(var(--ctl, 32px) - 4px); border: 0; border-radius: 4px; background: transparent; color: #172334; }

@@ -31,11 +31,15 @@ import { AuthSession } from '../../shared/api/auth-session';
     <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()">
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
         <div class="cv-context">
+          @if (onlyDepartment(); as only) {
+            <div class="cv-dept one"><span class="lab">Department</span><span class="name">{{ only.name }}</span></div>
+          } @else {
           <div class="cv-dept"><span class="lab" aria-hidden="true">Department</span>
             <mat-select aria-label="Department" panelClass="cv-dept-panel" disableOptionCentering [value]="departmentId() ?? null" [disabled]="!departments().length"
               [placeholder]="departments().length ? 'Choose a department' : 'No department'" (selectionChange)="chooseDepartment($event.value)">
               @for (department of departments(); track department.id) { <mat-option [value]="department.id">{{ department.name }}</mat-option> }
             </mat-select><app-icon class="chev" name="down" /></div>
+          }
           @if (showWeek()) {
             <div class="cv-week" role="group" aria-label="Week">
               <button type="button" class="cv-btn" [attr.aria-label]="vp.phone() ? 'Today, current week' : null" (click)="currentWeek()">{{ vp.phone() ? 'Today' : 'Current week' }}</button>
@@ -46,17 +50,17 @@ import { AuthSession } from '../../shared/api/auth-session';
           }
         </div>
         @switch (page()) {
-          @case ('loading') { <app-region-state kind="loading" title="Loading departments" /> }
-          @case ('error') { <app-region-state kind="alert" title="Departments did not load" explanation="Shift coverage is not shown. Try again." (action)="retryDepartments()" /> }
-          @case ('not-in-mock') { <app-region-state kind="alert" title="Not available in the mock" explanation="The mock build has no example for this selection." actionLabel="" /> }
-          @case ('no-department') { <app-region-state kind="alert" title="No department available" explanation="No department is permitted for your account." actionLabel="" /> }
+          @case ('loading') { <app-region-state class="cv-state" kind="loading" title="Loading departments" /> }
+          @case ('error') { <app-region-state class="cv-state" kind="alert" title="Departments did not load" explanation="Shift coverage is not shown. Try again." (action)="retryDepartments()" /> }
+          @case ('not-in-mock') { <app-region-state class="cv-state" kind="alert" title="Not available in the mock" [neutral]="true" explanation="The mock build has no example for this selection." actionLabel="" /> }
+          @case ('no-department') { <app-region-state class="cv-state" kind="alert" title="No department available" [neutral]="true" explanation="No department is permitted for your account." actionLabel="" /> }
           @case ('not-available') {
-            <app-region-state kind="alert" title="Not available" explanation="This department or shift is not available." [actionLabel]="departments().length ? 'Open the first available department' : ''" (action)="openFirst()" />
+            <app-region-state class="cv-state" kind="alert" title="Not available" [neutral]="true" explanation="This department or shift is not available." [actionLabel]="departments().length ? 'Open the first available department' : ''" (action)="openFirst()" />
           }
           @case ('ready') {
             @if (vp.phone()) { <app-phone-overview /> }
             @else {
-              @if (readOnly()) { <p class="cv-note">{{ departmentName() }} is view only.</p> }
+              @if (readOnly()) { <p class="cv-note"><app-icon name="lock" /> {{ departmentName() }} is view only.</p> }
               <div class="cv-sum" [class.strip]="vp.drawer()">
                 <app-week-summary />
                 @if (vp.drawer()) { <button type="button" class="cv-btn teamhours" #teamButton (click)="openTeam(teamButton)"><app-icon name="users" /> Team hours</button> }
@@ -94,6 +98,11 @@ export class CoveragePage {
   protected readonly departmentName = this.coverage.departmentName;
   protected readonly hasShift = computed(() => !!this.coverage.shift());
   protected readonly departments = computed(() => this.coverage.departments.data() ?? []);
+  /** The one permitted department when it is also the selected one: there is nothing to choose (AC-368). */
+  protected readonly onlyDepartment = computed(() => {
+    const [first, ...others] = this.departments();
+    return first && !others.length && first.id === this.departmentId() ? first : null;
+  });
   protected readonly showWeek = computed(() => this.coverage.page() !== 'loading' && this.coverage.page() !== 'error' && this.coverage.page() !== 'no-department' && this.coverage.page() !== 'not-in-mock');
   protected readonly fullRange = computed(() => weekRange(this.coverage.week(), true));
   protected readonly range = computed(() => weekRange(this.coverage.week()));

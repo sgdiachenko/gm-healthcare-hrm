@@ -62,7 +62,7 @@ class SchemaIntegrationTest {
     try (Connection connection = owner(); Statement sql = connection.createStatement()) {
       try (ResultSet versions = sql.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE success")) {
         assertTrue(versions.next());
-        assertEquals(5, versions.getInt(1));
+        assertEquals(6, versions.getInt(1));
       }
       try (ResultSet users = sql.executeQuery("SELECT count(*) FROM app_user")) {
         assertTrue(users.next());

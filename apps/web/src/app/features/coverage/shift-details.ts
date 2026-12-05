@@ -26,7 +26,7 @@ import { PersonEntry } from './ui/person-entry';
           <p class="dept">{{ details.departmentName() }} · {{ s.requirement }}</p>
           <p class="status" [class.gap]="s.gap"><app-icon [name]="s.gap ? 'warning' : 'check'" />{{ s.status }}</p>
         </div>
-        <button class="close cv-btn" type="button" aria-label="Close shift details" (click)="closed.emit()"><app-icon name="close" /></button>
+        <button class="close cv-btn" type="button" aria-label="Close shift details" (click)="closed.emit()"><app-icon name="close" [size]="18" /></button>
       </header>
       @if (details.readOnly()) { <p class="ro"><app-icon name="lock" /> Your role has read-only access.</p> }
       <div class="tabs" role="tablist" aria-label="Shift details">
@@ -74,7 +74,7 @@ import { PersonEntry } from './ui/person-entry';
     .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #166b52; }
     .status.gap { color: #7a4106; }
     .close { padding: 0; width: var(--ctl, 32px); justify-content: center; border-color: transparent; }
-    .ro { display: flex; gap: 6px; align-items: center; margin: 0; padding: 6px 16px; background: #f4f7fa; color: #526176; font-size: 12px; line-height: 16px; }
+    .ro { display: flex; gap: 8px; align-items: center; margin: 4px 16px; padding: 10px 12px; border-radius: 8px; background: #eaeef3; color: #334256; }
     .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 8px 0; border-bottom: 1px solid #e1e6ee; }
     .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #334256; font-weight: 500; }
     .tab[aria-selected='true'] { border-bottom-color: #175bb8; color: #124a96; font-weight: 600; }
@@ -87,7 +87,7 @@ import { PersonEntry } from './ui/person-entry';
     .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
     .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
-    .empty { margin: 8px 0; color: #526176; }
+    .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }
   `,
 })
 export class ShiftDetails {

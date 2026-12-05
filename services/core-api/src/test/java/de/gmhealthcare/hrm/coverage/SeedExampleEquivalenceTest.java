@@ -17,7 +17,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** SPEC-01-AC-500, SPEC-04-AC-118: the live demo seed answers exactly what the pre-confirmation examples show. */
+/**
+ * SPEC-01-AC-505, SPEC-04-AC-118: the live demo seed answers exactly what the pre-confirmation examples show. Week
+ * 2026-12-07 is left out: the demo seed plans it (SPEC-01 revision 3.10), the examples keep it empty.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class SeedExampleEquivalenceTest {
@@ -38,9 +41,7 @@ class SeedExampleEquivalenceTest {
     String workload = "departments/" + ICU + "/workload?weekStart=";
     Map<String, String> reads = Map.of(
         shifts + "2026-11-30", "ShiftsIcuWeekBeforeConfirmation",
-        shifts + "2026-12-07", "ShiftsIcuNextWeek",
         workload + "2026-11-30", "WorkloadIcuWeekBeforeConfirmation",
-        workload + "2026-12-07", "WorkloadIcuNextWeek",
         "departments/" + ICU + "/employees", "EmployeesIcu",
         "shifts/5e000000-0000-4000-8000-000000000001/candidates", "CandidatesIcuNight",
         "shifts/5e000000-0000-4000-8000-000000000005/candidates", "CandidatesIcuFridayEarly",

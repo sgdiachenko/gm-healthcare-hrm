@@ -220,7 +220,7 @@ Single-agent (owner, 2026-12-04; the token limit matters most): the main session
 - files: `apps/web/scripts/browser-live-*.mjs`, demo build configuration (`apps/web/Dockerfile`, environments) for the demo week
 - skills: `angular-testing`, `security`
 - insights: rebuild `web-demo` before `test:browser-live`
-- covers: SPEC-04-AC-38, 42, 110, 117, 124, 125; SPEC-02-AC-24, 40, 42, 43; SPEC-03-AC-3
+- covers: SPEC-04-AC-367, 368 (replace 38), 42, 110, 117, 124, 125; SPEC-02-AC-24, 40, 42, 43; SPEC-03-AC-3
 - precondition: V005 is final, because an edit after it has run on the demo volume breaks the checksum
 - done-when:
   - A seeded manager sees ICU night 2 of 3, gap 1, David Wagner and Greta Neumann.
@@ -350,7 +350,7 @@ SPEC-04 ranges exclude the retired numbers listed under Scope.
 | SPEC-04-AC-34 | S6 | api-live |
 | SPEC-04-AC-35, 298, 325, 326 | S5 | api-live |
 | SPEC-04-AC-36, 37 | S7, S14 | unit, browser-mock |
-| SPEC-04-AC-38, 42, 110, 117, 124, 125 | S7/S8 build, S15 proof | browser-live |
+| SPEC-04-AC-367, 368 (replace 38), 42, 110, 117, 124, 125 | S7/S8 build, S15 proof | browser-live |
 | SPEC-04-AC-39–41, 43, 48–51, 77, 78, 80, 107, 112, 119–123, 219 | S8 | unit |
 | SPEC-04-AC-44–47, 52, 56–58, 102–106, 129–131, 140, 143, 145–152, 154, 224, 226, 229–233, 236, 237, 297, 301, 302, 327, 337–341, 347 | S9, S14 | unit, browser-mock |
 | SPEC-04-AC-53–55, 90–93, 128, 155, 156, 158, 160–163, 165, 168, 171, 173, 175–177, 179, 180, 182–186, 240, 279–290, 292, 293, 304–306, 308, 323, 324, 346 | S10, S14 | unit, browser-mock |

@@ -22,7 +22,7 @@ import { Icon } from './ui/icon';
             <span class="over"><app-icon name="warning" [size]="14" />{{ names().hiddenOver }}<span class="sr"> over limit</span></span>
           }</span></span>
       <span class="fill" aria-hidden="true"><i [style.width.%]="percent()"></i></span>
-      <span class="status">@if (gap()) { <app-icon name="warning" [size]="14" /> Gap {{ shift().staffingGap }} } @else { <app-icon name="check" [size]="14" /> Covered }</span>
+      <span class="status">@if (gap()) { <app-icon name="warning" [size]="statusIcon()" /> Gap {{ shift().staffingGap }} } @else { <app-icon name="check" [size]="statusIcon()" /> Covered }</span>
       @if (end(); as note) { <span class="end">{{ note }}</span> }
       @if (nameCount() > 0 && shift().assignedHeadcount > 0) {
         <span class="names"><span class="list">
@@ -61,9 +61,9 @@ import { Icon } from './ui/icon';
     .all .status { margin-top: 3px; }
     .nm { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
     .short { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .nm.over { color: #8a2a00; font-weight: 600; }
+    .nm.over { color: #b42318; font-weight: 600; }
     .rest { display: inline-flex; align-items: center; gap: 8px; }
-    .over { display: inline-flex; align-items: center; gap: 2px; color: #8a2a00; font-weight: 600; font-size: 12px; line-height: 16px; }
+    .over { display: inline-flex; align-items: center; gap: 2px; color: #b42318; font-weight: 600; font-size: 12px; line-height: 16px; }
     .more { color: #124a96; font-weight: 600; }
     .status { display: flex; align-items: center; gap: 4px; order: 2; margin-top: auto; font-weight: 600; color: #166b52; }
     .gap .status { color: #7a4106; }
@@ -99,6 +99,8 @@ export class ShiftElement {
   protected readonly type = computed(() => typeLabel(this.shift().shiftType));
   protected readonly range = computed(() => timeRange(this.shift()));
   protected readonly gap = computed(() => this.shift().staffingGap > 0);
+  /** The calendar cell draws a smaller status mark than the Day list row. */
+  protected readonly statusIcon = computed(() => this.variant() === 'cell' ? 12 : 14);
   protected readonly end = computed(() => endDateNote(this.shift()));
   /** Every name is listed and scrolls inside the element (AC-366). */
   protected readonly all = computed(() => this.nameCount() === Number.POSITIVE_INFINITY);

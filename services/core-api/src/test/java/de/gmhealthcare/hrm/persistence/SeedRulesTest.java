@@ -10,6 +10,7 @@ import de.gmhealthcare.hrm.scheduling.api.ShiftRequirement;
 import de.gmhealthcare.hrm.scheduling.persistence.ShiftQueries;
 import de.gmhealthcare.hrm.shared.PermittedDepartments;
 import de.gmhealthcare.hrm.shared.time.BerlinWeek;
+import de.gmhealthcare.hrm.shared.time.TimeRange;
 import de.gmhealthcare.hrm.support.Databases;
 import de.gmhealthcare.hrm.workforce.api.Employee;
 import de.gmhealthcare.hrm.workforce.api.Period;
@@ -30,6 +31,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class SeedRulesTest {
   private static final UUID ICU = UUID.fromString("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+  private static final UUID CARDIOLOGY = UUID.fromString("1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e");
+  private static final UUID OVER_LIMIT = UUID.fromString("b2000000-0000-4000-8000-000000000001");
+  private static final LocalDate DEMO_WEEK = LocalDate.of(2026, 11, 30);
   private static final UUID NIGHT = UUID.fromString("5e000000-0000-4000-8000-000000000001");
   private static final SchedulingPolicy POLICY = new SchedulingPolicy(2400, 660);
 
@@ -42,7 +46,7 @@ class SeedRulesTest {
   @Test
   void seedAssignmentsBreakNoHardRuleAndAGapShiftHasAnEligibleCandidate() throws Exception {
     JdbcTemplate jdbc = demo("rules_valid");
-    Seed seed = load(jdbc);
+    Seed seed = load(jdbc, ICU, DEMO_WEEK);
     assertThat(seed.assignees().values().stream().mapToInt(Set::size).sum()).isGreaterThan(200);
     assertThat(violations(seed)).isEmpty();
 
@@ -55,6 +59,21 @@ class SeedRulesTest {
     });
   }
 
+  /** Rest and overlap are judged against both weeks, so the boundary between them is covered too. */
+  @Test
+  void theFollowingIcuWeekBreaksNoHardRule() throws Exception {
+    JdbcTemplate jdbc = demo("rules_next_week");
+    assertThat(violations(load(jdbc, ICU, DEMO_WEEK.plusWeeks(1)))).isEmpty();
+    assertThat(violations(load(jdbc, ICU, DEMO_WEEK))).isEmpty();
+  }
+
+  /** SPEC-01-AC-504: the only violation outside ICU is the one named employee over the weekly limit. */
+  @Test
+  void cardiologyBreaksOnlyTheNamedWeeklyLimit() throws Exception {
+    assertThat(violations(load(demo("rules_cardiology"), CARDIOLOGY, DEMO_WEEK)))
+        .hasSize(6).allMatch(v -> v.endsWith(OVER_LIMIT + " [WORKLOAD_LIMIT]"));
+  }
+
   @Test
   void anInjectedViolationIsReported() throws Exception {
     JdbcTemplate jdbc = demo("rules_broken");
@@ -64,7 +83,7 @@ class SeedRulesTest {
         SELECT 'e7000000-0000-4000-8000-000000000003', id, department_id, starts_at, ends_at,
                'a1000000-0000-4000-8000-000000000002', 'SEED', starts_at
         FROM shift WHERE id = '5e000000-0000-4000-8000-000000000005'""");
-    assertThat(violations(load(jdbc))).containsExactly(
+    assertThat(violations(load(jdbc, ICU, DEMO_WEEK))).containsExactly(
         "5e000000-0000-4000-8000-000000000005 a1000000-0000-4000-8000-000000000002 [QUALIFICATION_MISSING]");
   }
 
@@ -74,14 +93,16 @@ class SeedRulesTest {
     return Databases.owner(postgres, url);
   }
 
-  private static Seed load(JdbcTemplate jdbc) {
-    PermittedDepartments scope = new PermittedDepartments(Set.of(ICU));
+  private static Seed load(JdbcTemplate jdbc, UUID department, LocalDate monday) {
+    PermittedDepartments scope = new PermittedDepartments(Set.of(department));
     ShiftQueries shifts = new ShiftQueries(jdbc);
     WorkforceQueries workforce = new WorkforceQueries(jdbc);
-    List<ShiftQueries.ShiftRow> rows = shifts.startingIn(scope, ICU, new BerlinWeek(LocalDate.of(2026, 11, 30)).range());
-    List<Employee> employees = workforce.employees(scope, ICU);
-    return new Seed(rows,
-        shifts.assignmentsStartingIn(scope, ICU, new BerlinWeek(LocalDate.of(2026, 11, 30)).range()), employees,
+    List<ShiftQueries.ShiftRow> rows = shifts.startingIn(scope, department, new BerlinWeek(monday).range());
+    List<Employee> employees = workforce.employees(scope, department);
+    // The neighbouring weeks' assignments count for overlap and rest.
+    TimeRange around = new TimeRange(new BerlinWeek(monday.minusWeeks(1)).range().start(),
+        new BerlinWeek(monday.plusWeeks(1)).range().end());
+    return new Seed(rows, shifts.assignmentsStartingIn(scope, department, around), employees,
         workforce.periods(employees.stream().map(Employee::id).toList()),
         shifts.assigneesUnscoped(rows.stream().map(ShiftQueries.ShiftRow::id).toList()));
   }

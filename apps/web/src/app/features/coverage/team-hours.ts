@@ -21,7 +21,7 @@ import { NoMatch } from './ui/no-match';
         <h2 id="panel-title" data-panel-title tabindex="-1" #heading><span class="eyebrow">Team hours</span>&ngsp;<span class="wk">Week {{ team.week() }}</span></h2>
         <p class="sub">{{ team.departmentName() }}@if (team.totals(); as totals) {&ngsp;· {{ totals.planned }} planned, not worked · {{ totals.withHours }} with hours, {{ totals.without }} without}</p>
       </div>
-      @if (closable()) { <button class="close cv-btn" type="button" aria-label="Close team hours" (click)="closed.emit()"><app-icon name="close" /></button> }
+      @if (closable()) { <button class="close cv-btn" type="button" aria-label="Close team hours" (click)="closed.emit()"><app-icon name="close" [size]="18" /></button> }
     </header>
     <app-name-search [query]="team.query()" (queryChange)="team.setQuery($event)" [shown]="team.shown()" [total]="team.totals()?.all ?? 0" label="Search team by name" />
     <div class="body">
@@ -70,12 +70,13 @@ import { NoMatch } from './ui/no-match';
     .list { display: grid; }
     .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 11px 0 10px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .nm { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 700; }
-    .entry.over .nm, .entry.over .hrs { color: #8a2a00; }
+    .entry.over .nm app-icon { color: #b42318; }
+    .entry.over .hrs > span:last-child { color: #b42318; font-weight: 600; }
     .hrs { position: relative; display: flex; gap: 8px; margin-left: auto; font-size: 12px; line-height: 16px; color: #526176; font-variant-numeric: tabular-nums; }
     .bar { display: block; flex-basis: 100%; height: 4px; border-radius: 2px; background: #e1e6ee; overflow: hidden; }
     .bar i { display: block; height: 100%; background: #7c95b8; }
-    .entry.over .bar i { background: #8a2a00; }
-    .empty { margin: 8px 0; color: #526176; }
+    .entry.over .bar i { background: #b42318; }
+    .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }
   `,
 })
 export class TeamHours {

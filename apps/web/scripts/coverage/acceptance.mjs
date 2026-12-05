@@ -50,6 +50,17 @@ const at = (ids, title, options, body) => check(ids, title, () => scene(options,
 const raw = (ids, title, options, body) => check(ids, title, () => scene(options, body));
 
 // ---- route, landing, selection ------------------------------------------------------------------------------------
+await at(['AC-368'], 'one permitted department is labelled text, on desktop and phone, with no control to focus', { departments: [data.departments[1]] }, async (page) => {
+  for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    const field = page.locator('.cv-dept.one');
+    await field.waitFor();
+    assert.equal(await text(field), 'Department Intensive Care Unit', String(size.width));
+    assert.equal(await page.locator('.cv-dept mat-select, .cv-dept .chev, .cv-dept button, .cv-dept [tabindex]').count(), 0);
+    assert.equal(await overflowX(page), 0);
+  }
+});
+
 await raw(['AC-36', 'AC-37'], '/home links to /coverage, a titled child of the shell', { target: null }, async (page) => {
   await page.goto(new URL('home', base).href);
   await page.locator('main a[href^="/coverage"]').click();

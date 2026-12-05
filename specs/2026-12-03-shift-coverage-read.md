@@ -1,6 +1,6 @@
 # Spec: Shift coverage, read side
 
-Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added) · Supersedes: none
+Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368) · Supersedes: none
 Covers approved IDs: FR-002, FR-003, FR-004, FR-006, FR-007; BR-001–BR-011; AC-001 (department selection), AC-002, AC-003 (domain part), AC-004–AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views); OPT-FR-01 (synthetic seed target only; product scope v0.2.2, CR-002). BR and AC wording is the v0.2.3 baseline (`docs/product/v0.2.3/`: BR-007, BR-010 and AC-019 reworded by CR-003).
 
 ## Context and covered requirements
@@ -135,7 +135,9 @@ AC-003: the shared shift and interval values reject invalid input; live persiste
 
 - SPEC-04-AC-36 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The application shall serve shift coverage at `/coverage` as a titled child of the shell layout route (SPEC-03-AC-1, -2).
 - SPEC-04-AC-37 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The `/home` landing shall contain a link to `/coverage`.
-- SPEC-04-AC-38 [ubiquitous, must, verify: browser-live; refines AC-001, FR-002] The department selection shall offer exactly the departments returned by `listDepartments`.
+- SPEC-04-AC-38 Retired (revision 9): replaced by AC-367 and AC-368.
+- SPEC-04-AC-367 [state-driven, must, verify: browser-live; refines AC-001, FR-002] (Revision 9) WHILE `listDepartments` returns two or more departments, the department selection shall offer exactly those departments.
+- SPEC-04-AC-368 [state-driven, must, verify: browser-mock; refines AC-001, FR-002, FR-007] (Revision 9) WHILE `listDepartments` returns exactly one department, the department field shall show the label "Department" and that department's name as text in the place of the selector, with no select control, drop-down mark or Tab stop; before the answer and for an empty answer the disabled selector stays.
 - SPEC-04-AC-39 [event-driven, must, verify: unit; refines FR-002] WHEN `/coverage` is opened without a department, the client shall select the first department in server order.
 - SPEC-04-AC-40 [event-driven, must, verify: unit; refines FR-003, BR-010] WHEN `/coverage` is opened without a week, the client shall select the current Europe/Berlin week.
 - SPEC-04-AC-41 [optional feature, should, verify: unit; refines FR-003, AC-022] WHERE a demo or mock configuration names a demo week, the client shall use it in place of the current week as the default and current-week target.

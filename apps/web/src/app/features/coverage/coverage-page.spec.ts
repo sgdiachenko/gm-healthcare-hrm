@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { ReadFailure } from '../../shared/api/read-failure';
 import { ICU, NIGHT, icuShifts, icuWorkload } from './examples.testing';
 import { MANAGER, READER, WEEK, fakeApi, mount, ready } from './page-harness.testing';
@@ -105,6 +106,32 @@ describe('coverage page frame and states (S9)', () => {
     (m.q('[role=alert] button') as HTMLButtonElement).click();
     await m.until(() => expect(m.controller.page()).toBe('ready'));
     expect(m.query()['department']).toBe(m.controller.departments.data()![0]!.id);
+  });
+
+  it('shows a single permitted department as labelled text instead of a selector (AC-368)', async () => {
+    const api = fakeApi();
+    api.departments.mockResolvedValue([{ id: ICU, name: 'Intensive Care Unit' }]);
+    const m = await mount({ api });
+    await ready(m);
+    expect(text(m.q('.cv-dept.one .lab'))).toBe('Department');
+    expect(text(m.q('.cv-dept.one .name'))).toBe('Intensive Care Unit');
+    expect(m.q('.cv-dept mat-select, .cv-dept .chev, .cv-dept [tabindex]')).toBeNull();
+    expect(m.q('.cv-dept.one .lab')!.hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('keeps the selector for two departments, and for one that is not the one in the URL (AC-367, AC-368)', async () => {
+    const m = await mount();
+    await ready(m);
+    expect(m.q('.cv-dept mat-select')).not.toBeNull();
+    expect(m.q('.cv-dept.one')).toBeNull();
+    TestBed.resetTestingModule();
+    document.body.replaceChildren();
+    const api = fakeApi();
+    api.departments.mockResolvedValue([{ id: ICU, name: 'Intensive Care Unit' }]);
+    const other = await mount({ api, url: `/coverage?department=2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e&week=${WEEK}` });
+    await other.until(() => expect(other.q('[role=alert]')).not.toBeNull());
+    expect(other.q('.cv-dept mat-select')).not.toBeNull();
+    expect(other.q('.cv-dept.one')).toBeNull();
   });
 
   it('shows "No department available" without a department-scoped request (AC-46)', async () => {

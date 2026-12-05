@@ -30,6 +30,18 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `JAVA_HOME=/private/tmp/jdk-25.0.5.1+2/Contents/Home /private/tmp/apache-maven-3.9.11/bin/mvn -Dmaven.repo.local=/private/tmp/hrm-m2 -f services/core-api/pom.xml verify`, exit 0.
 - **Action:** look there before recording `mvn verify` as skipped.
 
+### 2026-12-05 — A gutted tool directory under `/private/tmp`
+- **Context:** `mvn verify` on the owner's machine.
+- **Finding:** macOS cleanup removed the files of `/private/tmp/apache-maven-3.9.11` but left its directories, so the path looks present. The JDK there still ran.
+- **Evidence:** empty `bin/` and `boot/`; Maven 3.9.11 re-downloaded from archive.apache.org with its SHA-512 checked.
+- **Action:** test `bin/mvn` itself, and run `clean verify` after renaming test resources (`target/` keeps the old ones).
+
+### 2026-12-05 — Seed IDs derived from existing rows can collide with test-only seed rows
+- **Context:** V006 copies ICU assignments one week forward.
+- **Finding:** replacing the whole 8-character ID prefix mapped the V004.1 violation row (`e7000000-…001`) and a V004 row (`e6000000-…001`) to one new ID; keeping the first two characters keeps them apart.
+- **Evidence:** `SeedSteppingTest.aSeedMigrationBeforeV005ThatWritesAPopulatedWeekFails` failed on `assignment_pkey`.
+- **Action:** derive IDs injectively from the whole source ID; give test-only seed migrations a version far above the real ones (`V900`).
+
 ## Session Notes
 
 - **2026-12-04** · shift coverage read, W2 lane A: V005, scheduling rules, five scoped reads; `verify` exit 0 with 72 tests on PostgreSQL 19.

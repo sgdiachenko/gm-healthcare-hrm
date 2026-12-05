@@ -12,7 +12,7 @@ import { PersonEntry } from './person-entry';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, PersonEntry],
   template: `
-    @if (!searching() && groups().eligible.length === 0) { <p class="empty">No eligible candidates</p> }
+    @if (!searching() && groups().eligible.length === 0) { <p class="empty card">No eligible candidates</p> }
     @if (searching() || groups().eligible.length > 0) {
       <section aria-labelledby="g-eligible"><h3 id="g-eligible">Eligible ({{ groups().eligible.length }})</h3>
         @if (searching() && groups().eligible.length === 0) { <p class="empty">No matches among eligible staff</p> }
@@ -33,7 +33,7 @@ import { PersonEntry } from './person-entry';
     @if (searching() || groups().excluded.length > 0) {
       <section aria-labelledby="g-excluded"><h3 id="g-excluded">Excluded ({{ groups().excluded.length }})</h3>
         @if (searching() && groups().excluded.length === 0) { <p class="empty">No matches among excluded staff</p> }
-        <div class="list">
+        <div class="list flat">
           @for (person of groups().excluded; track person.id) {
             <div class="entry"><app-person-entry [person]="person" /></div>
           }
@@ -48,7 +48,10 @@ import { PersonEntry } from './person-entry';
     .entry.chosen { border: 2px solid #1755ad; padding: 9px 11px; }
     .pick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
     .pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1755ad; }
-    .empty { margin: 8px 0; color: #526176; }
+    .flat { gap: 0; }
+    .flat .entry { padding: 12px 2px; border: 0; border-bottom: 1px solid #edf0f4; border-radius: 0; }
+    .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }
+    .empty.card { padding: 18px 16px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; color: #172334; text-align: center; font-size: 16px; line-height: 24px; font-weight: 700; }
   `,
 })
 export class CandidateList {

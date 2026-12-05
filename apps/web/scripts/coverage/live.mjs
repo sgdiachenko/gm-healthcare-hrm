@@ -49,6 +49,9 @@ async function endSession(context) {
 async function departments(page, seen) {
   const read = seen.reads.findLast((entry) => entry.path === '/departments' && entry.status === 200);
   const body = await read.response.json();
+  // One permitted department is shown as text, not as a selector (AC-368).
+  const only = page.locator('.cv-dept.one .name');
+  if (await only.count()) return { body, options: [(await only.innerText()).trim()] };
   await page.locator('.cv-dept mat-select').click();
   const options = (await page.locator('.cv-dept-panel mat-option').allInnerTexts()).map((name) => name.trim());
   await page.keyboard.press('Escape');
@@ -73,12 +76,13 @@ await check(['SPEC-02-AC-42', 'SPEC-02-AC-40', 'SPEC-03-AC-3', 'AC-124', 'AC-117
   assert.equal(await panel.locator('ul.list > li').count(), 2);
 }));
 
-await check(['AC-38'], 'the department selection offers exactly what listDepartments returns, per signed-in user', async () => {
+await check(['AC-367', 'AC-368'], 'the department field shows exactly what listDepartments returns: a selector for two departments, text for one', async () => {
   for (const [username, ids] of [['mara', [ICU]], ['noah', [CARDIOLOGY, ICU]], ['lena', [CARDIOLOGY]]]) await visit(async (page, seen) => {
     await page.goto(new URL('coverage', base).href);
     await signIn(page, username);
     await page.locator('app-week-summary').first().waitFor();
     const { body, options } = await departments(page, seen);
+    assert.equal(await page.locator('.cv-dept mat-select').count(), ids.length > 1 ? 1 : 0, username);
     assert.deepEqual(options, body.map((department) => department.name), username);
     assert.deepEqual(body.map((department) => department.id).sort(), [...ids].sort(), username);
   });

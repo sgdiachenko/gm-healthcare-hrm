@@ -31,6 +31,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class SeedSteppingTest {
   private static final UUID ICU = UUID.fromString("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+  private static final UUID CARDIOLOGY = UUID.fromString("1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e");
   private static final UUID NIGHT = UUID.fromString("5e000000-0000-4000-8000-000000000001");
   private static final DepartmentWeek ICU_DEMO_WEEK = new DepartmentWeek(ICU, LocalDate.of(2026, 11, 30));
   private static final String V004_DIGEST = "b6eb3b215f450700d5ec02b0b4de001d561a892010d8a914230d3e9f67da17f8";
@@ -78,7 +79,7 @@ class SeedSteppingTest {
   @Test
   void theV005ExceptionHoldsForNoLaterMigration() throws Exception {
     Run run = step("seed_late", Databases.SCHEMA, Databases.SEED, "classpath:db/seed-violation-late");
-    assertThat(run.violations()).containsExactly("V006 changed assignment e7000000-0000-4000-8000-000000000002");
+    assertThat(run.violations()).containsExactly("V900 changed assignment e7000000-0000-4000-8000-000000000002");
   }
 
   @Test
@@ -90,7 +91,7 @@ class SeedSteppingTest {
     JdbcTemplate jdbc = Databases.owner(postgres, url);
 
     assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank", String.class))
-        .containsExactly("001", "002", "003", "004", "005");
+        .containsExactly("001", "002", "003", "004", "005", "006");
     assertThat(count(jdbc, "SELECT count(*) FROM department")).isEqualTo(3);
     assertThat(count(jdbc, "SELECT count(*) FROM employee")).isEqualTo(108);
     assertThat(count(jdbc, "SELECT count(*) FROM employee WHERE department_id = '" + ICU + "'")).isEqualTo(96);
@@ -98,19 +99,42 @@ class SeedSteppingTest {
         + "AND department_id = '" + ICU + "' ORDER BY id", String.class))
         .containsExactly("Özlem Kaya", "Anna Becker", "Ben Hoffmann", "Clara Schulz", "David Wagner", "Eva Fischer",
             "Felix Weber", "Greta Neumann");
-    assertThat(jdbc.queryForList("SELECT count(*) || ' ' || count(*) FILTER (WHERE display_name LIKE 'Synthetic Nurse %' "
-        + "AND active AND job_role_code = 'NURSE') FROM employee WHERE department_id <> '" + ICU
-        + "' GROUP BY department_id", String.class)).containsExactly("6 6", "6 6");
-    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id <> '" + ICU + "'")).isZero();
+    // SPEC-01-AC-501: Cardiology and Emergency keep their six V004 rows; only Cardiology names change.
+    assertThat(jdbc.queryForList("SELECT display_name FROM employee WHERE department_id = '" + CARDIOLOGY
+        + "' AND active AND job_role_code = 'NURSE' ORDER BY id", String.class))
+        .containsExactly("Katharina Vogt", "Maximiliane Schulte-Bergmannshoff", "Yusuf Demir", "Johanna Brandl",
+            "Piotr Wiśniewski", "Aylin Çelik");
+    assertThat(count(jdbc, "SELECT count(*) FROM employee WHERE display_name LIKE 'Synthetic Nurse %'")).isEqualTo(6);
 
-    List<OffsetDateTime> starts = jdbc.queryForList("SELECT starts_at FROM shift", OffsetDateTime.class);
+    // SPEC-01-AC-502: Cardiology week 2026-11-30 is a small week with every coverage state.
+    assertThat(starting(jdbc, CARDIOLOGY, ICU_DEMO_WEEK.monday())).isEqualTo(9);
+    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + CARDIOLOGY + "'")).isEqualTo(9);
+    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + CARDIOLOGY
+        + "' AND required_headcount NOT BETWEEN 1 AND 4")).isZero();
+    assertThat(jdbc.queryForList("SELECT s.required_headcount - count(a.id) FROM shift s LEFT JOIN assignment a "
+        + "ON a.shift_id = s.id WHERE s.department_id = '" + CARDIOLOGY + "' GROUP BY s.id ORDER BY s.id", Integer.class))
+        .containsExactly(0, 1, 0, 0, 2, 2, 0, 0, 0);
+
+    // SPEC-01-AC-503: ICU week 2026-12-07 is populated, with filled shifts and gaps; Emergency has no shift.
+    LocalDate next = ICU_DEMO_WEEK.monday().plusWeeks(1);
+    assertThat(starting(jdbc, ICU, next)).isEqualTo(9);
+    String nextWeek = "SELECT count(*) FROM shift s WHERE department_id = '" + ICU + "' AND starts_at >= '2026-12-06T23:00:00Z' "
+        + "AND required_headcount %s (SELECT count(*) FROM assignment a WHERE a.shift_id = s.id)";
+    assertThat(count(jdbc, nextWeek.formatted("="))).isPositive();
+    assertThat(count(jdbc, nextWeek.formatted(">"))).isPositive();
+    assertThat(count(jdbc, "SELECT count(*) FROM assignment WHERE department_id = '" + ICU
+        + "' AND shift_starts_at >= '2026-12-06T23:00:00Z'")).isGreaterThan(150);
+    assertThat(count(jdbc, "SELECT count(*) FROM shift")).isEqualTo(28);
+
+    List<OffsetDateTime> starts = jdbc.queryForList("SELECT starts_at FROM shift WHERE department_id = '" + ICU
+        + "' AND starts_at < '2026-12-06T23:00:00Z'", OffsetDateTime.class);
     BerlinWeek demo = new BerlinWeek(ICU_DEMO_WEEK.monday());
     assertThat(starts).hasSize(10).allMatch(start -> demo.holdsStart(start.toInstant()));
     assertThat(starts.stream().map(s -> LocalDate.ofInstant(s.toInstant(), BerlinWeek.ZONE)).distinct()).hasSize(7);
-    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE id <> '" + NIGHT + "' AND required_headcount NOT BETWEEN 24 AND 36"))
-        .isZero();
-    assertThat(count(jdbc, "SELECT count(*) FROM shift s WHERE id <> '" + NIGHT + "' AND required_headcount = "
-        + "(SELECT count(*) FROM assignment a WHERE a.shift_id = s.id)")).isPositive();
+    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + ICU + "' AND starts_at < '2026-12-06T23:00:00Z' "
+        + "AND id <> '" + NIGHT + "' AND required_headcount NOT BETWEEN 24 AND 36")).isZero();
+    assertThat(count(jdbc, "SELECT count(*) FROM shift s WHERE department_id = '" + ICU + "' AND id <> '" + NIGHT
+        + "' AND required_headcount = (SELECT count(*) FROM assignment a WHERE a.shift_id = s.id)")).isPositive();
 
     assertThat(jdbc.queryForList("SELECT u.username || ' ' || u.role || ' ' || u.enabled || ' ' || "
         + "string_agg(d.code, ',' ORDER BY d.code) FROM app_user u JOIN user_department_scope s ON s.user_id = u.id "
@@ -136,6 +160,12 @@ class SeedSteppingTest {
       assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readAllBytes())))
           .isEqualTo(V004_DIGEST);
     }
+  }
+
+  private static int starting(JdbcTemplate jdbc, UUID department, LocalDate monday) {
+    BerlinWeek week = new BerlinWeek(monday);
+    return (int) jdbc.queryForList("SELECT starts_at FROM shift WHERE department_id = '" + department + "'",
+        OffsetDateTime.class).stream().filter(start -> week.holdsStart(start.toInstant())).count();
   }
 
   /** Migrates a fresh database one seed version at a time and returns every write into a populated department-week. */

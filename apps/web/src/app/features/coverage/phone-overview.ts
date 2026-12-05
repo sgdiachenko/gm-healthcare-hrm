@@ -23,7 +23,7 @@ import { coverageOf } from './week-view';
         <ng-template [appRegionContent]="plan()">
           @if (cards().length === 0) {
             <div class="warn" role="status"><app-icon name="warning" [size]="20" /><div><p>Shifts for this week are not planned yet, so coverage is unknown.</p>
-              <button class="cv-btn" type="button" (click)="previousWeek()">Previous week</button></div></div>
+              <button class="cv-btn cv-outline" type="button" (click)="previousWeek()">Previous week</button></div></div>
           } @else {
             <p class="free"><strong>{{ free() }} free {{ free() === 1 ? 'slot' : 'slots' }}</strong><span class="time">{{ statement() }}</span></p>
             @if (overUnknown()) {
@@ -59,8 +59,9 @@ import { coverageOf } from './week-view';
     .free { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 12px 0; padding: 10px 12px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; font-size: 16px; line-height: 24px; }
     .time { font-size: 12px; line-height: 16px; color: #526176; }
     .info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: #5c3d00; }
-    .warn { display: flex; gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid #e0c58a; border-radius: 8px; background: #fff7e6; color: #5c3d00; }
-    .warn p { margin: 0 0 8px; }
+    .warn { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px 0; padding: 18px 16px; border: 1px solid #b8762a; border-radius: 8px; background: #fdf6ec; text-align: center; }
+    .warn > app-icon { color: #7a4106; }
+    .warn p { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 700; }
     .cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
     .card { border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; }
     .card.gap { border-style: dashed; border-color: #b8762a; background: #fdf6ec; }
@@ -71,13 +72,13 @@ import { coverageOf } from './week-view';
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-width: 70px; font-size: 12px; line-height: 16px; font-weight: 600; color: #166b52; }
     .card.gap .state { color: #7a4106; }
     .go { flex: none; }
-    .over { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #8a2a00; font-weight: 600; }
+    .over { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #b42318; font-weight: 600; }
     .detail { padding: 0 12px 12px; }
     .detail p { margin: 0 0 6px; padding: 8px 12px; border: 1px dashed #b8762a; border-radius: 8px; color: #7a4106; font-weight: 600; }
     .names { display: grid; margin: 0; padding: 0; list-style: none; }
     .names li { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-bottom: 1px solid #edf0f4; font-weight: 600; overflow-wrap: anywhere; }
-    .names li.over { color: #8a2a00; font-weight: 600; }
-    .note { margin: 16px 0 0; color: #526176; }
+    .names li.over { color: #b42318; font-weight: 600; }
+    .note { margin: 16px 0 0; font-size: 12px; line-height: 16px; color: #526176; text-align: center; }
   `,
 })
 export class PhoneOverview {

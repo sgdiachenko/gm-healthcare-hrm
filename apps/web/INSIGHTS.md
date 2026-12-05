@@ -144,6 +144,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `test:browser-mock-a11y` with 1920x1080 and the R2 viewports: 57 axe scans, 67 pixel checks, minimum 5.6:1.
 - **Action:** run `test:browser-mock-a11y` after any sign-in layout or type change; it scrolls brand text into view before clipping.
 
+### 2026-12-05 — The design boards render offline and can be compared mechanically
+- **Context:** S16 parity of the coverage views.
+- **Finding:** each `coverage-*.dc.html` board is static markup with inline styles: with scripts removed, JavaScript off, network blocked and the app's Inter injected it renders in Playwright at its `data-props` preview size, and a differing place can be read from the element's `style`. State boards showed gaps that earlier PNG-by-eye passes had missed.
+- **Evidence:** 40 boards rendered beside app captures; `docs/plans/2026-12-04-shift-coverage-read.evidence.md`, S16 second part.
+- **Action:** compare state boards (`coverage-state-*`) in the same pass as the ready views.
+
 ## Session Notes
 
 - 2026-12-05 — Shift coverage W3 (S9–S13): regions, panel and drawer, team hours, phone overview; unit 247. The initial bundle grew from 496.74 kB to 527.08 kB while every coverage module stays in the lazy chunk (a stash build before and after confirmed it): the shared framework chunk grows with the Angular APIs the lazy route uses.

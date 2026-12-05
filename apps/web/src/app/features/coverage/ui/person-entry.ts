@@ -17,17 +17,19 @@ import { Icon } from './icon';
     }
     @if (person().hours; as hours) {
       <span class="hours" [class.over]="hours.over"><span><span class="sr">{{ hours.text }}</span><span aria-hidden="true">{{ hours.shown }}</span></span> <span>{{ hours.balance }}</span></span>
-      <span class="bar" aria-hidden="true"><i [style.width.%]="hours.fill"></i><b [style.width.%]="hours.added"></b></span>
+      <span class="bar" [class.full]="!hours.added" aria-hidden="true"><i [style.width.%]="hours.fill"></i><b [style.width.%]="hours.added"></b></span>
     }`,
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; min-width: 0; flex: 1; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .nm { display: flex; align-items: center; gap: 4px; font-weight: 700; }
     .meta { color: #526176; font-size: 12px; line-height: 16px; }
-    .badge { padding: 0 8px; border-radius: 10px; background: #eceff3; font-size: 12px; line-height: 20px; font-weight: 600; }
-    .reason { flex-basis: 100%; color: #6e1d17; }
+    .badge { margin-left: auto; padding: 1px 7px; border-radius: 8px; background: #eaeef3; color: #334256; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+    .reason { flex-basis: 100%; font-size: 12px; line-height: 16px; color: #526176; }
     .hours { position: relative; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 0 12px; font-size: 12px; line-height: 16px; color: #526176; }
-    .hours.over { color: #8a2a00; font-weight: 600; }
+    .hours.over > span:last-child { color: #b42318; font-weight: 600; }
+    .nm app-icon { color: #b42318; }
+    .hours.over + .bar b, .hours.over + .bar.full i { background: #b42318; }
     .bar { display: flex; flex-basis: 100%; height: 4px; border-radius: 2px; background: #e1e6ee; overflow: hidden; }
     .bar i { background: #7c95b8; }
     .bar b { background: #9db7de; }
