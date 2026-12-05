@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
+import org.apache.commons.logging.Log;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -63,6 +66,7 @@ class TemporaryFailureSetTest {
 
   @Value("${local.server.port}") int port;
   @Autowired DataSource dataSource;
+  @Autowired PlatformTransactionManager transactions;
   private final List<Connection> borrowed = new ArrayList<>();
 
   @AfterEach
@@ -111,6 +115,13 @@ class TemporaryFailureSetTest {
       }
     }
     assertThat(output.getAll()).doesNotContain("sensitive-marker");
+  }
+
+  /** The stock manager's logger is off in `application.yaml`; ours must be that logger (SPEC-01-AC-457, AC-397). */
+  @Test
+  void theTransactionManagerLogsNothingThatCarriesAnExceptionMessage() {
+    Log log = (Log) ReflectionTestUtils.getField(transactions, "logger");
+    assertThat(log.isErrorEnabled()).isFalse();
   }
 
   private void empty() throws SQLException {

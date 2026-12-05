@@ -1,6 +1,7 @@
 package de.gmhealthcare.hrm.shared.persistence;
 
 import jakarta.persistence.EntityManagerFactory;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessException;
@@ -19,6 +20,11 @@ class TransactionManagerConfiguration {
     @Bean
     PlatformTransactionManager transactionManager(EntityManagerFactory factory) {
         return new JpaTransactionManager(factory) {
+            {
+                // The base class names its logger after this subclass; keep the one `application.yaml` turns off.
+                logger = LogFactory.getLog(JpaTransactionManager.class);
+            }
+
             @Override
             protected void doRollback(DefaultTransactionStatus status) {
                 try {

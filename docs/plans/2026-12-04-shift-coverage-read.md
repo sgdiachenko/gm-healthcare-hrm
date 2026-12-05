@@ -1,6 +1,6 @@
 # Plan: Shift coverage, read side
 
-Slug: `2026-12-04-shift-coverage-read` · Type: code · Status: approved by the owner 2026-12-04
+Slug: `2026-12-04-shift-coverage-read` · Type: code · Status: approved by the owner 2026-12-04; in progress, S18 closing (owner acceptance of S16 open)
 Baseline: `docs/product/v0.2.3/`, `docs/product/v0.2.2/` · API design sections: §11 first, then §2, §3, §6, §10 (synthetic target wording)
 Specs: SPEC-04 revision 7, SPEC-01 revision 3.9, SPEC-02 R1 and R2, SPEC-03 R1 and R2
 Branch and PR: `feat/shift-coverage`, existing draft PR #14

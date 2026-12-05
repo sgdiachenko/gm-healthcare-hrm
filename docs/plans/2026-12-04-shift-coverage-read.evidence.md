@@ -1,7 +1,7 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: verify (W1–W4 done; W5: S17 done, S18 in progress; verify round 1 PARTIAL, gaps closed except owner items)
-Verify round: 1/2 · Review round: 2/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: review closed, S18 close (W1–W4 done; W5: S17 done; S18: verification and three review rounds done, owner items open)
+Verify round: 2/2 · Review round: 3/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
 
@@ -97,6 +97,8 @@ Verify round: 1/2 · Review round: 2/3 · Extra instructions: single-agent, one 
 | 96 | `mvn clean verify` with `TransactionManagerConfiguration`; the same test with the stock behaviour restored; three `validate-responses.mjs` | 0; 1 with stock behaviour; 0 | api-live | as #95 | 79 tests; the stock manager answers 500; 6 + 4 + 11 conform; 1686 UUID literals |
 | 97 | `npm --prefix apps/web test` with the layout-change refusal assertions against the previous sources, then with the latch; `lint`, `build`, `build:mock` | 1, 0 | unit / static | Node 24.15.0 | before: 1 failed of 274 (F1 residual); after: 274 pass |
 | 98 | All browser-mock and intercepted suites, `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo, `eval:static` | 0 | browser-mock / browser-live / static | headless shell 1234, demo stack | 75 + 5 + 7, 6 mock and 8 live named assertions |
+| 99 | `TemporaryFailureSetTest` logger assertion before and after the fix of review finding F21; `mvn clean verify`; three `validate-responses.mjs`; `check-uuids.mjs` | 1, then 0 | api-live / static | JDK 25.0.5.1, PostgreSQL 19 | before: the subclass logger was on; after: 80 tests, 6 + 4 + 11 conform, 1686 UUID literals |
+| 100 | Rebuilt demo: `test:browser-coverage-live`, `test:browser-live`; `eval:static` | 0 | browser-live / static | headless shell 1234, demo stack | 8/8 named live assertions |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -204,6 +206,14 @@ Third pass (owner, 2026-12-05): from 1280 and not short, Week view cells list ev
 
 The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC-03-AC-63 and AC-37; the tiles named as captured but not each viewed fall under that acceptance.
 
+## S18 close (2026-12-05)
+
+- Open for the owner: acceptance of SPEC-04-AC-247, NFR-6, SPEC-03-AC-63 and AC-37 (S16); the non-blocking compose-stack timing (AC-321); the SUGGESTIONs F11–F20 and F22; ADR-0008 and ADR-0009 (`Proposed`); the SPEC-01 "Cross-module operations" wording (`READ COMMITTED` versus plan D4), which waits for a spec revision.
+- ADR: the application transaction manager is recorded in ADR-0008.
+- Notion impact: no requirement change and no change request; status update after merge (requirement revisions, PR #14, checks). Not edited from this session.
+- CR-003 stays `Approved` in the register until the owner marks it verified.
+- Workflow retro: not run; offered to the owner.
+
 ## Review ledger
 
 | F# | Source | Sev | `file:line` | Summary | Status | Round |
@@ -228,4 +238,7 @@ The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC
 | F18 | code-review 4 | SUGGESTION | `coverage-page.ts` | drawer close may focus `body` in Safari | open | 1 |
 | F19 | code-review 5 | SUGGESTION | `calendar-region.ts` | Day view "today" is computed once | open | 1 |
 | F20 | code-review 6 | SUGGESTION | `calendar-region.ts` | `tabpanel` without tabs from 1024 | open | 1 |
+| F21 | domain-transaction round 3 (its F11) | WARNING | `TransactionManagerConfiguration.java` | the subclass logger escaped the `JpaTransactionManager: OFF` setting, so exception messages could be logged (SPEC-01-AC-457, AC-397) | fixed in the main session, failing-first (check #99); no further review round is available | 3 |
+| F22 | domain-transaction round 3 (its F12) | SUGGESTION | `TransactionManagerConfiguration.java` | Boot's `TransactionManagerCustomizers` are not applied; none are configured | open | 3 |
+| GAP | round 3 | — | — | the F21 fix has no independent re-review (3 rounds used); a commit failure of a read transaction on a lost connection is not probed; `openFirstDepartment` after a directory refusal and a user switch are not tested | owner | 3 |
 | GAP | reviewers, round 1 | — | — | unread: most presentational web components, much of the contract diff and browser scripts; each report lists its scope. SPEC-04 full-read split: domain (API reads, rules, calendar, NFRs), architecture (context, entry, panel, states, mock, presentation to revision 3, interactions, open questions), security (details, team hours, phone, revision 3 to edge cases, mockups to security notes) | recorded | 1 |

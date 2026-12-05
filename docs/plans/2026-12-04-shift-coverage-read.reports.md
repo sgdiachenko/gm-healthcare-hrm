@@ -154,3 +154,14 @@ Verbatim hand-backs of the independent verifier and reviewers.
 > Narrow, static. F4, F5, F6, F7, F8 closed.
 > **F1: still open (partial), WARNING, low data impact.** `coverage-page.ts:125`, `coverage-controller.ts:97-102,112-118`, SPEC-04-AC-44. `directoryRefused` is derived from the live query's error, so it cannot keep the query on when another term of `teamHoursShown` turns false. A 404 in the wide layout, then a resize to 600-1279 px or below 600 px, switches the key to the placeholder, the error disappears and the refused department's cached calendar and names are shown again. Fix: latch the refusal in the controller, keyed by user and department; clear it in `openFirstDepartment`. Proof: a unit test with a 404 at wide width, then 1024 and a phone width.
 > New CRITICAL or WARNING: none beyond the F1 residual; no effect loop or request storm. GAP: nothing executed.
+
+## architecture-reviewer · round 3 · 2026-12-05
+
+> **F1: closed** (commit 2aee4b8, static). The latch keeps a directory 404 keyed by user and department; `page()` stays `not-available` at 1024 and phone widths and after switching department and back; another user or department has a different key; `openFirstDepartment` clears the latch only once a first department exists and then resets errored queries. Test gap, not a blocker: no user switch and no `openFirstDepartment` after a directory refusal. New CRITICAL or WARNING: none.
+
+## domain-transaction-reviewer · round 3 · 2026-12-05
+
+> **F10: closed.** Faults are thrown beneath the pool; 503 asserted for all 11 states at the three statement probes and for the real pool timeout; checks #95 and #96 show the test depends on the fix.
+> **New F11 (WARNING, breaks a `must` AC):** `TransactionManagerConfiguration.java:21`, `application.yaml:33`; SPEC-01-AC-457, NFR-8, AC-397. `AbstractPlatformTransactionManager` names its logger from `getClass()`, so the `org.springframework.orm.jpa.JpaTransactionManager: OFF` entry no longer applies to the anonymous subclass; a failed commit followed by a failed rollback would log the throwable with exception messages. Fix: set the inherited `logger` to `LogFactory.getLog(JpaTransactionManager.class)`; prove it with a test.
+> No loss of isolation, read-only, MANDATORY, nested, rollback-only, lock timeout or write-path behaviour found. **SUGGESTION F12:** Boot's `TransactionManagerCustomizers` are no longer applied; none are configured today.
+> GAP: nothing executed; jars not inspected; a commit failure of a read transaction on a lost connection is not probed; the test checks only that the marker is absent from the logs, not AC-397's one event with no throwable.
