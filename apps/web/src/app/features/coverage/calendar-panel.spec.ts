@@ -190,7 +190,7 @@ describe('calendar and panel (S10)', () => {
     await ready(m);
     await m.until(() => expect(m.all('.day')).toHaveLength(7));
     expect(m.all('.day')[0]!.getAttribute('aria-label')).toBe('Mon 30 Nov: Early covered, Late no shift, Night gap 1');
-    expect(text(m.q('#gaps-title'))).toBe('Open gaps this week (3 shifts)');
+    expect(text(m.q('#gaps-title'))).toBe('Open gaps this week (3)');
     // A night shift in the list names its end date (AC-53, frame defect FD-8).
     expect(text(m.q('.gaps .cv-btn'))).toContain('22:00–06:00 · Ends 1 Dec');
     m.q<HTMLButtonElement>('.gaps .cv-btn')!.click();
@@ -205,7 +205,7 @@ describe('calendar and panel (S10)', () => {
     (m.all('.day')[2] as HTMLButtonElement).click();
     await m.until(() => expect(m.all('.day')[2]!.getAttribute('aria-pressed')).toBe('true'));
     expect(announce).toHaveBeenCalledWith('Wednesday 2 Dec: Early no shift, Late covered, Night no shift', 'polite');
-    expect(text(m.q('app-day-view .card h3'))).toBe('Wednesday, 2 Dec');
+    expect(text(m.q('app-day-view .card h3'))).toBe('Wednesday 2 December');
     expect(m.all('.day')[2]!.getAttribute('aria-pressed')).toBe('true');
     announce.mockRestore();
   });
@@ -222,7 +222,7 @@ describe('calendar and panel (S10)', () => {
   it('opens the Day view on the selected shift\'s day, else today in the week, else Monday (AC-91)', async () => {
     const m = await mount({ width: 800, url: `/coverage?department=${ICU}&week=${WEEK}&shift=${FRIDAY_EARLY}` });
     await m.until(() => expect(m.q('app-day-view .card h3')).not.toBeNull());
-    expect(text(m.q('app-day-view .card h3'))).toBe('Friday, 4 Dec');
+    expect(text(m.q('app-day-view .card h3'))).toBe('Friday 4 December');
     expect(text(m.q('app-day-view .time'))).toBe('Berlin time (CET)');
   });
 });

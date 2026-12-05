@@ -33,6 +33,6 @@ describe('Berlin calendar values', () => {
 
   it('accepts a Monday', () => expect(isWeekStart('2026-11-30')).toBe(true));
 
-  it.each([[0, '0 h'], [480, '8 h'], [450, '7 h 30 min'], [45, '45 min'], [2401, '40 h 1 min'], [-480, '−8 h']])(
+  it.each([[0, '0 h'], [480, '8 h'], [450, '7 h 30 min'], [45, '45 min'], [2401, '40 h 1 min'], [-480, '−8 h'], [126720, '2,112 h'], [60030, '1,000 h 30 min']])(
     'formats %i minutes as %s (SPEC-04-AC-219)', (minutes, text) => expect(formatDuration(minutes)).toBe(text));
 });

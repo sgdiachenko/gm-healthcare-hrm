@@ -20,20 +20,29 @@ import { WeekGrid } from './week-grid';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DataRegion, DayView, Icon, RegionContent, WeekGrid],
   template: `
-    <section class="cal" aria-labelledby="cal-title">
-      <div class="head">
-        <h2 id="cal-title" #heading tabindex="-1">Weekly shift plan</h2>
-        @if (requirement(); as text) { <span class="req">{{ text }}</span> }
-        @if (statement(); as text) { <span class="time">{{ text }}</span> }
-        @if (view() === 'week' && plan().data?.length) { <span class="legend" aria-hidden="true"><span class="ok"><app-icon name="check" [size]="14" />Covered</span><span class="gap"><app-icon name="warning" [size]="14" />Staffing gap</span></span> }
-        @if (dayViewOffered()) {
+    @if (dayViewOffered()) {
+      <div class="toolbar">
           <div class="tabs" role="tablist" aria-label="Calendar view">
             @for (tab of tabs; track tab) {
               <button type="button" role="tab" class="cv-btn tab" [id]="'view-' + tab" [attr.aria-selected]="view() === tab" [attr.aria-controls]="'view-panel'"
                 [tabindex]="view() === tab ? 0 : -1" (click)="choose(tab)" (keydown)="tabKey($event)">{{ tab === 'day' ? 'Day' : 'Week' }}</button>
             }
           </div>
+        @if (view() === 'day') { <span class="key">✓ covered · ! gap · – no shift (early, late, night)</span> }
+        @else if (jumps().length > 0) {
+          <span class="key">Jump to gap</span>
+          <ul class="jump">@for (gap of jumps(); track gap.id) {
+            <li><button type="button" class="cv-btn" [attr.aria-label]="gap.name" (click)="jump(gap.id)"><app-icon name="warning" /> {{ gap.label }}</button></li>
+          }</ul>
         }
+      </div>
+    }
+    <section class="cal" [class.daily]="view() === 'day'" aria-labelledby="cal-title">
+      <div class="head" [class.sr]="view() === 'day'">
+        <h2 id="cal-title" #heading tabindex="-1">Weekly shift plan</h2>
+        @if (requirement(); as text) { <span class="req">{{ text }}</span> }
+        @if (statement(); as text) { <span class="time">{{ text }}</span> }
+        @if (view() === 'week' && plan().data?.length) { <span class="legend" aria-hidden="true"><span class="ok"><app-icon name="check" [size]="14" />Covered</span><span class="gap"><app-icon name="warning" [size]="14" />Staffing gap</span></span> }
       </div>
       <div id="view-panel" class="panel" role="tabpanel" [attr.aria-labelledby]="'view-' + view()">
         <app-data-region [view]="plan()" [copy]="copy" [focusTo]="heading" (retry)="retry()">
@@ -41,11 +50,6 @@ import { WeekGrid } from './week-grid';
             @if (view() === 'day') {
               <app-day-view [weekStart]="weekStart()" [shifts]="shifts" [over]="over()" [selectedId]="selectedId()" [today]="today()" (picked)="pick($event)" />
             } @else {
-              @if (jumps().length > 0) {
-                <ul class="jump">@for (gap of jumps(); track gap.id) {
-                  <li><button type="button" class="cv-btn" (click)="jump(gap.id)">{{ gap.label }}</button></li>
-                }</ul>
-              }
               <app-week-grid [weekStart]="weekStart()" [shifts]="shifts" [over]="over()" [selectedId]="selectedId()" [nameCount]="nameCount()" (picked)="pick($event)" />
             }
           </ng-template>
@@ -54,21 +58,25 @@ import { WeekGrid } from './week-grid';
     </section>`,
   styles: `
     :host { display: block; min-height: 0; }
-    .cal { display: flex; flex-direction: column; min-height: 0; flex: 1; border: 1px solid var(--line, #d5dce5); border-radius: 8px; background: #fff; overflow: hidden; }
-    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 14px; border-bottom: 1px solid var(--line, #d5dce5); }
-    h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
+    .cal { display: flex; flex-direction: column; min-height: 0; flex: 1; border: 1px solid var(--line, #e1e6ee); border-radius: 8px; background: #fff; overflow: hidden; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 14px; border-bottom: 1px solid var(--line, #e1e6ee); }
+    h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
     h2:focus { outline: none; }
     .req, .time { font-size: 12px; line-height: 16px; color: #526176; }
     .legend { display: flex; gap: 12px; margin-left: auto; font-size: 12px; line-height: 16px; }
     .legend span { display: inline-flex; align-items: center; gap: 4px; }
-    .ok { color: #1d7050; }
-    .gap { color: #7a4600; }
-    .tabs { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 8px; background: #edf1f5; }
-    .legend + .tabs { margin-left: 0; }
-    .tab { border-color: transparent; background: transparent; }
-    .tab[aria-selected='true'] { background: #fff; border-color: #164f7b; color: #164f7b; font-weight: 600; }
+    .ok { color: #166b52; }
+    .gap { color: #7a4106; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .tabs { display: flex; padding: 3px; border-radius: 8px; background: #eaeef3; }
+    .tab { width: 80px; border-color: transparent; background: transparent; color: #334256; }
+    .tab[aria-selected='true'] { background: #fff; border-color: #e1e6ee; font-weight: 600; }
+    .key { font-size: 12px; line-height: 16px; color: #526176; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cal.daily { border: 0; background: transparent; overflow: visible; }
     .panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-    .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 8px; list-style: none; }
+    .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .jump .cv-btn { border-color: #b8762a; color: #7a4106; }
     app-week-grid { display: flex; flex-direction: column; flex: 1; }
   `,
 })

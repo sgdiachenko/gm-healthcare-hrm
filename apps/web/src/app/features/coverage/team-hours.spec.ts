@@ -40,16 +40,16 @@ describe('team hours and name search (S12)', () => {
 
   it('shows the header, two ordered groups with their order statements and entries named by the directory (AC-82–84, AC-217, AC-267, AC-328, AC-335, AC-348)', async () => {
     const m = await team();
-    expect(text(m.q('app-team-hours h2'))).toBe('Team hours');
+    expect(text(m.q('app-team-hours h2'))).toBe('Team hours Week 49');
     const sub = m.all('app-team-hours .sub').map(text);
-    expect(sub).toEqual(['Intensive Care Unit · Week 49', '66 h planned, not worked', '3 with hours · 3 without']);
+    expect(sub).toEqual(['Intensive Care Unit · 66 h planned, not worked · 3 with hours, 3 without']);
     expect(m.all('app-team-hours .head').map(text)).toEqual(['This week (3) · most loaded first', 'No hours this week (3) · A–Z']);
     expect(names(m)).toEqual(['Marie Krüger', 'Özlem Kaya', 'Ben Adler', 'Hannah König', 'Anna Becker', 'Carl Dietz']);
     const first = m.all('app-team-hours .entry')[0]!;
     expect(text(first)).toContain('36 h of 35 h planned');
     expect(text(first)).toContain('−1 h over limit now');
     expect(first.querySelector('.nm svg')).not.toBeNull();
-    expect(text(m.all('app-team-hours .entry')[1])).toContain('20 h of 35 h planned · 15 h left now');
+    expect(text(m.all('app-team-hours .entry')[1])).toContain('20 h of 35 h planned 15 h left now');
     expect(m.all('app-team-hours .bar').every((b) => b.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 

@@ -30,7 +30,7 @@ import { Icon } from './icon';
     :host { display: block; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .loading { display: grid; gap: 10px; padding: 12px 0; }
-    .bar { display: block; height: 16px; border-radius: 4px; background: #e3e9f0; }
+    .bar { display: block; height: 16px; border-radius: 4px; background: #e1e6ee; }
     .bar.short { width: 60%; }
     @media (prefers-reduced-motion: no-preference) { .bar { animation: pulse 1.4s ease-in-out infinite; } }
     @keyframes pulse { 50% { opacity: .5; } }

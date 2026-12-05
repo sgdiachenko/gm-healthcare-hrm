@@ -31,7 +31,7 @@ describe('shift details (S11)', () => {
     await m.until(() => expect(text(tab(m, 'candidates'))).toContain('('));
     expect(text(m.q('#panel-title'))).toBe('Night shift · Monday');
     expect(text(m.q('.when'))).toBe('30 Nov 22:00 – 1 Dec 06:00 CET · 8 h');
-    expect(text(m.q('.dept'))).toBe('Intensive Care Unit · Nurse · ICU');
+    expect(text(m.q('.dept'))).toBe('Intensive Care Unit · Role: Nurse · Qualification: ICU');
     expect(text(m.q('app-shift-details .status'))).toBe('2 / 3 · 1 free');
     expect(m.all('[role=tab]').filter((t) => t.id.startsWith('tab-')).map((t) => t.id)).toEqual(['tab-assigned', 'tab-candidates']);
     expect(tab(m, 'assigned').getAttribute('aria-selected')).toBe('true');

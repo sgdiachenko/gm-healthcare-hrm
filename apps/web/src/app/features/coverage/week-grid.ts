@@ -45,14 +45,15 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     .scroller { display: flex; flex: 1; flex-direction: column; overflow: auto; min-height: 0; background: #fff; }
     .grid { display: grid; grid-template-columns: 64px repeat(7, minmax(148px, 1fr)); grid-template-rows: auto repeat(3, minmax(max-content, 1fr)); flex: 1 0 auto; min-width: min-content; }
     @media (min-width: 1024px) { .grid { grid-template-columns: 76px repeat(7, minmax(0, 1fr)); } }
-    .corner, .dh { position: sticky; top: 0; z-index: 3; background: #f8fafc; border-bottom: 1px solid #dde4ed; }
-    .corner { left: 0; z-index: 4; padding: 8px 10px; border-right: 1px solid #dde4ed; font-size: 12px; line-height: 16px; font-weight: 600; color: #526176; }
+    .corner, .dh { position: sticky; top: 0; z-index: 3; background: #f8fafc; border-bottom: 1px solid #e1e6ee; }
+    .corner { left: 0; z-index: 4; padding: 8px 10px; border-right: 1px solid #e1e6ee; font-size: 12px; line-height: 16px; font-weight: 600; color: #526176; }
     .dh { padding: 5px 8px; font-size: 14px; line-height: 20px; color: #526176; }
     .wd { font-weight: 700; color: #172334; }
     .off { display: block; font-size: 12px; line-height: 16px; }
-    .rh { position: sticky; left: 0; z-index: 2; display: grid; align-content: start; gap: 2px; padding: 8px; background: #fff; border-right: 1px solid #dde4ed; border-bottom: 1px solid #dde4ed; font-size: 14px; line-height: 20px; }
+    .rh b { font-weight: 600; }
+    .rh { position: sticky; left: 0; z-index: 2; display: grid; align-content: start; gap: 2px; padding: 8px; background: #fff; border-right: 1px solid #e1e6ee; border-bottom: 1px solid #e1e6ee; font-size: 14px; line-height: 20px; }
     .rh span { font-size: 12px; line-height: 16px; color: #526176; }
-    .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #e8edf3; min-width: 0; }
+    .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #edf0f4; min-width: 0; }
     .none { display: grid; place-items: center; min-height: 40px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f4f7fa 0 6px, #e9eef4 6px 12px); }
     .more .scroller { box-shadow: inset -12px 0 10px -10px rgba(23, 35, 52, .35); }
     .cue { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: #526176; }

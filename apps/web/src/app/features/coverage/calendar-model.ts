@@ -18,9 +18,10 @@ export function calendarRequirement(shifts: readonly ShiftSummary[]): string | u
     ? `${codeLabel(first.requiredRole)} · ${codeLabel(first.requiredQualification)}` : undefined;
 }
 
-export function gapJumps(shifts: readonly ShiftSummary[]): { id: string; label: string }[] {
+export function gapJumps(shifts: readonly ShiftSummary[]): { id: string; label: string; name: string }[] {
   return openGaps(shifts).map((shift) => {
     const date = berlinDate(shift.startsAt);
-    return { id: shift.id, label: `Jump to gap: ${weekdayShort(date)} ${dayMonth(date)} ${typeLabel(shift.shiftType)}` };
+    const label = `${weekdayShort(date)} ${typeLabel(shift.shiftType)}`;
+    return { id: shift.id, label, name: `${label}, jump to gap on ${dayMonth(date)}` };
   });
 }

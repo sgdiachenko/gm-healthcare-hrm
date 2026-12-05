@@ -40,7 +40,7 @@ import { PersonEntry } from './ui/person-entry';
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
             @if (!details.searching() && s.gap) {
-              <div class="free"><span>@if (s.assignedHeadcount === 0) { Nobody is assigned yet · }{{ s.staffingGap }} free {{ s.staffingGap === 1 ? 'slot' : 'slots' }}</span><button class="cv-btn" type="button" (click)="selectTab('candidates')">View candidates</button></div>
+              <div class="free"><span>@if (s.assignedHeadcount === 0) { Nobody is assigned yet · }{{ s.staffingGap }} free {{ s.staffingGap === 1 ? 'slot' : 'slots' }}</span><button class="cv-btn" type="button" (click)="selectTab('candidates')">View candidates <span aria-hidden="true">›</span></button></div>
             } @else if (!details.searching() && s.assignedHeadcount === 0) { <p class="empty">Nobody is assigned yet</p> }
             <app-data-region [view]="details.candidatesRegion()" [copy]="details.assignedCopy()" [focusTo]="heading" (retry)="details.retry()" />
             <ul class="list">
@@ -65,25 +65,27 @@ import { PersonEntry } from './ui/person-entry';
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
     .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; background: #fff; }
     .titles { min-width: 0; }
-    .eyebrow { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; font-variant-caps: all-small-caps; color: #526176; }
-    h2 { margin: 2px 0 0; font-size: 16px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+    .eyebrow { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
+    h2 { margin: 2px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
     h2:focus { outline: none; }
     .when, .dept { margin: 0; overflow-wrap: anywhere; }
+    .when { color: #334256; }
     .dept { font-size: 12px; line-height: 16px; color: #526176; }
-    .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 16px; line-height: 24px; font-weight: 700; color: #1d7050; }
-    .status.gap { color: #7a4600; }
+    .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #166b52; }
+    .status.gap { color: #7a4106; }
     .close { padding: 0; width: var(--ctl, 32px); justify-content: center; border-color: transparent; }
     .ro { display: flex; gap: 6px; align-items: center; margin: 0; padding: 6px 16px; background: #f4f7fa; color: #526176; font-size: 12px; line-height: 16px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 8px 0; border-bottom: 1px solid #dde4ed; }
-    .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #526176; }
-    .tab[aria-selected='true'] { border-bottom-color: #1755ad; color: #1755ad; font-weight: 700; }
-    .n { padding: 0 8px; border-radius: 10px; background: #e8eef6; font-size: 12px; line-height: 16px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 8px 0; border-bottom: 1px solid #e1e6ee; }
+    .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #334256; font-weight: 500; }
+    .tab[aria-selected='true'] { border-bottom-color: #175bb8; color: #124a96; font-weight: 600; }
+    .tab[aria-selected='true'] .n { background: #e8f0fb; }
+    .n { padding: 0 7px; border-radius: 9px; background: #eaeef3; font-size: 12px; line-height: 16px; }
     .n i { font-size: 0; }
     app-name-search { padding: 10px 16px 8px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
     .list { margin: 0; padding: 0; list-style: none; }
-    .entry { padding: 9px 2px; border-bottom: 1px solid #e8edf3; overflow-wrap: anywhere; }
-    .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #a35f00; border-radius: 6px; background: #fdf6ec; color: #7a4600; font-weight: 700; }
+    .entry { padding: 9px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
+    .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
     .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
     .empty { margin: 8px 0; color: #526176; }
   `,

@@ -31,12 +31,13 @@ export function teamTotals(workload: WorkloadResponse | undefined, groups: TeamH
   };
 }
 
-export interface TeamRow { readonly id: string; readonly name: string; readonly over: boolean; readonly hours: string; readonly fill: number }
+export interface TeamRow { readonly id: string; readonly name: string; readonly over: boolean; readonly planned: string; readonly balance: string; readonly fill: number }
 
 function teamRow(entry: TeamHoursEntry): TeamRow {
   return {
     id: entry.id, name: entry.name, over: isTeamOver(entry),
-    hours: `${formatDuration(entry.plannedMinutes)} of ${formatDuration(entry.limitMinutes)} planned · ${balanceText(entry.limitMinutes - entry.plannedMinutes, 'now')}`,
+    planned: `${formatDuration(entry.plannedMinutes)} of ${formatDuration(entry.limitMinutes)}`,
+    balance: balanceText(entry.limitMinutes - entry.plannedMinutes, 'now'),
     fill: Math.min(100, (entry.plannedMinutes / entry.limitMinutes) * 100),
   };
 }
@@ -44,6 +45,8 @@ function teamRow(entry: TeamHoursEntry): TeamRow {
 export interface TeamSection {
   readonly group: TeamGroup;
   readonly heading: string;
+  /** The order statement after the heading (AC-348). */
+  readonly order: string;
   readonly rows: readonly TeamRow[];
   readonly emptyText: string;
 }
@@ -56,7 +59,8 @@ export function teamSections(groups: TeamHoursGroups, query: string): TeamSectio
     const week = group === 'week';
     return {
       group, rows,
-      heading: week ? `This week (${rows.length}) · most loaded first` : `No hours this week (${rows.length}) · A–Z`,
+      heading: week ? `This week (${rows.length})` : `No hours this week (${rows.length})`,
+      order: week ? '· most loaded first' : '· A–Z',
       emptyText: searching ? 'No matches in this group' : week ? 'Nobody has hours this week' : 'Everyone has hours this week',
     };
   };

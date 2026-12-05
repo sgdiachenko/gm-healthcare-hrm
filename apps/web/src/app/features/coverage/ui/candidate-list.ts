@@ -42,12 +42,12 @@ import { PersonEntry } from './person-entry';
     }`,
   styles: `
     :host { display: block; }
-    h3 { margin: 10px 0 8px; font-size: 12px; line-height: 16px; letter-spacing: .04em; color: #526176; }
+    h3 { margin: 10px 0 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
     .list { display: grid; gap: 8px; }
-    .entry { padding: 10px 12px; border: 1px solid #ccd6e2; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
+    .entry { padding: 10px 12px; border: 1px solid #c5cdd8; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
     .entry.chosen { border: 2px solid #1755ad; padding: 9px 11px; }
-    .pick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
-    .pick input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #1755ad; }
+    .pick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    .pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1755ad; }
     .empty { margin: 8px 0; color: #526176; }
   `,
 })

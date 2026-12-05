@@ -15,6 +15,14 @@ export function dayMonth(date: string): string {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "30 November", for a heading. */
+export function dayLongMonth(date: string): string {
+  const { month, day } = parts(date);
+  return `${day} ${MONTH_NAMES[month - 1]}`;
+}
+
 export function weekdayName(date: string): string {
   return WEEKDAYS[utc(date).getUTCDay()] ?? '';
 }

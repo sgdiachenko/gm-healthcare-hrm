@@ -19,9 +19,9 @@ import { Icon } from './ui/icon';
       <h2 id="sum-title" class="sr" #heading tabindex="-1">Week summary</h2>
       @for (figure of figures(); track figure.id) {
         <div class="fig" role="group" [attr.aria-labelledby]="figure.id">
-          <span class="lab" [id]="figure.id">{{ figure.label }}</span>
+          <span class="lab" [id]="figure.id">{{ compact() ? figure.short.label : figure.label }}</span>
           <span class="val">@if (figure.icon; as icon) { <app-icon [name]="icon" /> }@if (figure.spoken; as spoken) {<span class="sr">{{ spoken }}</span><span aria-hidden="true">{{ figure.value }}</span>} @else {{{ figure.value }}}</span>
-          <span class="qual">{{ figure.qualifier }}</span>
+          <span class="qual">{{ compact() ? figure.short.qualifier : figure.qualifier }}</span>
         </div>
       }
     </section>
@@ -30,16 +30,17 @@ import { Icon } from './ui/icon';
   styles: `
     :host { display: block; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line, #d5dce5); border-radius: 8px; background: #fff; }
+    .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line, #e1e6ee); border-radius: 8px; background: #fff; }
     .fig { display: grid; min-width: 0; padding: 4px 14px 6px; }
-    .fig + .fig { border-left: 1px solid var(--line, #d5dce5); }
+    .fig + .fig { border-left: 1px solid var(--line, #e1e6ee); }
     .lab { font-size: 12px; line-height: 16px; color: #526176; }
-    .val { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .val:has(app-icon[data-name='warning']) { color: #7a4600; }
+    .val { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .val:has(app-icon[data-name='warning']) { color: #7a4106; }
     .qual { font-size: 12px; line-height: 16px; color: #526176; }
-    .compact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; border: 0; background: transparent; }
+    .compact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; border: 0; background: transparent; }
     .compact .fig { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0; border: 0; }
     .compact .fig { align-items: center; }
+    .compact .qual:empty { display: none; }
     .note { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #526176; }
   `,
 })

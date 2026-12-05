@@ -2,7 +2,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import type { ShiftSummary } from '../../shared/api/coverage-api';
 import { berlinDate, berlinTime } from '../../shared/time/berlin';
-import { dayMonth, endDateNote, SHIFT_TYPES, timeStatement, typeLabel, weekdayName, weekdayShort } from './format';
+import { dayLongMonth, dayMonth, endDateNote, SHIFT_TYPES, timeStatement, typeLabel, weekdayName, weekdayShort } from './format';
 import { ShiftElement } from './shift-element';
 import { Icon } from './ui/icon';
 import { defaultDay, openGaps, weekDays } from './week-view';
@@ -21,10 +21,8 @@ type Mark = 'covered' | 'gap' | 'none';
     <div class="picker" role="group" aria-label="Day of the week">
       @for (day of days(); track day.date) {
         <button type="button" class="day" [class.sel]="day.date === day$()" [attr.aria-pressed]="day.date === day$()" [attr.aria-label]="dayLabel(day)" (click)="choose(day.date)">
-          <span class="wd">{{ weekday(day.date) }}</span>&ngsp;<span class="dt">{{ monthDay(day.date) }}</span>
-          <span class="marks" aria-hidden="true">@for (mark of marks(day); track $index) {
-            @switch (mark) { @case ('covered') { <app-icon name="check" [size]="12" /> } @case ('gap') { <app-icon name="warning" [size]="12" /> } @default { <app-icon name="dash" [size]="12" /> } }
-          }</span>
+          <span class="wd">{{ weekday(day.date) }}</span>&ngsp;<span class="dt">{{ dayNumber(day.date) }}<span class="sr"> {{ month(day.date) }}</span></span>
+          <span class="marks" aria-hidden="true">@for (mark of marks(day); track $index) { <span [attr.data-mark]="mark">{{ glyph[mark] }}</span> }</span>
         </button>
       }
     </div>
@@ -41,32 +39,36 @@ type Mark = 'covered' | 'gap' | 'none';
     </section>
     @if (gaps().length > 0) {
       <section class="gaps" aria-labelledby="gaps-title">
-        <h3 id="gaps-title">Open gaps this week ({{ gaps().length }} {{ gaps().length === 1 ? 'shift' : 'shifts' }})</h3>
-        <ul>@for (shift of gaps(); track shift.id) {
-          <li><button class="cv-btn gap" type="button" (click)="picked.emit(shift.id)"><app-icon name="warning" /> {{ gapText(shift) }}</button></li>
+        <h3 id="gaps-title">Open gaps this week ({{ gaps().length }})</h3>
+        <ul>@for (gap of gapRows(); track gap.id) {
+          <li><button class="cv-btn gap" type="button" (click)="picked.emit(gap.id)"><app-icon name="warning" /><b>{{ gap.day }}</b>&ngsp;<span class="what">{{ gap.what }}</span>&ngsp;<b class="n">{{ gap.count }}</b><app-icon name="right" /></button></li>
         }</ul>
       </section>
     }`,
   styles: `
     :host { display: grid; gap: 12px; align-content: start; min-height: 0; overflow: auto; padding: 10px; }
     .picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-    .day { display: grid; justify-items: center; min-width: 0; padding: 4px 2px; border: 1px solid #d3dce7; border-radius: 6px; background: #fff; color: #172334; font-size: 12px; line-height: 16px; }
-    .day.sel { border: 3px solid #1755ad; padding: 2px 0; }
-    .wd { color: #526176; }
-    .dt { font-weight: 700; }
-    .marks { display: flex; gap: 4px; color: #526176; }
-    .marks app-icon[data-name='check'] { color: #1d7050; }
-    .marks app-icon[data-name='warning'] { color: #a35f00; }
-    .card { padding: 10px 12px 12px; border: 1px solid #dde4ed; border-radius: 8px; background: #fff; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: baseline; }
+    .day { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 60px; padding: 2px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; color: #172334; font-size: 14px; line-height: 20px; }
+    .day.sel { border: 2px solid #175bb8; padding: 1px; }
+    .wd { font-size: 12px; line-height: 16px; color: #526176; }
+    .dt { position: relative; font-weight: 700; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .marks { display: flex; gap: 6px; font-weight: 700; color: #8a95a5; }
+    .marks [data-mark='covered'] { color: #166b52; }
+    .marks [data-mark='gap'] { color: #7a4106; }
+    .card { padding: 10px 12px 12px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: baseline; }
     h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
     .time { margin: 0; font-size: 12px; line-height: 16px; color: #526176; }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
     .card ul { grid-column: 1 / -1; }
-    .none { display: grid; grid-template-columns: minmax(72px, 100px) 1fr; gap: 12px; padding: 12px 15px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f6f8fb 0 6px, #eef2f6 6px 12px); }
+    .none { display: grid; grid-template-columns: minmax(72px, 100px) 1fr; gap: 12px; padding: 14px 15px; border-radius: 8px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f6f8fb 0 6px, #eef2f6 6px 12px); }
     .none span { font-weight: 700; }
-    .gaps h3 { font-size: 12px; line-height: 16px; margin-bottom: 8px; color: #526176; }
-    .gap { height: auto; min-height: var(--ctl, 32px); width: 100%; justify-content: flex-start; text-align: left; white-space: normal; border-color: #bb7a2a; background: #fdf6ec; color: #7a4600; font-weight: 600; }
+    .gaps h3 { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; color: #526176; }
+    .gap { height: auto; min-height: var(--ctl, 32px); width: 100%; justify-content: flex-start; gap: 12px; text-align: left; white-space: normal; border-color: #b8762a; border-radius: 8px; background: #fdf6ec; color: #7a4106; font-weight: 400; }
     .gap:hover { background: #fbeedb; }
+    .gap b { font-weight: 700; }
+    .gap > b:first-of-type { min-width: 88px; }
+    .gap .n { margin-left: auto; white-space: nowrap; }
   `,
 })
 export class DayView {
@@ -88,11 +90,13 @@ export class DayView {
     computation: ({ week, selected }, previous) =>
       !selected && previous?.source.week === week ? previous.value : defaultDay(week, selected, this.today()),
   });
-  protected readonly fullDate = computed(() => `${weekdayName(this.day$())}, ${dayMonth(this.day$())}`);
+  protected readonly fullDate = computed(() => `${weekdayName(this.day$())} ${dayLongMonth(this.day$())}`);
   protected readonly statement = computed(() => timeStatement(this.weekStart()));
   protected readonly gaps = computed(() => openGaps(this.shifts()));
   protected weekday = weekdayShort;
-  protected monthDay = dayMonth;
+  protected readonly glyph = { covered: '✓', gap: '!', none: '–' } as const;
+  protected dayNumber = (date: string) => dayMonth(date).split(' ')[0];
+  protected month = (date: string) => dayMonth(date).split(' ')[1];
   protected label = typeLabel;
 
   protected ofType(type: string): ShiftSummary[] {
@@ -122,11 +126,13 @@ export class DayView {
     return this.types.map((type) => `${typeLabel(type)} ${this.state(day, type)}`).join(', ');
   }
 
-  protected gapText(shift: ShiftSummary): string {
-    const date = berlinDate(shift.startsAt);
-    const end = endDateNote(shift);
-    return `${weekdayShort(date)} ${dayMonth(date)} · ${typeLabel(shift.shiftType)} · ${berlinTime(shift.startsAt)}–${berlinTime(shift.endsAt)}${end ? ` · ${end}` : ''} · ${shift.assignedHeadcount} / ${shift.requiredHeadcount}`;
-  }
+  protected readonly gapRows = computed(() => this.gaps().map((shift) => {
+    const date = berlinDate(shift.startsAt), end = endDateNote(shift);
+    return {
+      id: shift.id, day: `${weekdayShort(date)} ${dayMonth(date)}`, count: `${shift.assignedHeadcount} / ${shift.requiredHeadcount}`,
+      what: `${typeLabel(shift.shiftType)} ${berlinTime(shift.startsAt)}–${berlinTime(shift.endsAt)}${end ? ` · ${end}` : ''}`,
+    };
+  }));
 
   protected choose(date: string): void {
     this.day$.set(date);

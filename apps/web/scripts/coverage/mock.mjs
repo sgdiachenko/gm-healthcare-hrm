@@ -65,7 +65,7 @@ await check(['AC-313'], 'week 2026-11-30 shows one pre-confirmation state', () =
   const [cover, gaps, hours] = await figures(page);
   assert.ok(cover.endsWith(`${sum(data.shifts, 'assignedHeadcount')} / ${sum(data.shifts, 'requiredHeadcount')}`), cover);
   assert.equal(gaps, `${sum(data.shifts, 'staffingGap')} open`);
-  assert.equal(hours, `${minutes / 60} h`);
+  assert.equal(hours, `${(minutes / 60).toLocaleString('en-GB')} h`);
 }));
 await check(['AC-314'], 'week 2026-12-07 has no shifts and no planned minutes', () => scene({}, async (page) => {
   await page.locator('app-shift-element').first().waitFor();
@@ -74,7 +74,7 @@ await check(['AC-314'], 'week 2026-12-07 has no shifts and no planned minutes', 
   await page.locator('app-team-hours .entry').first().waitFor();
   assert.equal(await page.locator('app-shift-element').count(), 0);
   assert.deepEqual(await page.locator('app-week-summary .qual').allInnerTexts(), ['Not planned', 'Not planned', 'Not planned', 'Not planned']);
-  assert.match(await text(page.locator('app-team-hours .top')), /0 h planned, not worked 0 with hours/);
+  assert.match(await text(page.locator('app-team-hours .top')), /0 h planned, not worked · 0 with hours/);
   assert.equal(new URL(page.url()).searchParams.get('week'), NEXT_WEEK);
 }));
 await check(['AC-299'], 'the over-limit example set shows the marks at all four sizes', async () => {

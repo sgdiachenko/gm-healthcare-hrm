@@ -4,6 +4,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Works
 
+### 2026-12-05 — Match frames from the board sources, not from the captures
+- **Context:** a first restyle judged from PNG frames still had wrong weights, shades and panel layout, and the owner saw it.
+- **Finding:** the canvas keeps every frame as `project/<name>.dc.html` with inline styles; opened with `file://` in Playwright it yields exact computed sizes, weights and colours, and a side-by-side picture with the app (logo blobs need a local substitute).
+- **Evidence:** second S16 pass in `docs/plans/2026-12-04-shift-coverage-read.evidence.md`.
+- **Action:** for a parity gate read the board source of each frame first and compare computed styles; captures alone are not enough.
+
 ## What Doesn't Work
 
 ### 2026-12-05 — The CDK live announcer keeps principal data after sign-out

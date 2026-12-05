@@ -9,7 +9,12 @@ import { AssignedEntry, HoursEntry, assignedEntries, coveringQualifications, hou
 /* View model of the shift details: what the panel shows, from the listed shift and the candidate response only. */
 
 export interface PersonHours {
+  /** The values with their meaning in words, for assistive technology (AC-212). */
   readonly text: string;
+  /** The compact form the frames draw. */
+  readonly shown: string;
+  /** Width of the second bar segment: what this shift adds. */
+  readonly added: number;
   readonly balance: string;
   readonly over: boolean;
   /** Width of the supplementary bar in percent. */
@@ -28,6 +33,7 @@ export interface PersonView {
 }
 
 type When = 'now' | 'after this shift';
+const percent = (minutes: number, limit: number) => Math.min(100, (minutes / limit) * 100);
 
 function hoursView(hours: HoursEntry | undefined, when: When): PersonHours | undefined {
   if (!hours) return undefined;
@@ -37,9 +43,13 @@ function hoursView(hours: HoursEntry | undefined, when: When): PersonHours | und
     text: when === 'now'
       ? `${formatDuration(hours.currentMinutes)} of ${formatDuration(hours.limitMinutes)} planned this week`
       : `Now ${formatDuration(hours.currentMinutes)} · after this shift ${formatDuration(hours.projectedMinutes)} · limit ${formatDuration(hours.limitMinutes)}`,
+    shown: when === 'now'
+      ? `${formatDuration(hours.currentMinutes)} of ${formatDuration(hours.limitMinutes)}`
+      : `${formatDuration(hours.currentMinutes)} → ${formatDuration(hours.projectedMinutes)} of ${formatDuration(hours.limitMinutes)}`,
     balance: balanceText(balance, when),
     over: balance < 0,
-    fill: Math.min(100, (shown / hours.limitMinutes) * 100),
+    fill: percent(hours.currentMinutes, hours.limitMinutes),
+    added: percent(shown, hours.limitMinutes) - percent(hours.currentMinutes, hours.limitMinutes),
   };
 }
 
@@ -132,7 +142,7 @@ export function shiftHeader(shift: ShiftSummary): ShiftHeader {
   const gap = shift.staffingGap > 0;
   return {
     title: shiftTitle(shift), interval: shiftInterval(shift),
-    requirement: `${codeLabel(shift.requiredRole)} · ${codeLabel(shift.requiredQualification)}`,
+    requirement: `Role: ${codeLabel(shift.requiredRole)} · Qualification: ${codeLabel(shift.requiredQualification)}`,
     gap, status: `${shift.assignedHeadcount} / ${shift.requiredHeadcount} · ${gap ? `${shift.staffingGap} free` : 'covered'}`,
     assignedHeadcount: shift.assignedHeadcount, staffingGap: shift.staffingGap,
   };

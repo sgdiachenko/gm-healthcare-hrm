@@ -45,9 +45,9 @@ describe('phone overview (S13)', () => {
     await m.until(() => expect(m.all('.card')).toHaveLength(10));
     const cards = m.all('.card');
     expect(cards.map((c) => c.querySelector('.head')!.getAttribute('aria-expanded'))).toEqual(Array(10).fill('false'));
-    expect(text(cards[0]!.querySelector('.head'))).toContain('Mon 30 Nov Early 08:00–16:00');
-    expect(text(cards[1]!.querySelector('.head'))).toContain('Mon 30 Nov Night 22:00–06:00 · Ends 1 Dec');
-    expect(text(cards[1]!.querySelector('.head'))).toContain('2 / 3 · Gap 1');
+    expect(text(cards[0]!.querySelector('.head'))).toContain('Mon 30 Nov · Early 08:00–16:00');
+    expect(text(cards[1]!.querySelector('.head'))).toContain('Mon 30 Nov · Night 22:00–06:00 · Ends 1 Dec');
+    expect(text(cards[1]!.querySelector('.head'))).toContain('2 / 3 Gap 1');
     expect(text(cards[0]!.querySelector('.head'))).toContain('Covered');
     expect(cards[1]!.classList.contains('gap')).toBe(true);
     expect(cards[0]!.querySelector('.head svg:last-child')).not.toBeNull();
@@ -77,7 +77,7 @@ describe('phone overview (S13)', () => {
     expect(m.all('.detail .names li').map(text)).toEqual(['Greta Neumann · over limit', 'David Wagner']);
     expect(m.q('.names li.over svg')).not.toBeNull();
     expect(text(m.all('.card')[1]!.querySelector('.head .over'))).toContain('1 over limit');
-    expect(text(m.all('.card')[1]!.querySelector('.head'))).toContain('2 / 3 · Gap 1');
+    expect(text(m.all('.card')[1]!.querySelector('.head'))).toContain('2 / 3 Gap 1');
   });
 
   it('shows no mark but states the information is not loaded, with retry, when the workload fails (AC-292)', async () => {

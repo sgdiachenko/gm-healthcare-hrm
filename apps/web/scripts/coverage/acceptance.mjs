@@ -114,7 +114,7 @@ await at(['AC-58', 'AC-149', 'AC-151', 'AC-152', 'AC-297'], 'four labelled figur
   assert.match(await content(figures.nth(0)), new RegExp(`${sum(shifts, 'assignedHeadcount')} assigned of ${sum(shifts, 'requiredHeadcount')} required`));
   assert.match(await content(figures.nth(1)), new RegExp(`${sum(shifts, 'staffingGap')} open`));
   const minutes = sum(data.workload.employees, 'plannedMinutes');
-  assert.equal(await text(figures.nth(2).locator('.val')), `${minutes / 60} h`);
+  assert.equal(await text(figures.nth(2).locator('.val')), `${(minutes / 60).toLocaleString('en-GB')} h`);
   assert.doesNotMatch(await content(page.locator('app-week-summary')), /\bworked\b(?<!not worked)/);
   assert.equal(await figures.nth(1).locator('svg').count(), 1);
   assert.equal(await figures.nth(3).locator('svg').count(), 0, 'no warning at zero above the limit');
@@ -123,7 +123,7 @@ await check(['AC-150'], 'compact strip at 600–1279 and at short height', async
   for (const size of [{ width: 1024, height: 768 }, { width: 1280, height: 560 }]) await scene(size, async (page) => {
     await loaded(page);
     assert.equal(await page.locator('app-week-summary .sum.compact').count(), 1);
-    assert.deepEqual(await page.locator('app-week-summary .lab').allInnerTexts(), ['Coverage', 'Staffing gaps', 'Planned workload', 'Staff above the weekly limit']);
+    assert.deepEqual(await page.locator('app-week-summary .lab').allInnerTexts(), ['Coverage', 'Gaps', 'Planned', 'Over 40 h']);
     for (const figure of await page.locator('app-week-summary .fig').all()) assert.ok((await box(figure)).height <= 24, 'each figure is one line, not a tile');
   });
 });
@@ -378,14 +378,14 @@ await at(['AC-92', 'AC-179', 'AC-180', 'AC-182', 'AC-240', 'AC-304', 'AC-305', '
   const days = page.locator('app-day-view .day');
   assert.equal(await days.count(), 7);
   assert.equal(await days.first().getAttribute('aria-label'), 'Mon 30 Nov: Early covered, Late no shift, Night gap 1');
-  const shapes = await days.first().locator('.marks path').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('d')));
+  const shapes = await days.first().locator('.marks [data-mark]').allTextContents();
   assert.equal(new Set(shapes).size, 3, 'three shapes');
   await recordAnnouncements(page);
   await days.first().click();
   await days.nth(4).click();
-  await page.locator('app-day-view h3', { hasText: 'Friday, 4 Dec' }).waitFor();
+  await page.locator('app-day-view h3', { hasText: 'Friday 4 December' }).waitFor();
   assert.equal(await days.nth(4).getAttribute('aria-pressed'), 'true');
-  assert.equal(await days.nth(4).evaluate((node) => getComputedStyle(node).borderTopWidth), '3px');
+  assert.equal(await days.nth(4).evaluate((node) => getComputedStyle(node).borderTopWidth), '2px');
   assert.equal(await days.first().evaluate((node) => getComputedStyle(node).borderTopWidth), '1px');
   await until(async () => (await said(page)).at(-1) ?? '', (value) => value.startsWith('Friday 4 Dec: Early'));
   const rows = page.locator('app-day-view .card li');
@@ -398,10 +398,10 @@ await at(['AC-92', 'AC-179', 'AC-180', 'AC-182', 'AC-240', 'AC-304', 'AC-305', '
 });
 await at(['AC-93', 'AC-183'], 'open gaps this week, in server order, and picking one shows its day with the shift selected', { width: 768, height: 1024 }, async (page) => {
   const gaps = page.locator('app-day-view .gaps');
-  assert.equal(await text(gaps.locator('h3')), `Open gaps this week (${gapShifts.length} shifts)`);
+  assert.equal(await text(gaps.locator('h3')), `OPEN GAPS THIS WEEK (${gapShifts.length})`);
   const rows = await gaps.locator('button').allInnerTexts();
   assert.equal(rows.length, gapShifts.length);
-  rows.forEach((row, index) => assert.match(row, new RegExp(`(Early|Late|Night) · \\d\\d:\\d\\d–\\d\\d:\\d\\d( · Ends \\d+ \\w{3})? · ${gapShifts[index].assignedHeadcount} / ${gapShifts[index].requiredHeadcount}`)));
+  rows.forEach((row, index) => assert.match(row, new RegExp(`(Early|Late|Night) \\d\\d:\\d\\d–\\d\\d:\\d\\d( · Ends \\d+ \\w{3})?\\s+${gapShifts[index].assignedHeadcount} / ${gapShifts[index].requiredHeadcount}`)));
   await gaps.locator('button').nth(1).click();
   await page.getByRole('dialog').locator('#panel-title').waitFor();
   assert.equal(query(page).shift, gapShifts[1].id);
@@ -424,7 +424,7 @@ await at(['AC-184', 'AC-185'], 'one jump-to-gap control per gap shift selects it
   await page.locator('#view-week').click();
   const jumps = page.locator('.jump button');
   await until(() => jumps.count(), gapShifts.length);
-  assert.match(await jumps.last().innerText(), /^Jump to gap: \w{3} \d+ \w{3} (Early|Late|Night)$/);
+  assert.match(await jumps.last().innerText(), /^\s*\w{3} (Early|Late|Night)$/);
   await jumps.last().click();
   await page.getByRole('dialog').waitFor();
   assert.equal(query(page).shift, gapShifts.at(-1).id);
@@ -440,7 +440,7 @@ const details = (ids, title, options, body) => at(ids, title, { target: { shift:
 await details(['AC-63', 'AC-64', 'AC-201', 'AC-252', 'AC-309', 'AC-248', 'AC-250', 'AC-255', 'AC-256', 'AC-266', 'AC-341'], 'header, tabs, search, then statements before entries; assigned entries with role, hours and balance now', {}, async (page, _control, panel) => {
   assert.equal(await text(panel.locator('#panel-title')), 'Night shift · Monday');
   assert.equal(await text(panel.locator('.when')), '30 Nov 22:00 – 1 Dec 06:00 CET · 8 h');
-  assert.equal(await text(panel.locator('.dept')), 'Intensive Care Unit · Nurse · ICU');
+  assert.equal(await text(panel.locator('.dept')), 'Intensive Care Unit · Role: Nurse · Qualification: ICU');
   assert.equal(await text(panel.locator('.status')), '2 / 3 · 1 free');
   assert.equal(await panel.locator('.status svg').count(), 1);
   const tops = [];
@@ -474,7 +474,7 @@ await details(['AC-65', 'AC-71', 'AC-72', 'AC-207', 'AC-210', 'AC-212', 'AC-213'
   await panel.locator('#tab-candidates').click();
   await panel.locator('#g-eligible').waitFor();
   const eligible = data.night.candidates.filter((c) => c.eligible), excluded = data.night.candidates.filter((c) => !c.eligible);
-  assert.deepEqual(await panel.locator('h3').allInnerTexts(), [`Eligible (${eligible.length})`, `Excluded (${excluded.length})`]);
+  assert.deepEqual(await panel.locator('h3').allTextContents(), [`Eligible (${eligible.length})`, `Excluded (${excluded.length})`]);
   const names = await panel.locator('.entry .nm').allInnerTexts();
   assert.deepEqual(names, [...eligible, ...excluded].map((c) => c.employee.displayName));
   assert.equal(await panel.getByRole('radiogroup').count(), 1);
@@ -617,7 +617,7 @@ await details(['AC-269', 'AC-271', 'AC-272', 'AC-273', 'AC-274', 'AC-364', 'AC-2
   const only = data.night.candidates.find((c) => c.eligible).employee.displayName;
   await field.fill(only);
   await panel.getByText('No matches among excluded staff').waitFor();
-  assert.match(await text(panel.locator('#g-excluded')), /Excluded \(0\)/);
+  assert.match(await text(panel.locator('#g-excluded')), /Excluded \(0\)/i);
   await panel.getByText('No matches among excluded staff').waitFor();
   await field.fill('zzzz');
   await panel.locator('.nomatch').waitFor();
@@ -635,12 +635,12 @@ await at(['AC-82', 'AC-84', 'AC-217', 'AC-267', 'AC-328', 'AC-330', 'AC-335', 'A
   const withHours = data.workload.employees.filter((e) => e.plannedMinutes > 0).length, without = data.workload.employees.length - withHours;
   assert.equal(await team.locator('.entry').count(), data.workload.employees.length);
   const header = await text(team.locator('.top'));
-  assert.match(header, new RegExp(`Team hours Intensive Care Unit · Week 49 [\\d,]+ h planned, not worked ${withHours} with hours · ${without} without`));
+  assert.match(header, new RegExp(`Team hours Week 49 Intensive Care Unit · [\\d,]+ h planned, not worked · ${withHours} with hours, ${without} without`, 'i'));
   assert.doesNotMatch(header, /first|A–Z/);
   const heads = team.locator('.group .head');
-  assert.deepEqual(await heads.allInnerTexts().then((all) => all.map((h) => h.trim())), [`This week (${withHours}) · most loaded first`, `No hours this week (${without}) · A–Z`]);
+  assert.deepEqual(await heads.allTextContents().then((all) => all.map((h) => h.replace(/\s+/g, ' ').trim())), [`This week (${withHours}) · most loaded first`, `No hours this week (${without}) · A–Z`]);
   assert.equal(await heads.first().getAttribute('aria-expanded'), 'true');
-  assert.match(await text(team.locator('.entry').first()), /\S+ \S+ .* of 40 h planned · .* (left|over limit) now/);
+  assert.match(await text(team.locator('.entry').first()), /\S+ \S+ .* of 40 h planned .* (left|over limit) now/);
   assert.equal(await team.locator('.entry').first().locator('.bar').count(), 1);
   await heads.first().click();
   await until(() => heads.first().getAttribute('aria-expanded'), 'false');
@@ -649,7 +649,7 @@ await at(['AC-82', 'AC-84', 'AC-217', 'AC-267', 'AC-328', 'AC-330', 'AC-335', 'A
   await team.getByRole('searchbox').fill(hidden);
   await until(() => heads.first().getAttribute('aria-expanded'), 'true');
   await team.getByText('No matches in this group').waitFor();
-  assert.match(await heads.last().innerText(), /No hours this week \(0\)/);
+  assert.match(await heads.last().innerText(), /No hours this week \(0\)/i);
 });
 await check(['AC-349', 'AC-350'], 'empty groups keep their heading and say why', async () => {
   for (const [minutes, empty, line] of [[0, 0, 'Nobody has hours this week'], [480, 1, 'Everyone has hours this week']]) await scene({ set: { ...exampleSet(), workload: { ...data.workload, employees: data.workload.employees.map((e) => ({ ...e, plannedMinutes: minutes })) } } }, async (page) => {
@@ -757,7 +757,7 @@ await at(['AC-95', 'AC-97', 'AC-99', 'AC-101', 'AC-242', 'AC-244', 'AC-245', 'AC
   assert.equal(await cards.count(), shifts.length);
   for (const [index, shift] of shifts.entries()) {
     const card = cards.nth(index);
-    assert.match(await text(card), new RegExp(`(Early|Late|Night) \\d\\d:\\d\\d–\\d\\d:\\d\\d.* ${shift.assignedHeadcount} / ${shift.requiredHeadcount} · (Gap ${shift.staffingGap}|Covered)`));
+    assert.match(await text(card), new RegExp(`(Early|Late|Night) \\d\\d:\\d\\d–\\d\\d:\\d\\d.* ${shift.assignedHeadcount} / ${shift.requiredHeadcount} (Gap ${shift.staffingGap}|Covered)`));
     assert.equal(await card.getByRole('button').count(), 1);
     assert.equal(await card.getByRole('button').getAttribute('aria-expanded'), 'false');
     assert.equal(await card.locator('.head > app-icon').count(), 1);

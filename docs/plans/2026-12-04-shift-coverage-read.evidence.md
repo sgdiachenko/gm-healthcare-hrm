@@ -63,6 +63,8 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 62 | `test:browser-coverage` and `test:browser-coverage-live` on the final tree; `run build`; `evals` `eval:static` | see note | browser-mock / browser-live / static | headless shell 1234, demo stack | coverage 72 + 5 + 7 named assertions; live 6/6; 98 harness tests; initial bundle 574.23 kB **over the 560 kB warning** (no error); coverage chunk 274 kB (114 kB before Material select). `test:browser-live` passed after the restyle |
 | 63 | Hosted CI on PR #14 at `054a8f4` (S15) | 1 | browser-mock (intercepted) | GitHub Actions | `web` 71/72: the chosen-candidate border was measured before the mark moved; the race is fixed in `bb44018` |
 | 64 | Hosted CI on PR #14 at `bb44018`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | the live scripts are not run in CI |
+| 65 | Owner review pass: `berlin.spec.ts` with the thousands cases before the change; then `npm --prefix apps/web test -- --watch=false`, `run typecheck`, `run lint`, `run build` | 1, then 0 | unit / static | Node 24.15.0 | 259 tests; initial bundle 574.58 kB, still over the 560 kB warning |
+| 66 | `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors`, `test:browser-coverage-live`, `test:browser-live`, `eval:static` on the final tree | 0 | browser-mock / browser-live / static | headless shell 1234, demo stack | 72 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans; 98 harness tests. Assertions that restated the old wording were updated |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -129,20 +131,11 @@ Frames fetched and hash prefixes matched (6 of 45): `coverage-1920-assigned`, `1
 
 Closed: department field as Angular Material select with label on the border and the owner's open panel; page background; joined summary strip; Team hours button in the strip (600–1279); calendar card with legend; type column heading and hints; shift element layout, colours and fill bars; segmented Day/Week; day buttons, Day rows and gap list; panel heading, underline tabs with count pills, free-slots row, flat assigned rows, candidate cards; team hours rows; phone cards; end date in the open-gaps list (FD-8).
 
-Open differences, for the owner to accept or return:
+Owner review of 2026-12-05 (first list P1–P8): P1 (implementation copy) accepted; P7 (phone card names the shift type) and P8 (gold "GM" in the header) to follow the frames; fonts and colours of the panels to follow the frames; P2–P6 questioned. Second pass, measured against the board sources of the canvas (version `1796460850-1df4`, saved to the session scratchpad):
 
-| # | Difference from the frames |
-| --- | --- |
-| P1 | Copy kept from the implementation: "Weekly shift plan" (frame "calendar"), "Staff above the weekly limit", search placeholders, candidate hours as "Now 24 h · after this shift 32 h · limit 40 h" (frame "24 h → 32 h of 40 h") |
-| P2 | Hours have no thousands separator ("2032 h") |
-| P3 | Compact summary keeps full labels and qualifiers; it takes three lines at 768 (frame: one) |
-| P4 | The candidate hours bar has one segment (frame: current and added) |
-| P5 | Team hours and panel headings keep the department name (FD-2) and a different line break than the frames |
-| P6 | Day buttons show "30 Nov" (frame "30"); open-gap rows are one sentence (frame: columns); no legend text beside Day/Week |
-| P7 | Phone card title is the date, with type and time below (frame "Mon 30 Nov · Early") |
-| P8 | Header logo and type differ slightly (SPEC-03, not changed here) |
-
-Not compared yet (39 frames): the other 1920/1280/1024 variants, tablet drawer and Week, short height, over-limit, search and state frames. Owed with them: SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37 (owner judgement). For NFR-6: secondary control borders `#8ea0b5` on white are about 2.6:1 and shift element borders follow the lighter frame colour; status never relies on them.
+- Closed: board palette and weights; header brand, borders and Sign out (SPEC-03 header, owner request); content padding 14/16; thousands separator in hours; shift details lines and tab colours; assigned hours as "16 h of 40 h" with the meaning kept for assistive technology; candidate hours as "24 h → 32 h of 40 h" with the second bar segment; team hours eyebrow, week title, group headings and rows; compact summary with short labels (one line at 768 and 1024); Day view toolbar, legend, day buttons, rows and gap list columns; "Jump to gap" buttons; phone cards with date and shift type. The 768 Week view scrolls sideways, as `coverage-768-week` does.
+- Kept differences: the department name in panel headings (SPEC-04-AC-201, AC-217; the boards omit it, frame defect FD-2); "Ends d MMM" on night rows of the gap list (AC-53, FD-8); implementation copy accepted as P1; the dot before "Week 49" (example of AC-145).
+- Compared side by side after the pass: 1280 shift details, candidates and team hours, 768 Day, phone. The other frames are still not compared; owed with SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37.
 
 ## Review ledger
 

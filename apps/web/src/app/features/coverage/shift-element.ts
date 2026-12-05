@@ -40,17 +40,17 @@ import { Icon } from './ui/icon';
   styles: `
     :host { display: flex; flex-direction: column; min-width: 0; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .el { display: flex; flex-direction: column; flex: 1; gap: 1px; width: 100%; min-width: 0; padding: 3px 7px; border: 1px solid #d3dce7; border-radius: 6px; background: #fff; color: #172334; text-align: left; font-size: 12px; line-height: 16px; }
+    .el { display: flex; flex-direction: column; flex: 1; gap: 1px; width: 100%; min-width: 0; padding: 3px 7px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; color: #172334; text-align: left; font-size: 12px; line-height: 16px; }
     .el:hover { background: #f6f8fb; }
-    .el.gap { border-style: dashed; border-color: #a35f00; background: #fdf6ec; }
+    .el.gap { border-style: dashed; border-color: #b8762a; background: #fdf6ec; }
     .el.sel { box-shadow: 0 0 0 2px #1755ad; border-color: #1755ad; }
     .head { display: grid; }
     .type { min-width: 0; white-space: nowrap; }
-    .count { font-size: 16px; line-height: 24px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .fill { display: block; flex: none; height: 6px; border-radius: 3px; background: #dbe3ec; overflow: hidden; }
-    .fill i { display: block; height: 100%; background: #2f8a66; }
-    .gap .fill { background: #fff; box-shadow: inset 0 0 0 1px #bb7a2a; }
-    .gap .fill i { background: #bb7a2a; }
+    .count { margin-top: 3px; font-size: 16px; line-height: 24px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .fill { display: block; flex: none; height: 6px; border: 1px solid #166b52; border-radius: 3px; background: #fff; overflow: hidden; }
+    .fill i { display: block; height: 100%; background: #2e8a6c; }
+    .gap .fill { border-color: #b8762a; }
+    .gap .fill i { background: #b8762a; }
     .names { order: 1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; }
     .nm { flex-basis: 100%; }
     .nm { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
@@ -58,20 +58,21 @@ import { Icon } from './ui/icon';
     .nm.over { color: #8a2a00; font-weight: 600; }
     .rest { display: inline-flex; align-items: center; gap: 8px; }
     .over { display: inline-flex; align-items: center; gap: 2px; color: #8a2a00; font-weight: 600; font-size: 12px; line-height: 16px; }
-    .more { color: #1755ad; font-weight: 700; }
-    .status { display: flex; align-items: center; gap: 4px; order: 2; margin-top: auto; font-weight: 600; color: #1d7050; }
-    .gap .status { color: #7a4600; }
+    .more { color: #124a96; font-weight: 600; }
+    .status { display: flex; align-items: center; gap: 4px; order: 2; margin-top: auto; font-weight: 600; color: #166b52; }
+    .gap .status { color: #7a4106; }
     .end { order: 3; color: #526176; }
     /* Day list row: type and end date, interval with names and bar, headcount, status. */
     .row { display: grid; grid-template-columns: minmax(72px, 100px) minmax(0, 1fr) auto minmax(76px, auto) 16px; grid-template-areas: 'type range count status go' 'end names count status go' '. fill count status go'; align-items: center; gap: 2px 12px; padding: 12px 14px; font-size: 14px; line-height: 20px; }
     .row .head, .row .type { display: contents; }
     .row .tn { grid-area: type; font-weight: 700; overflow-wrap: anywhere; }
     .row .range { grid-area: range; }
-    .row .count { grid-area: count; font-size: 20px; line-height: 28px; }
+    .row .count { grid-area: count; margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
     .row .fill { grid-area: fill; align-self: center; }
     .row .names { grid-area: names; flex-direction: row; flex-wrap: wrap; gap: 0 4px; margin: 0; }
     .row .nm { flex-basis: auto; }
-    .row .nm:not(:last-child) .short::after { content: ','; }
+    .row .more { color: inherit; font-weight: 400; }
+    .row .nm:has(+ .nm) .short::after { content: ','; }
     .row .short { overflow: visible; white-space: normal; }
     .row .status { grid-area: status; margin: 0; padding: 0; font-size: 12px; line-height: 16px; }
     .row .end { grid-area: end; align-self: start; font-size: 12px; line-height: 16px; }

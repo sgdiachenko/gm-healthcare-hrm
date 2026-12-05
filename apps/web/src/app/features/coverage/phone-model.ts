@@ -33,7 +33,7 @@ export function phoneCards(shifts: readonly ShiftSummary[], over: ReadonlySet<st
     const names = overLimitFirst(shift, over);
     return {
       id: shift.id, open: shift.id === openId,
-      day: `${weekdayShort(date)} ${dayMonth(date)}`, time: `${typeLabel(shift.shiftType)} ${timeRange(shift)}`, end: endDateNote(shift),
+      day: `${weekdayShort(date)} ${dayMonth(date)} · ${typeLabel(shift.shiftType)}`, time: timeRange(shift), end: endDateNote(shift),
       headcount: `${shift.assignedHeadcount} / ${shift.requiredHeadcount}`, gap: shift.staffingGap,
       overCount: names.filter((name) => name.over).length, names,
     };
