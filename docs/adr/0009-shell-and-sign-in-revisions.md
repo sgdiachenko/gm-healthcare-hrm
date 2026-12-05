@@ -1,6 +1,6 @@
 # 0009. Shell and sign-in revisions
 
-Status: Proposed · Date: 2026-12-05 · Deciders: owner
+Status: Accepted · Date: 2026-12-05 · Deciders: owner
 Requirements: FR-007, AC-001, AC-022 · Sources: [SPEC-03](../../specs/2026-12-02-application-shell.md) R1–R3; [SPEC-02](../../specs/2026-11-30-authentication-sign-in.md) R1, R2
 Supersedes in part: [ADR-0007](0007-authenticated-app-shell.md), the "Narrow-viewport advisory" and "Header-only shell now" bullets. The rest of ADR-0007 stands.
 

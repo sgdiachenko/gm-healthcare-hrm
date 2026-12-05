@@ -1,6 +1,6 @@
 # 0008. Shift coverage read side
 
-Status: Proposed · Date: 2026-12-05 · Deciders: owner
+Status: Accepted · Date: 2026-12-05 · Deciders: owner
 Requirements: FR-002, FR-003, FR-004, FR-006, FR-007, BR-001–BR-011 (read side), AC-019, AC-022; CR-002, CR-003 · Sources: [SPEC-04](../../specs/2026-12-03-shift-coverage-read.md); [SPEC-01](../../specs/2026-11-28-data-model.md) revision 3.10; [plan](../plans/2026-12-04-shift-coverage-read.md) D2–D7; API design §§2, 3, 11
 
 ## Context

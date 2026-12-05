@@ -156,9 +156,19 @@ class SeedSteppingTest {
 
   @Test
   void v004IsByteIdenticalToItsApprovedContent() throws Exception {
-    try (var file = getClass().getResourceAsStream("/db/seed/V004__synthetic_demo_week.sql")) {
-      assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readAllBytes())))
-          .isEqualTo(V004_DIGEST);
+    assertThat(digest("V004__synthetic_demo_week.sql")).isEqualTo(V004_DIGEST);
+  }
+
+  /** Applied seeds are immutable: a demo database that ran one refuses to start after any edit, generated or not. */
+  @Test
+  void laterSeedsAreByteIdenticalToTheirAppliedContent() throws Exception {
+    assertThat(digest("V005__synthetic_icu_demo_state.sql")).isEqualTo("151ad8d929ab13805a88c6d4530f3ab8b45b26a25ec90de9b9f777167fa30393");
+    assertThat(digest("V006__synthetic_cardiology_and_next_week.sql")).isEqualTo("208ee5db0fda1372a5cf448acab5c8241b8aa7a3042da4ad1014bc4f11b760d2");
+  }
+
+  private String digest(String seed) throws Exception {
+    try (var file = getClass().getResourceAsStream("/db/seed/" + seed)) {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(file.readAllBytes()));
     }
   }
 
