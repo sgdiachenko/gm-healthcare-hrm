@@ -141,3 +141,16 @@ Verbatim hand-backs of the independent verifier and reviewers.
 > 4. nit · `coverage-page.ts:151` · Closing the drawer can leave focus on `body` where buttons are not focused on click (Safari) (SPEC-04-AC-89).
 > 5. nit · `calendar-region.ts:94` · The Day view's "today" is computed once and never updates while mounted (SPEC-04-AC-91).
 > 6. nit · `calendar-region.ts:47` · From 1024 px the calendar keeps `role="tabpanel"` and `aria-labelledby="view-week"` although no tab list is rendered.
+
+## domain-transaction-reviewer · round 2 · 2026-12-05
+
+> Narrow: F2, F3, F10, static review of commit 9eafd79. **F2: closed.** `assigneesStartingIn` takes `PermittedDepartments` and filters the department and week range; `shifts()` calls no `*Unscoped` read. The ArchUnit rule limits `*Unscoped` calls to `CoverageReadService`, with a negative control.
+> **F3: closed.** The following-week branch is covered on PostgreSQL (05:00 `OVERLAP`, 16:59 `REST_VIOLATION`, 17:00 neither, current minutes 0, the 00:00 shift absent from the week list).
+> **F10: still open (partial), WARNING.** `TemporaryFailureSetTest.java:93-109`, SPEC-01-AC-390. The `EXHAUST_POOL` part is adequate. Throwing above the pool does matter at the "in the read" and "in the caller snapshot" probes: beneath the pool, HikariCP marks the connection broken for class 08 and 57P01-57P03, the rollback fails and the boundary receives a `TransactionSystemException` that holds the original error. The production code handles that shape (`ProblemWriter.java:91-96`) but no test reaches the branch. Check that would close it: move the throwing wrapper beneath the Hikari pool, assert 503 for each state, and show that the case fails when the `getApplicationException` branch is removed.
+> New CRITICAL or WARNING: none. GAP: nothing executed; AC-397, AC-398 not checked for this set.
+
+## architecture-reviewer · round 2 · 2026-12-05
+
+> Narrow, static. F4, F5, F6, F7, F8 closed.
+> **F1: still open (partial), WARNING, low data impact.** `coverage-page.ts:125`, `coverage-controller.ts:97-102,112-118`, SPEC-04-AC-44. `directoryRefused` is derived from the live query's error, so it cannot keep the query on when another term of `teamHoursShown` turns false. A 404 in the wide layout, then a resize to 600-1279 px or below 600 px, switches the key to the placeholder, the error disappears and the refused department's cached calendar and names are shown again. Fix: latch the refusal in the controller, keyed by user and department; clear it in `openFirstDepartment`. Proof: a unit test with a 404 at wide width, then 1024 and a phone width.
+> New CRITICAL or WARNING: none beyond the F1 residual; no effect loop or request storm. GAP: nothing executed.

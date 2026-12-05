@@ -19,6 +19,7 @@ The first scheduling screen only reads: a department week with shifts, planned w
 
 ## Consequences
 
+- The application defines its own JPA transaction manager: a rollback that fails on a lost connection keeps the first failure, so a read answers 503 and not 500 (SPEC-01 DM-22, AC-390).
 - No invalidation, optimistic state, SignalStore, user sorting or `@boundary` in this slice. Invalidation after a write is decided with the confirmation slice.
 - `V005` rewrites rows of one populated department-week, a named exception to the seed rule. It is safe only while no runtime writer of assignments or proposals exists, so it must reach `main` before one does (SPEC-01 revision 3.9).
 - Once applied, a seed is immutable: a dataset change that alters it needs a new migration.

@@ -1,7 +1,7 @@
 # Evidence: Shift coverage, read side
 
 Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: verify (W1–W4 done; W5: S17 done, S18 in progress; verify round 1 PARTIAL, gaps closed except owner items)
-Verify round: 1/2 · Review round: 1/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
+Verify round: 1/2 · Review round: 2/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
 
@@ -93,6 +93,10 @@ Verify round: 1/2 · Review round: 1/3 · Extra instructions: single-agent, one 
 | 92 | Review round 1 fixes: `npm --prefix apps/web test` with `review-fixes.spec.ts` against the previous sources, then with the fixes | 1, 0 | unit | Node 24.15.0 | before: 5 failed of 274 (F4, F5, F6, F1, F8); after: 274 pass |
 | 93 | `mvn verify` (Maven 3.9.11 from the scratchpad); three `validate-responses.mjs`; `check-uuids.mjs` | 0 | unit / api-live / static | as #83 | 79 tests (ArchUnit AC-257 rule with negative control, following-week candidates, temporary-failure set); 6 + 4 + 11 conform; 1686 UUID literals |
 | 94 | All contract, web, browser-mock, intercepted, browser-live and `eval:static` checks on the fixed tree (the script's own `mvn` step used a removed path and is covered by #93) | 0 | contract / unit / static / browser-mock / browser-live | headless shell 1234, demo stack | 381 contract, 274 web tests; 75 + 5 + 7 (NFR-4 now operates department and week controls by keyboard), 6 mock and 8 live named assertions; 57 axe scans |
+| 95 | `TemporaryFailureSetTest` with the SQLSTATEs thrown beneath the pool (review round 2, F10) | 1 | api-live | JDK 25.0.5.1, PostgreSQL 19 | real defect: a lost connection answered 500. The failed rollback ("Connection is closed") reached the boundary as `JpaSystemException` and the first failure was lost (SPEC-01-AC-390) |
+| 96 | `mvn clean verify` with `TransactionManagerConfiguration`; the same test with the stock behaviour restored; three `validate-responses.mjs` | 0; 1 with stock behaviour; 0 | api-live | as #95 | 79 tests; the stock manager answers 500; 6 + 4 + 11 conform; 1686 UUID literals |
+| 97 | `npm --prefix apps/web test` with the layout-change refusal assertions against the previous sources, then with the latch; `lint`, `build`, `build:mock` | 1, 0 | unit / static | Node 24.15.0 | before: 1 failed of 274 (F1 residual); after: 274 pass |
+| 98 | All browser-mock and intercepted suites, `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo, `eval:static` | 0 | browser-mock / browser-live / static | headless shell 1234, demo stack | 75 + 5 + 7, 6 mock and 8 live named assertions |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -204,16 +208,16 @@ The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC
 
 | F# | Source | Sev | `file:line` | Summary | Status | Round |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 | security-reviewer F1 (also architecture F6b) | WARNING | `coverage-controller.ts` | a 404 of the directory did not give the not-available state | fixed, `review-fixes.spec.ts` | 1 |
-| F2 | domain-transaction F1 | WARNING | `CoverageReadService.java`, `ShiftQueries.java` | the week shift list called an `*Unscoped` read off the allow-list; no AC-257 rule | fixed: scoped query, ArchUnit rule with negative control | 1 |
-| F3 | domain-transaction F2 | WARNING | `CoverageReadTest.java` | the following-week side of the candidate window was not proven on PostgreSQL | fixed: new api-live test (behaviour was correct) | 1 |
-| F4 | architecture F1, code-review 1 | WARNING | `panel-state.ts` | a refetch of the selected shift reset the tab and search | fixed, `review-fixes.spec.ts` | 1 |
-| F5 | architecture F2 | WARNING | `coverage-controller.ts`, `summary-model.ts` | AC-293: no single refetch and the tile counted without data | fixed, `review-fixes.spec.ts`; new copy "Over-limit information is not loaded" | 1 |
-| F6 | architecture F3, code-review 2 | WARNING | `coverage-page.ts` | page scroll stayed locked after leaving with the drawer open | fixed, `review-fixes.spec.ts` | 1 |
-| F7 | architecture F4 | WARNING | `shared/api/coverage-api.spec.ts` | a shared spec imported a feature | fixed: fixtures moved to `shared/api/examples.testing.ts` | 1 |
-| F8 | code-review 3 | WARNING | `coverage-page.ts` | "Open the first available department" reused the cached 404 | fixed, `review-fixes.spec.ts` | 1 |
+| F1 | security-reviewer F1 (also architecture F6b) | WARNING | `coverage-controller.ts` | a 404 of the directory did not give the not-available state | fixed in round 2: the refusal is kept in the controller across layout changes (check #97) | 2 |
+| F2 | domain-transaction F1 | WARNING | `CoverageReadService.java`, `ShiftQueries.java` | the week shift list called an `*Unscoped` read off the allow-list; no AC-257 rule | fixed: scoped query, ArchUnit rule with negative control; closed in review round 2 | 2 |
+| F3 | domain-transaction F2 | WARNING | `CoverageReadTest.java` | the following-week side of the candidate window was not proven on PostgreSQL | fixed: new api-live test (behaviour was correct); closed in review round 2 | 2 |
+| F4 | architecture F1, code-review 1 | WARNING | `panel-state.ts` | a refetch of the selected shift reset the tab and search | fixed, `review-fixes.spec.ts`; closed in review round 2 | 2 |
+| F5 | architecture F2 | WARNING | `coverage-controller.ts`, `summary-model.ts` | AC-293: no single refetch and the tile counted without data | fixed, `review-fixes.spec.ts`; new copy "Over-limit information is not loaded"; closed in review round 2 | 2 |
+| F6 | architecture F3, code-review 2 | WARNING | `coverage-page.ts` | page scroll stayed locked after leaving with the drawer open | fixed, `review-fixes.spec.ts`; closed in review round 2 | 2 |
+| F7 | architecture F4 | WARNING | `shared/api/coverage-api.spec.ts` | a shared spec imported a feature | fixed: fixtures moved to `shared/api/examples.testing.ts`; closed in review round 2 | 2 |
+| F8 | code-review 3 | WARNING | `coverage-page.ts` | "Open the first available department" reused the cached 404 | fixed, `review-fixes.spec.ts`; closed in review round 2 | 2 |
 | F9 | plan-verifier round 2 | partial | `acceptance.mjs` | NFR-4: department select and week buttons not operated by keyboard | fixed, check #94 | 1 |
-| F10 | plan-verifier round 2 | partial | `TemporaryFailureSetTest.java` | SPEC-01-AC-390: the full temporary-failure test set | added (check #93). Limit: SQLSTATEs are thrown above the pool, not beneath it as SPEC-01 "RAISE_SQLSTATE" describes | 1 |
+| F10 | plan-verifier round 2 | partial | `TemporaryFailureSetTest.java` | SPEC-01-AC-390: the full temporary-failure test set | fixed in round 2: SQLSTATEs thrown beneath the pool found a 500 on a lost connection; fixed in `TransactionManagerConfiguration` (checks #95, #96) | 2 |
 | F11 | security F2 | SUGGESTION | `AccessFilter.java:32` | a percent-encoded path would skip the filter (answers 500, no data) | open, owner picks; relevant before SPEC-05 writes | 1 |
 | F12 | domain-transaction F3 | SUGGESTION | `ReadVolumeTest.java` | statement counts do not vary the shift count | open | 1 |
 | F13 | domain-transaction F4 | SUGGESTION | `SeedSteppingTest.java` | pin V005 and V006 digests once final | open | 1 |

@@ -110,12 +110,16 @@ export class CoverageController {
     if (department.state === 'none-permitted') return 'no-department';
     if (department.state === 'not-permitted' || this.shiftSelection().state === 'unknown') return 'not-available';
     const failures = [this.shifts.error(), this.workload.error(), this.candidates.error(), this.employees.error()].map(kindOf);
-    if (failures.includes('not-found')) return 'not-available';
+    if (failures.includes('not-found') || this.refusedDirectories().has(this.departmentKey())) return 'not-available';
     return 'ready';
   });
 
-  /** The directory answered 404: its query stays asked, so that the not-available state does not undo itself. */
-  readonly directoryRefused = computed(() => kindOf(this.employees.error()) === 'not-found');
+  /**
+   * Departments whose directory answered 404, per user. Kept here and not read from the query, which stops being asked
+   * when the layout changes: the refusal must not undo itself with it (AC-44).
+   */
+  private readonly refusedDirectories = signal<ReadonlySet<string>>(new Set());
+  private readonly departmentKey = computed(() => `${this.userId() ?? ''} ${this.departmentId() ?? ''}`);
 
   /** The loaded workload lacks someone assigned to a week shift: refetched once, then said to be not loaded (AC-293). */
   private readonly workloadIncomplete = computed(() => !!this.workload.data() && !!this.shifts.data() && !this.over());
@@ -151,6 +155,10 @@ export class CoverageController {
   private confirmed: string | null = null;
 
   constructor() {
+    effect(() => {
+      if (kindOf(this.employees.error()) !== 'not-found') return;
+      untracked(() => this.refusedDirectories.update((refused) => new Set(refused).add(this.departmentKey())));
+    });
     effect(() => {
       const incomplete = this.workloadIncomplete(), loaded = !!this.workload.data() && !!this.shifts.data();
       if (!loaded || this.workload.isFetching() || this.shifts.isFetching()) return;
@@ -224,6 +232,7 @@ export class CoverageController {
   async openFirstDepartment(): Promise<void> {
     const first = (await this.departments.refetch()).data?.[0];
     if (!first) return;
+    this.refusedDirectories.set(new Set());
     this.selectDepartment(first.id);
     const userId = this.userId();
     if (userId) await this.queryClient.resetQueries({ queryKey: ['coverage', userId], predicate: (query) => query.state.error !== null });

@@ -122,7 +122,7 @@ export class CoveragePage {
   constructor() {
     effect(() => {
       this.coverage.candidatesWanted.set(!this.vp.phone());
-      this.coverage.teamHoursShown.set(!this.vp.phone() && (this.coverage.page() === 'ready' || this.coverage.directoryRefused()) && !this.coverage.shift() && (this.vp.layout() === 'wide' || this.panel.teamOpen()));
+      this.coverage.teamHoursShown.set(!this.vp.phone() && this.coverage.page() === 'ready' && !this.coverage.shift() && (this.vp.layout() === 'wide' || this.panel.teamOpen()));
     });
     // Switching between shift details and team hours clears the search query (AC-276).
     let kind: string | undefined;

@@ -10,6 +10,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Tool & Library Notes
 
+### 2026-12-05 — A lost connection answered 500 because the rollback failure hid it
+- **Context:** the temporary-failure test set moved beneath the connection pool.
+- **Finding:** HikariCP closes a connection on class 08 and 57P01–57P03; the rollback then fails with "Connection is closed" (no SQLSTATE), `JpaTransactionManager` reports it as `JpaSystemException`, and Spring drops the original exception. A fault injected above the pool never shows this.
+- **Evidence:** `TemporaryFailureSetTest` answers 500 with the stock manager; `shared/persistence/TransactionManagerConfiguration.java`.
+- **Action:** inject driver faults with `support/BeneathPoolFaults`; keep `TransactionInterceptor` logging off, it would print the first exception.
+
 ### 2026-12-04 — Hibernate 7.2 logs JDBC exception messages under `org.hibernate.orm.jdbc.error`
 - **Context:** the coverage read failure probes, connection-acquisition failure.
 - **Finding:** switching off `org.hibernate.engine.jdbc.spi.SqlExceptionHelper` is not enough: the WARN with the exception message comes from the logger `org.hibernate.orm.jdbc.error`.

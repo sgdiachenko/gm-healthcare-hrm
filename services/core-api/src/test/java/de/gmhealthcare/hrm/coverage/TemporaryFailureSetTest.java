@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.zaxxer.hikari.HikariDataSource;
 import de.gmhealthcare.hrm.support.Api;
+import de.gmhealthcare.hrm.support.BeneathPoolFaults;
 import de.gmhealthcare.hrm.support.Databases;
 import de.gmhealthcare.hrm.support.Fixtures;
 import de.gmhealthcare.hrm.support.SqlProbe;
@@ -18,9 +19,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -32,12 +36,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
 /**
  * The temporary-failure test set of SPEC-01 at the read probe points of AC-390: before and in the week shift read, and
  * before and in the caller-snapshot read, for a GET and for a POST with a valid CSRF token. The connection-acquisition
- * timeout is real (the pool is emptied). The SQLSTATEs are thrown above the pool, so the pool keeps the connection.
+ * timeout is real (the pool is emptied). The SQLSTATEs are thrown beneath the pool, which therefore discards the
+ * connection for class 08 and 57P01-57P03, so the boundary sees the failed rollback of a real connection loss.
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {"spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.connection-timeout=1000"})
 @Import(SqlProbe.Config.class)
+@ExtendWith(OutputCaptureExtension.class)
 class TemporaryFailureSetTest {
   private static final List<String> STATES = List.of("08000", "08001", "08003", "08004", "08006", "08007", "08P01",
       "57P01", "57P02", "57P03", "53300");
@@ -51,6 +57,8 @@ class TemporaryFailureSetTest {
     Databases.flyway(postgres, url, Databases.SCHEMA).load().migrate();
     ReadFixture.insert(Databases.owner(postgres, url));
     Fixtures.application(properties, postgres, url, Databases.SCHEMA);
+    properties.add("spring.datasource.url", () -> BeneathPoolFaults.url(url));
+    properties.add("spring.datasource.driver-class-name", BeneathPoolFaults.class::getName);
   }
 
   @Value("${local.server.port}") int port;
@@ -60,6 +68,7 @@ class TemporaryFailureSetTest {
   @AfterEach
   void release() throws SQLException {
     SqlProbe.reset();
+    BeneathPoolFaults.disarm();
     for (Connection connection : borrowed) connection.close();
     borrowed.clear();
   }
@@ -91,22 +100,17 @@ class TemporaryFailureSetTest {
   }
 
   @Test
-  void everyTemporaryStateInTheCallerSnapshotOrTheReadAnswers503() throws Exception {
+  void everyTemporaryStateInTheCallerSnapshotOrTheReadAnswers503(CapturedOutput output) throws Exception {
     Api api = Api.signedIn(port, "mara");
     for (String state : STATES) {
       for (var probe : List.of(new Object[] {SHIFTS, "FROM app_user"}, new Object[] {SHIFTS, "FROM shift"},
           new Object[] {POST, "FROM app_user"})) {
-        AtomicBoolean thrown = new AtomicBoolean();
-        SqlProbe.beforeStatement(sql -> {
-          if (sql.contains((String) probe[1]) && thrown.compareAndSet(false, true)) {
-            throw new SQLException("sensitive-marker", state);
-          }
-        });
+        BeneathPoolFaults.arm((String) probe[1], state);
         assertTemporary(send(api, (Request) probe[0]));
-        assertThat(thrown).as(state + " " + probe[1]).isTrue();
-        SqlProbe.reset();
+        assertThat(BeneathPoolFaults.armed()).as(state + " " + probe[1] + " was not reached").isFalse();
       }
     }
+    assertThat(output.getAll()).doesNotContain("sensitive-marker");
   }
 
   private void empty() throws SQLException {

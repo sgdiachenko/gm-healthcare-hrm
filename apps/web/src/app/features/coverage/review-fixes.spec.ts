@@ -47,6 +47,13 @@ describe('review findings', () => {
     m.harness.detectChanges();
     expect(m.controller.page()).toBe('not-available');
     expect(m.q('app-calendar-region')).toBeNull();
+    for (const width of [1024, 390, 1280]) {
+      m.vp.set(width, 800);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      m.harness.detectChanges();
+      expect(m.controller.page(), `${width}`).toBe('not-available');
+      expect(m.q('app-calendar-region, app-phone-overview')).toBeNull();
+    }
     expect(api.employees).toHaveBeenCalledTimes(1);
   });
 
