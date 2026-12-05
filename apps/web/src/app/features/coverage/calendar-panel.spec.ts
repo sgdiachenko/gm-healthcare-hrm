@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ICU, NIGHT, icuShifts, icuWorkload } from './examples.testing';
 import { WEEK, fakeApi, mount, ready } from './page-harness.testing';
@@ -9,7 +10,7 @@ const FRIDAY_EARLY = icuShifts.find((s) => s.id.endsWith('005'))!.id;
 const COVERED = icuShifts.find((s) => s.id.endsWith('002'))!.id;
 
 describe('calendar and panel (S10)', () => {
-  afterEach(() => { document.body.replaceChildren(); document.body.style.overflow = ''; });
+  afterEach(() => { vi.useRealTimers(); document.body.replaceChildren(); document.body.style.overflow = ''; });
 
   it('lays out the Week view as type rows Early, Late, Night by Monday–Sunday and shows every shift with "No shift" cells (AC-155, AC-156, AC-55)', async () => {
     const m = await mount();
@@ -144,6 +145,8 @@ describe('calendar and panel (S10)', () => {
   });
 
   it('opens the drawer on the URL shift, and closing it clears the URL and focuses that shift (AC-126, AC-127, AC-134)', async () => {
+    // Today is another day of the same week: closing must not move the Day view away from the closed shift.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-05T12:00:00Z') });
     const m = await mount({ width: 800, height: 900, url: `/coverage?department=${ICU}&week=${WEEK}&shift=${FRIDAY_EARLY}` });
     await m.until(() => expect(m.q('app-drawer app-shift-details')).not.toBeNull());
     await m.until(() => expect(document.activeElement).toBe(m.q('#panel-title')));

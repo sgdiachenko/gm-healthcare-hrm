@@ -77,7 +77,12 @@ export class DayView {
   protected readonly types = SHIFT_TYPES;
   protected readonly days = computed(() => weekDays(this.weekStart(), this.shifts()));
   private readonly selectedShift = computed(() => this.shifts().find((shift) => shift.id === this.selectedId()));
-  protected readonly day$ = linkedSignal(() => defaultDay(this.weekStart(), this.selectedShift(), this.today()));
+  /** Clearing the selection keeps the shown day, so that focus can return to the closed shift (AC-127). */
+  protected readonly day$ = linkedSignal<{ week: string; selected: ShiftSummary | undefined }, string>({
+    source: () => ({ week: this.weekStart(), selected: this.selectedShift() }),
+    computation: ({ week, selected }, previous) =>
+      !selected && previous?.source.week === week ? previous.value : defaultDay(week, selected, this.today()),
+  });
   protected readonly fullDate = computed(() => `${weekdayName(this.day$())}, ${dayMonth(this.day$())}`);
   protected readonly statement = computed(() => timeStatement(this.weekStart()));
   protected readonly gaps = computed(() => openGaps(this.shifts()));
