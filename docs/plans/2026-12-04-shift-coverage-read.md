@@ -12,7 +12,8 @@ Branch and PR: `feat/shift-coverage`, existing draft PR #14
   - AC-001 (selection), AC-002, AC-003, AC-004 to AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views).
   - OPT-FR-01 (synthetic seed target only); CR-002, CR-003.
   - SPEC-04: all criteria in force (AC-1 to AC-365) and NFR-1 to NFR-9. SPEC-01, SPEC-02 and SPEC-03 criteria as listed per step.
-  - Retired SPEC-04 numbers, excluded from every range below: 59–62, 66, 67, 73, 96, 100, 108, 114, 115, 135, 141, 142, 144, 153, 157, 159, 164, 166, 167, 169, 170, 172, 174, 178, 181, 198–200, 203–206, 209, 214–216, 218, 220, 222, 223, 225, 227, 234, 235.
+  - Added by SPEC-04 revisions 9–11 (S16): AC-367–369; AC-38 and AC-161 retired.
+- Retired SPEC-04 numbers, excluded from every range below: 59–62, 66, 67, 73, 96, 100, 108, 114, 115, 135, 141, 142, 144, 153, 157, 159, 164, 166, 167, 169, 170, 172, 174, 178, 181, 198–200, 203–206, 209, 214–216, 218, 220, 222, 223, 225, 227, 234, 235.
 - Out of scope (stays in `docs/plans/ac-map.md`):
   - AC-011 to AC-017, AC-021 and the write part of AC-018 (SPEC-05).
   - OPT-AC-01 to OPT-AC-07 and the SPEC-01 optimization criteria (Timefold).

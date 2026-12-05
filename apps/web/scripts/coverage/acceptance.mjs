@@ -184,15 +184,15 @@ await check(['AC-158', 'AC-128'], 'from 1024 only the Week view, seven equal col
     assert.equal(await page.locator('app-week-grid .scroller').evaluate((node) => node.scrollWidth - node.clientWidth), 0);
   });
 });
-await at(['AC-160', 'AC-161', 'AC-186'], 'sticky headers, scroll cue only while days are hidden, Monday position after a week change', { width: 640, height: 500 }, async (page) => {
+await at(['AC-160', 'AC-369', 'AC-186'], 'sticky headers, an edge shadow without text only while days are hidden, Monday position after a week change', { width: 640, height: 500 }, async (page) => {
   await page.locator('#view-week').click();
   const scroller = page.locator('app-week-grid .scroller');
-  await page.getByText('Scroll right for later days').waitFor();
-  assert.notEqual(await scroller.evaluate((node) => getComputedStyle(node).boxShadow), 'none');
+  const shadow = () => page.locator('app-week-grid .frame').evaluate((node) => getComputedStyle(node, '::after').backgroundImage);
+  await until(shadow, (value) => value.includes('gradient'), 'edge shadow while days are hidden');
+  assert.doesNotMatch(await text(page.locator('app-week-grid')), /Scroll/);
   const corner = await box(page.locator('app-week-grid .corner'));
   await scroller.evaluate((node) => { node.scrollLeft = node.scrollWidth; node.scrollTop = node.scrollHeight; });
-  await until(() => page.locator('app-week-grid .cue').count(), 0, 'cue gone at the end');
-  assert.equal(await scroller.evaluate((node) => getComputedStyle(node).boxShadow), 'none');
+  await until(shadow, 'none', 'no shadow at the end');
   const after = await box(page.locator('app-week-grid .corner'));
   assert.ok(Math.abs(after.x - corner.x) <= 1 && Math.abs(after.y - corner.y) <= 1, 'header and type column stay');
   await page.getByRole('button', { name: 'Next week' }).click();

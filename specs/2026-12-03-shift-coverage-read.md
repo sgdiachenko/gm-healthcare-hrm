@@ -1,6 +1,6 @@
 # Spec: Shift coverage, read side
 
-Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month) · Supersedes: none
+Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month); revision 11 of 2026-12-05 on the owner's instruction (AC-161 replaced by AC-369, AC-76 amended) · Supersedes: none
 Covers approved IDs: FR-002, FR-003, FR-004, FR-006, FR-007; BR-001–BR-011; AC-001 (department selection), AC-002, AC-003 (domain part), AC-004–AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views); OPT-FR-01 (synthetic seed target only; product scope v0.2.2, CR-002). BR and AC wording is the v0.2.3 baseline (`docs/product/v0.2.3/`: BR-007, BR-010 and AC-019 reworded by CR-003).
 
 ## Context and covered requirements
@@ -193,7 +193,7 @@ SPEC-04-AC-50–AC-53 (attribution and time) apply at all widths. SPEC-04-AC-54�
 - SPEC-04-AC-73 Retired (revision 3): replaced by AC-252 ("covered" in the header).
 - SPEC-04-AC-74 [state-driven, must, verify: browser-mock; refines BR-008, AC-018] WHILE the principal's roles do not include `STAFFING_MANAGER`, the view shall offer no candidate selection or assignment action.
 - SPEC-04-AC-75 [state-driven, must, verify: browser-mock; refines BR-008, AC-018] WHILE the full version is shown and access is read-only by role, the shift details shall state on both tabs that the role has read-only access.
-- SPEC-04-AC-76 [unwanted behavior, must, verify: browser-mock; refines AC-010, BR-011] IF no returned candidate is eligible and no query is entered, THEN the "Candidates" tab shall show "No eligible candidates" above the excluded candidates, with their reasons readable and no enabled assignment action.
+- SPEC-04-AC-76 [unwanted behavior, must, verify: browser-mock; refines AC-010, BR-011] IF no returned candidate is eligible and no query is entered, THEN the "Candidates" tab shall show "No eligible candidates" above the excluded candidates, (revision 11) followed while excluded candidates exist by "Every employee of the department was checked. The reasons are below.", with their reasons readable and no enabled assignment action.
 - SPEC-04-AC-77 [unwanted behavior, must, verify: unit; refines BR-009, AC-020] IF the candidate `shiftVersion` differs (equality comparison only) from the listed shift `version`, THEN the client shall refetch both once.
 - SPEC-04-AC-78 [unwanted behavior, must, verify: unit; refines BR-009, AC-020] IF the versions still differ after that refetch, THEN the client shall show a data-changed state with retry and disable candidate selection.
 - SPEC-04-AC-79 [event-driven, should, verify: unit; refines FR-004, BR-009] WHEN a refetch changes `shiftVersion` or makes the selected candidate ineligible, the client shall clear the candidate selection and announce it.
@@ -342,7 +342,8 @@ Frames are private canvas assets listed in `docs/design-frames.md` (not reposito
 - SPEC-04-AC-158 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the viewport is 1024 CSS px or wider, the seven equal-width day columns shall fit the calendar region without horizontal scroll.
 - SPEC-04-AC-159 Retired (revision 3): minimum column width dropped; NFR-2 keeps scrolling inside the calendar.
 - SPEC-04-AC-160 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the calendar grid is scrolled in either direction, the day header row and shift-type column shall stay in view.
-- SPEC-04-AC-161 [state-driven, should, verify: browser-mock; refines FR-007] WHILE day columns are hidden to the right in the Week view, the calendar shall show a text scroll cue and an edge shadow, and neither otherwise.
+- SPEC-04-AC-161 Retired (revision 11): replaced by AC-369.
+- SPEC-04-AC-369 [state-driven, should, verify: browser-mock; refines FR-007] (Revision 11) WHILE day columns are hidden to the right in the Week view, the calendar shall show an edge shadow, and none otherwise; no instruction text accompanies it.
 - SPEC-04-AC-162 [state-driven, must, verify: browser-mock; refines AC-002, FR-003] WHILE a shown shift has `staffingGap` above 0, its element shall carry a warning icon, the text "Gap n" and a dashed border.
 - SPEC-04-AC-163 [state-driven, must, verify: browser-mock; refines AC-002, FR-003] WHILE a shown shift has `staffingGap` 0, its element shall carry a check icon, the text "Covered" and a solid border.
 - SPEC-04-AC-164 Retired (revision 3): replaced by AC-290.

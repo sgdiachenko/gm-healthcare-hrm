@@ -206,7 +206,8 @@ describe('shift details (S11)', () => {
     const m = await details({ api });
     await m.until(() => expect(m.controller.candidates.data()).toBeDefined());
     tab(m, 'candidates').click();
-    await m.until(() => expect(text(m.q('app-shift-details .empty'))).toBe('No eligible candidates'));
+    await m.until(() => expect(text(m.q('app-shift-details .empty p'))).toBe('No eligible candidates'));
+    expect(text(m.q('app-shift-details .empty .why'))).toBe('Every employee of the department was checked. The reasons are below.');
     expect(m.q('#g-eligible')).toBeNull();
     expect(text(tab(m, 'candidates'))).toBe('Candidates (0)');
     expect(m.all('.reason').length).toBeGreaterThan(0);
