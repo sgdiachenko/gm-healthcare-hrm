@@ -723,7 +723,8 @@ await check(['AC-307'], 'long names, departments, reasons and hours wrap without
 });
 await check(['AC-226'], 'skeletons do not animate with reduced motion', async () => {
   for (const [motion, expected] of [['reduce', 'none'], ['no-preference', 'pulse']]) await scene({ answer: { shifts: 'hang' }, target: {}, context: { reducedMotion: motion } }, async (page) => {
-    const bar = page.locator('app-region-state .bar').first();
+    // The calendar's skeleton: the earlier departments skeleton leaves the document while it is being read.
+    const bar = page.locator('app-calendar-region app-region-state .bar').first();
     await bar.waitFor();
     assert.match(await bar.evaluate((node) => getComputedStyle(node).animationName), new RegExp(expected));
   });
