@@ -56,7 +56,7 @@ await check(['SPEC-03-AC-52'], 'sign-in renders without clipped content at the l
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
   });
 });
-await check(['SPEC-03-AC-54', 'SPEC-03-AC-55', 'SPEC-03-AC-56', 'SPEC-03-AC-57', 'SPEC-03-AC-58', 'SPEC-03-AC-61', 'SPEC-03-AC-62', 'SPEC-03-AC-64', 'SPEC-03-AC-68', 'SPEC-03-AC-70', 'SPEC-03-AC-71'], 'sticky header by width: height, scroll padding, brand, identity, type and control heights', async () => {
+await check(['SPEC-03-AC-54', 'SPEC-03-AC-55', 'SPEC-03-AC-56', 'SPEC-03-AC-57', 'SPEC-03-AC-58', 'SPEC-03-AC-61', 'SPEC-03-AC-62', 'SPEC-03-AC-64', 'SPEC-03-AC-68', 'SPEC-03-AC-75', 'SPEC-03-AC-71'], 'sticky header by width: height, scroll padding, brand, identity, type and control heights', async () => {
   for (const width of [390, 599, 600, 1023, 1024, 1920]) await scene({ width, height: 800 }, async (page) => {
     const narrow = width < 600, height = narrow ? 56 : 48;
     const header = page.locator('header.hdr');
@@ -72,12 +72,14 @@ await check(['SPEC-03-AC-54', 'SPEC-03-AC-55', 'SPEC-03-AC-56', 'SPEC-03-AC-57',
     if (!narrow) assert.deepEqual(await style(page.locator('header .name'), 'fontSize', 'lineHeight', 'fontWeight'), ['12px', '16px', '600']);
     if (width >= 1024) assert.deepEqual(await style(page.locator('header .role'), 'fontSize', 'lineHeight', 'fontWeight'), ['12px', '16px', '400']);
     for (const control of ['.signout', '.cv-dept mat-select', '.cv-week button >> nth=0']) assert.equal(Math.round((await page.locator(control).boundingBox()).height), narrow ? 40 : 32, `${width} ${control}`);
+    if (width < 1024) {
+      assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1);
+      assert.ok((await page.locator('.signout .label').boundingBox()).width <= 1, `${width}: no visible text`);
+    } else assert.ok((await page.locator('.signout .label').boundingBox()).width > 20, `${width}: visible text`);
     if (narrow) {
       const boxes = [];
       for (const selector of ['.brand', 'header h1', 'header .avatar', '.signout']) boxes.push(await page.locator(selector).boundingBox());
       assert.ok(boxes.every((b, i) => i === 0 || b.x >= boxes[i - 1].x + boxes[i - 1].width - 0.5), 'logo, title, avatar, sign out');
-      assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1);
-      assert.ok((await page.locator('.signout .label').boundingBox()).width <= 1, 'no visible text');
       assert.deepEqual(await style(page.locator('header h1'), 'borderLeftWidth'), ['0px']);
     }
   });
@@ -100,4 +102,4 @@ await check(['SPEC-03-AC-72', 'SPEC-03-AC-73', 'SPEC-03-AC-74'], 'a title that d
 }));
 
 await browser.close();
-report(['SPEC-02-AC-39', 'SPEC-02-AC-48', 'SPEC-02-AC-49', 'SPEC-02-AC-50', 'SPEC-02-AC-52', 'SPEC-02-AC-53', 'SPEC-02-AC-54', ...['50', '51', '52', '54', '55', '56', '57', '58', '61', '62', '64', '65', '68', '70', '71', '72', '73', '74'].map((n) => `SPEC-03-AC-${n}`)].filter((id) => id !== 'SPEC-03-AC-50'));
+report(['SPEC-02-AC-39', 'SPEC-02-AC-48', 'SPEC-02-AC-49', 'SPEC-02-AC-50', 'SPEC-02-AC-52', 'SPEC-02-AC-53', 'SPEC-02-AC-54', ...['50', '51', '52', '54', '55', '56', '57', '58', '61', '62', '64', '65', '68', '71', '75', '72', '73', '74'].map((n) => `SPEC-03-AC-${n}`)].filter((id) => id !== 'SPEC-03-AC-50'));

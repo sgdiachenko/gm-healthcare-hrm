@@ -74,7 +74,7 @@ describe('phone overview (S13)', () => {
     const m = await phone({ api, url: `/coverage?department=${ICU}&week=${WEEK}&shift=${NIGHT}` });
     await m.until(() => expect(m.all('.detail .names li')).toHaveLength(2));
     await m.until(() => expect(m.q('.names li.over')).not.toBeNull());
-    expect(m.all('.detail .names li').map(text)).toEqual(['Greta Neumann · over limit', 'David Wagner']);
+    expect(m.all('.detail .names li').map(text)).toEqual(['Greta Neumann over limit', 'David Wagner']);
     expect(m.q('.names li.over svg')).not.toBeNull();
     expect(text(m.all('.card')[1]!.querySelector('.head .over'))).toContain('1 over limit');
     expect(text(m.all('.card')[1]!.querySelector('.head'))).toContain('2 / 3 Gap 1');

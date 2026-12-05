@@ -18,7 +18,8 @@ import { Icon } from './ui/icon';
     <section class="sum" [class.compact]="compact()" aria-labelledby="sum-title">
       <h2 id="sum-title" class="sr" #heading tabindex="-1">Week summary</h2>
       @for (figure of figures(); track figure.id) {
-        <div class="fig" role="group" [attr.aria-labelledby]="figure.id">
+        <div class="fig" role="group" [class.pending]="figure.loading" [attr.aria-labelledby]="figure.id">
+          @if (figure.loading) { <span class="sk" aria-hidden="true"></span> }
           <span class="lab" [id]="figure.id">{{ compact() ? figure.short.label : figure.label }}</span>
           <span class="val">@if (figure.icon; as icon) { <app-icon [name]="icon" /> }@if (figure.spoken; as spoken) {<span class="sr">{{ spoken }}</span><span aria-hidden="true">{{ figure.value }}</span>} @else {{{ figure.value }}}</span>
           <span class="qual">{{ compact() ? figure.short.qualifier : figure.qualifier }}</span>
@@ -41,6 +42,14 @@ import { Icon } from './ui/icon';
     .compact .fig { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0; border: 0; }
     .compact .fig { align-items: center; }
     .compact .qual:empty { display: none; }
+    .sum .fig.pending { padding: 8px 6px; border: 0; }
+    .fig.pending > :not(.sk) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .fig.pending { position: relative; }
+    .sk { display: block; height: 44px; border-radius: 6px; background: #e1e6ee; }
+    .compact .fig.pending { padding: 0; }
+    .compact .sk { width: 120px; height: 24px; }
+    @media (prefers-reduced-motion: no-preference) { .sk { animation: pulse 1.6s ease-in-out infinite; } }
+    @keyframes pulse { 50% { opacity: .55; } }
     .note { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #526176; }
   `,
 })

@@ -20,6 +20,8 @@ export interface SummaryFigure {
   /** Spoken form where the visible value needs one. */
   readonly spoken?: string;
   readonly icon?: 'warning' | 'check';
+  /** The read behind the figure is pending: the strip draws a block in its place. */
+  readonly loading?: true;
 }
 
 export interface SummaryInput {
@@ -39,9 +41,9 @@ export function summaryFigures({ shifts, workload }: SummaryInput): SummaryFigur
   const empty = shifts.data?.length === 0;
   const totals = coverageOf(shifts.data ?? []);
   const fromShifts = (id: SummaryFigure['id'], shown: () => SummaryFigure) =>
-    shifts.pending ? figure(id, '…', 'Loading') : !shifts.data ? figure(id, '–', 'Not shown') : empty ? figure(id, '–', 'Not planned') : shown();
+    shifts.pending ? figure(id, '…', 'Loading', { loading: true }) : !shifts.data ? figure(id, '–', 'Not shown') : empty ? figure(id, '–', 'Not planned') : shown();
   const fromWorkload = (id: SummaryFigure['id'], missing: string, shown: (data: WorkloadResponse) => SummaryFigure) =>
-    empty ? figure(id, '–', 'Not planned') : workload.data ? shown(workload.data) : workload.pending ? figure(id, '…', 'Loading') : figure(id, '–', missing);
+    empty ? figure(id, '–', 'Not planned') : workload.data ? shown(workload.data) : workload.pending ? figure(id, '…', 'Loading', { loading: true }) : figure(id, '–', missing);
   return [
     fromShifts('f-cov', () => figure('f-cov', `${totals.assigned} / ${totals.required}`, 'assigned / required', { spoken: `${totals.assigned} assigned of ${totals.required} required`, short: { label: SHORT['f-cov'], qualifier: '' } })),
     fromShifts('f-gap', () => figure('f-gap', `${totals.openPlaces} open`, `in ${totals.shiftsWithGap} of ${totals.shifts} shifts`, { icon: totals.openPlaces > 0 ? 'warning' : 'check', short: { label: SHORT['f-gap'], qualifier: `in ${totals.shiftsWithGap} of ${totals.shifts}` } })),

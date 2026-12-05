@@ -41,7 +41,7 @@ import { coverageOf } from './week-view';
                     <div class="detail">
                       @if (card.gap > 0) { <p>{{ card.gap }} free {{ card.gap === 1 ? 'slot' : 'slots' }}</p> }
                       <ul class="names">@for (name of card.names; track name.id) {
-                        <li [class.over]="name.over">@if (name.over) { <app-icon name="warning" [size]="14" /> }{{ name.displayName }}@if (name.over) { · over limit }</li>
+                        <li [class.over]="name.over">@if (name.over) { <app-icon name="warning" [size]="14" /> }<span>{{ name.displayName }}</span>@if (name.over) {&ngsp;<span class="flag">over limit</span>}</li>
                       }</ul>
                     </div>
                   }
@@ -78,6 +78,7 @@ import { coverageOf } from './week-view';
     .names { display: grid; margin: 0; padding: 0; list-style: none; }
     .names li { display: flex; align-items: center; gap: 4px; padding: 6px 0; border-bottom: 1px solid #edf0f4; font-weight: 600; overflow-wrap: anywhere; }
     .names li.over { color: #b42318; font-weight: 600; }
+    .flag { margin-left: auto; padding-left: 8px; font-size: 12px; line-height: 16px; white-space: nowrap; }
     .note { margin: 16px 0 0; font-size: 12px; line-height: 16px; color: #526176; text-align: center; }
   `,
 })

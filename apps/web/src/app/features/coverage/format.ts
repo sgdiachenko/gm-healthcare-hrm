@@ -46,11 +46,12 @@ export function isoWeek(weekStart: string): number {
 const weekEnd = (weekStart: string) => addDays(weekStart, 6);
 const spansTwoYears = (weekStart: string) => parts(weekStart).year !== parts(weekEnd(weekStart)).year;
 
-/** "30 Nov – 6 Dec 2026"; both years when the week spans two (AC-145, AC-344). */
+/** "30 Nov – 6 Dec 2026", "7 – 13 Dec 2026" within one month; both years when the week spans two (AC-145, AC-344). */
 export function weekRange(weekStart: string, alwaysYear = false): string {
   const end = weekEnd(weekStart);
   if (spansTwoYears(weekStart)) return `${dayMonth(weekStart)} ${parts(weekStart).year} – ${dayMonth(end)} ${parts(end).year}`;
-  return `${dayMonth(weekStart)} – ${dayMonth(end)}${alwaysYear ? ` ${parts(end).year}` : ''}`;
+  const from = parts(weekStart).month === parts(end).month ? `${parts(weekStart).day}` : dayMonth(weekStart);
+  return `${from} – ${dayMonth(end)}${alwaysYear ? ` ${parts(end).year}` : ''}`;
 }
 
 /** The one-line full-version label, without a time zone name (AC-145). */

@@ -21,7 +21,7 @@ let next = 0;
     input::placeholder { color: #526176; }
     input::-webkit-search-cancel-button { display: none; }
     input:focus-visible { outline: none; }
-    .field:focus-within { outline: 3px solid #167ac2; outline-offset: 1px; }
+    .field:focus-within { border-color: #175bb8; outline: 1px solid #175bb8; outline-offset: 0; }
     .clear { display: grid; place-items: center; width: var(--ctl, 32px); height: calc(var(--ctl, 32px) - 4px); border: 0; border-radius: 4px; background: transparent; color: #172334; }
     .count { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: #526176; }
   `,

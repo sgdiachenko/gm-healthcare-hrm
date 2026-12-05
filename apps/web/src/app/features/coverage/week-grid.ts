@@ -56,7 +56,7 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #edf0f4; min-width: 0; }
     .none { display: grid; place-items: center; min-height: 40px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f8fafc 0 8px, #f2f5f8 8px 16px); }
     .more .scroller { box-shadow: inset -12px 0 10px -10px rgba(23, 35, 52, .35); }
-    .cue { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: #526176; }
+    .cue { margin: 4px 14px 6px; font-size: 12px; line-height: 16px; color: #526176; }
   `,
 })
 export class WeekGrid {

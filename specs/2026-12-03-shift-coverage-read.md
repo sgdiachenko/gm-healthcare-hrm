@@ -1,6 +1,6 @@
 # Spec: Shift coverage, read side
 
-Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368) · Supersedes: none
+Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month) · Supersedes: none
 Covers approved IDs: FR-002, FR-003, FR-004, FR-006, FR-007; BR-001–BR-011; AC-001 (department selection), AC-002, AC-003 (domain part), AC-004–AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views); OPT-FR-01 (synthetic seed target only; product scope v0.2.2, CR-002). BR and AC wording is the v0.2.3 baseline (`docs/product/v0.2.3/`: BR-007, BR-010 and AC-019 reworded by CR-003).
 
 ## Context and covered requirements
@@ -314,7 +314,7 @@ Frames are private canvas assets listed in `docs/design-frames.md` (not reposito
 - SPEC-04-AC-142 Retired (revision 3): layout rule dropped.
 - SPEC-04-AC-143 [state-driven, must, verify: browser-mock; refines FR-003] WHILE the full version is shown, the week navigation shall be ordered current-week, previous-week, date range, next-week, in reading and focus order.
 - SPEC-04-AC-144 Retired (revision 3): layout rule dropped.
-- SPEC-04-AC-145 [ubiquitous, must, verify: unit; refines FR-003, AC-019, BR-010] The full-version week label shall show on one line the date range (with both years when the week spans two years) and the ISO 8601 week number (week 53 of 2026 included), as in "30 Nov – 6 Dec 2026 · Week 49", without a time zone name or offset.
+- SPEC-04-AC-145 [ubiquitous, must, verify: unit; refines FR-003, AC-019, BR-010] The full-version week label shall show on one line the date range (with both years when the week spans two years) and the ISO 8601 week number (week 53 of 2026 included), as in "30 Nov – 6 Dec 2026 · Week 49" and, (revision 10) for a week within one month, with the month named once, as in "7 – 13 Dec 2026 · Week 50", without a time zone name or offset.
 - SPEC-04-AC-146 [optional feature, should, verify: unit; refines AC-019, BR-010] WHERE the selected week contains a Berlin clock change, the column header of the change day shall show both offsets in order of occurrence.
 - SPEC-04-AC-147 [state-driven, must, verify: browser-mock; refines FR-007] WHILE the full version is shown, the context row and week summary shall wrap where they do not fit, without horizontal scroll, keeping the order department, week navigation, summary figures, team hours button.
 - SPEC-04-AC-148 [state-driven, must, verify: browser-mock; refines FR-007] WHILE the full version is shown, Tab order shall be department, week navigation, team hours button (600–1279), Day/Week switch (600–1023), calendar, panel.

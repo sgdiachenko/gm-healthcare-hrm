@@ -60,9 +60,11 @@ app-shift-details .body > app-data-region:has(+ .list) .bar:nth-child(n+4) { dis
 .cv.phone .cv-dept mat-select { border-color: var(--button); }
 .cv.phone .cv-week { width: 100%; }
 .cv.phone .cv-week .label { flex: 1; min-width: 0; }
-/* From 1024 the week controls stand at the right of the context row, and the calendar takes the height that is left. */
+/* From 600 the calendar takes the height that is left; from 1024 the week controls stand at the right of the context row. */
 @media (min-width: 1024px) {
   .cv .cv-context .cv-week { margin-left: auto; }
+}
+@media (min-width: 600px) {
   .cv .cv-main { display: flex; flex-direction: column; min-height: calc(100dvh - 48px - 28px); }
   .cv .cv-main app-calendar-region { display: flex; flex-direction: column; flex: 1; }
 }

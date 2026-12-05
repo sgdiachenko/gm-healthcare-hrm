@@ -85,7 +85,7 @@ await at(['AC-337', 'AC-338', 'AC-339'], 'week controls keep their width, share 
   assert.ok(Math.abs((week.y + week.height) - (dept.y + dept.height)) <= 1, 'same line at 1280');
   const next = await box(page.getByRole('button', { name: 'Next week' }));
   await page.getByRole('button', { name: 'Next week' }).click();
-  await page.getByText('7 Dec – 13 Dec 2026 · Week 50').or(page.getByText('7 – 13 Dec 2026 · Week 50')).first().waitFor();
+  await page.getByText('7 – 13 Dec 2026 · Week 50').first().waitFor();
   assert.equal(Math.round((await box(page.locator('.cv-week .label'))).width), 240);
   assert.equal(Math.round((await box(page.getByRole('button', { name: 'Next week' }))).x), Math.round(next.x), 'buttons keep their positions');
   await page.setViewportSize({ width: 600, height: 960 });
