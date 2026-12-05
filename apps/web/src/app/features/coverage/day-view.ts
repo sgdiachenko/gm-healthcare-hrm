@@ -20,8 +20,8 @@ type Mark = 'covered' | 'gap' | 'none';
   template: `
     <div class="picker" role="group" aria-label="Day of the week">
       @for (day of days(); track day.date) {
-        <button type="button" class="day" [class.sel]="day.date === day$()" [attr.aria-pressed]="day.date === day$()" [attr.aria-label]="dayName(day)" (click)="choose(day.date)">
-          <span class="wd">{{ weekday(day.date) }}</span><span class="dt">{{ monthDay(day.date) }}</span>
+        <button type="button" class="day" [class.sel]="day.date === day$()" [attr.aria-pressed]="day.date === day$()" [attr.aria-label]="dayLabel(day)" (click)="choose(day.date)">
+          <span class="wd">{{ weekday(day.date) }}</span>&ngsp;<span class="dt">{{ monthDay(day.date) }}</span>
           <span class="marks" aria-hidden="true">@for (mark of marks(day); track $index) {
             @switch (mark) { @case ('covered') { <app-icon name="check" [size]="12" /> } @case ('gap') { <app-icon name="warning" [size]="12" /> } @default { <app-icon name="dash" [size]="12" /> } }
           }</span>
@@ -107,7 +107,14 @@ export class DayView {
   }
   /** "Monday 30 Nov: Early covered, Late gap 2, Night no shift" (AC-179). */
   protected dayName(day: { date: string; shifts: readonly ShiftSummary[] }): string {
-    return `${weekdayName(day.date)} ${dayMonth(day.date)}: ${this.types.map((type) => `${typeLabel(type)} ${this.state(day, type)}`).join(', ')}`;
+    return `${weekdayName(day.date)} ${dayMonth(day.date)}: ${this.states(day)}`;
+  }
+  /** The accessible name starts with the button's visible text, "Mon 30 Nov" (WCAG 2.2 SC 2.5.3). */
+  protected dayLabel(day: { date: string; shifts: readonly ShiftSummary[] }): string {
+    return `${weekdayShort(day.date)} ${dayMonth(day.date)}: ${this.states(day)}`;
+  }
+  private states(day: { shifts: readonly ShiftSummary[] }): string {
+    return this.types.map((type) => `${typeLabel(type)} ${this.state(day, type)}`).join(', ');
   }
 
   protected gapText(shift: ShiftSummary): string {

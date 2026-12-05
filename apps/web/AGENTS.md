@@ -10,7 +10,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - Live build: `npm --prefix contracts run bundle && npm --prefix contracts run generate && npm --prefix apps/web run build`.
 - Mock build: same contract preparation, then `npm --prefix apps/web run build:mock`.
 - Static: `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`.
-- Tests: `npm --prefix apps/web test -- --watch=false`; with `start:mock` running, `npm --prefix apps/web run test:browser-mock`; with `start` on port 4201 running, `npm --prefix apps/web run test:browser-mock-errors` (intercepted requests) or `test:browser-live` (demo API required).
+- Tests: `npm --prefix apps/web test -- --watch=false`; with `start:mock` running, `npm --prefix apps/web run test:browser-mock`; with `start` on port 4201 running, `npm --prefix apps/web run test:browser-mock-errors` and `test:browser-coverage` (both intercept requests) or `test:browser-live` (demo API required); with `start:mock`, also `test:browser-coverage-mock`. Start the two dev servers one after the other: both sync the generated client. `HRM_ONLY=<regex>` runs matching assertions of `scripts/coverage/acceptance.mjs`.
 
 ## Map
 - `src/app/` — app shell; `shared/api/` adapts the generated client.

@@ -189,7 +189,7 @@ describe('calendar and panel (S10)', () => {
     const m = await mount({ width: 800 });
     await ready(m);
     await m.until(() => expect(m.all('.day')).toHaveLength(7));
-    expect(m.all('.day')[0]!.getAttribute('aria-label')).toBe('Monday 30 Nov: Early covered, Late no shift, Night gap 1');
+    expect(m.all('.day')[0]!.getAttribute('aria-label')).toBe('Mon 30 Nov: Early covered, Late no shift, Night gap 1');
     expect(text(m.q('#gaps-title'))).toBe('Open gaps this week (3 shifts)');
     m.q<HTMLButtonElement>('.gaps .cv-btn')!.click();
     await m.until(() => expect(m.q('app-drawer')).not.toBeNull());

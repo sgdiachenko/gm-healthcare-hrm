@@ -34,7 +34,7 @@ import { PersonEntry } from './ui/person-entry';
         }
       </div>
       <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
-      <div class="body" id="tab-body" role="tabpanel" [attr.aria-labelledby]="'tab-' + details.tab()">
+      <div class="body" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
         @if (details.tab() === 'assigned') {
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
@@ -73,7 +73,7 @@ import { PersonEntry } from './ui/person-entry';
     .ro { display: flex; gap: 6px; align-items: center; margin: 0; padding: 6px 16px; background: #f4f7fa; color: #526176; font-size: 12px; line-height: 16px; }
     .tabs { display: flex; gap: 4px; padding: 8px 16px 0; }
     .tab[aria-selected='true'] { background: #164f7b; border-color: #164f7b; color: #fff; }
-    app-name-search { padding: 0 16px; }
+    app-name-search { padding: 8px 16px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
     .list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .entry { padding: 8px 10px; border: 1px solid #d5dce5; border-radius: 6px; background: #fff; overflow-wrap: anywhere; }

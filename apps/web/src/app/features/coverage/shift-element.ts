@@ -37,9 +37,9 @@ import { Icon } from './ui/icon';
       }
     </button>`,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: flex; flex-direction: column; min-width: 0; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .el { display: grid; gap: 2px; width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid #8ea0b5; border-radius: 6px; background: #fff; color: #172334; text-align: left; font-size: 12px; line-height: 16px; }
+    .el { display: grid; flex: 1; align-content: start; gap: 2px; width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid #8ea0b5; border-radius: 6px; background: #fff; color: #172334; text-align: left; font-size: 12px; line-height: 16px; }
     .el.gap { border-style: dashed; border-color: #a35f00; background: #fffaf0; }
     .el.sel { box-shadow: 0 0 0 3px #164f7b; }
     .el:hover { background: #f3f6f9; }

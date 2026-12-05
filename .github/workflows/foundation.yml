@@ -84,6 +84,7 @@ jobs:
           done
           npm run test:browser-mock || { cat /tmp/hrm-web.log; exit 1; }
           npm run test:browser-mock-a11y || { cat /tmp/hrm-web.log; exit 1; }
+          npm run test:browser-coverage-mock || { cat /tmp/hrm-web.log; exit 1; }
         working-directory: apps/web
       - run: |
           npm run start -- --host 127.0.0.1 --port 4201 > /tmp/hrm-web-controlled.log 2>&1 &
@@ -94,4 +95,6 @@ jobs:
             sleep 1
           done
           npm run test:browser-mock-errors || { cat /tmp/hrm-web-controlled.log; exit 1; }
+          # Coverage acceptance: the live build with every API answer intercepted (browser-mock evidence).
+          npm run test:browser-coverage || { cat /tmp/hrm-web-controlled.log; exit 1; }
         working-directory: apps/web

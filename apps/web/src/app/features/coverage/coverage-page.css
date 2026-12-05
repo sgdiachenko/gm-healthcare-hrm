@@ -1,8 +1,8 @@
 /* Coverage views: common controls and the page frame. Widths 600, 1024, 1280 and height 700 only (SPEC-03-AC-66). */
 app-coverage-page { --ctl: 40px; display: block; }
 @media (min-width: 600px) { app-coverage-page { --ctl: 32px; } }
-.cv { display: grid; gap: 12px; align-items: start; font-size: 14px; line-height: 20px; }
-.cv .cv-main { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.cv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; font-size: 14px; line-height: 20px; }
+.cv .cv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-content: start; }
 .cv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--ctl); min-width: var(--ctl); padding: 0 12px; border: 1px solid #8ea0b5; border-radius: 6px; background: #fff; color: #172334; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
 .cv-btn:hover { background: #f3f6f9; }
 .cv-btn.icon { padding: 0; }
@@ -17,13 +17,20 @@ app-coverage-page { --ctl: 40px; display: block; }
 .cv-note { margin: 0; padding: 6px 10px; border-radius: 6px; background: #f4f7fa; color: #526176; }
 .cv-panel { display: flex; flex-direction: column; min-height: 0; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; overflow: hidden; }
 .cv.phone { max-width: 100%; }
+.cv-closing { margin: 4px 0 0; color: #526176; }
 .cv.phone .cv-context { display: grid; gap: 8px; }
 .cv.phone .cv-dept select { width: 100%; }
 .cv.phone .cv-week { width: 100%; }
 .cv.phone .cv-week .label { flex: 1; min-width: 0; }
+/* From 1024 the week controls stand at the right of the context row, and the calendar takes the height that is left. */
+@media (min-width: 1024px) {
+  .cv .cv-context .cv-week { margin-left: auto; }
+  .cv .cv-main { display: flex; flex-direction: column; min-height: calc(100dvh - 48px - 40px); }
+  .cv .cv-main app-calendar-region { display: flex; flex-direction: column; flex: 1; }
+}
 @media (min-width: 1280px) {
-  .cv.wide { grid-template-columns: minmax(0, 1fr) 380px; height: max(calc(100dvh - 48px - 40px), 520px); }
-  .cv.wide .cv-main { grid-template-rows: auto auto auto minmax(0, 1fr); height: 100%; min-height: 0; }
+  .cv.wide { grid-template-columns: minmax(0, 1fr) 380px; height: max(calc(100dvh - 48px - 40px), 472px); }
+  .cv.wide .cv-main { height: 100%; min-height: 0; }
   .cv.wide .cv-main app-calendar-region { min-height: 0; overflow: hidden; }
   .cv.wide .cv-panel { height: 100%; }
 }

@@ -52,7 +52,7 @@ import { WeekGrid } from './week-grid';
     </section>`,
   styles: `
     :host { display: block; min-height: 0; }
-    .cal { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
+    .cal { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
     h2 { margin: 0; font-size: 16px; line-height: 24px; }
     h2:focus { outline: none; }
@@ -61,7 +61,7 @@ import { WeekGrid } from './week-grid';
     .tab[aria-selected='true'] { background: #164f7b; border-color: #164f7b; color: #fff; }
     .panel { display: flex; flex-direction: column; min-height: 0; flex: 1; }
     .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-    app-week-grid { flex: 1; }
+    app-week-grid { display: flex; flex-direction: column; flex: 1; }
   `,
 })
 export class CalendarRegion {

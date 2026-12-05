@@ -17,7 +17,11 @@ export interface RegionCopy {
   readonly error: { readonly title: string; readonly explanation: string };
   readonly changed?: { readonly title: string; readonly explanation: string };
   readonly stale?: string;
+  /** Said instead of `error` when the mock has no example for the selection (SPEC-04-AC-116). */
+  readonly notInMock?: { readonly title: string; readonly explanation: string };
 }
+
+export const notInMockCopy = (what: string) => ({ title: `${what} not available in the mock`, explanation: 'The mock build has no example for this selection.' });
 
 /** The signals of a TanStack query result that decide a region state. */
 export interface QueryState<T> {

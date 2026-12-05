@@ -1,12 +1,13 @@
 import type { ShiftSummary, WorkloadResponse } from '../../shared/api/coverage-api';
 import { formatDuration } from '../../shared/time/berlin';
-import type { RegionCopy } from './region-view';
+import { RegionCopy, notInMockCopy } from './region-view';
 import { coverageOf } from './week-view';
 import { workloadFigures } from './workload-view';
 
 export const WORKLOAD_COPY: RegionCopy = {
   error: { title: 'Workload did not load', explanation: 'Planned hours and over-limit marks are not shown. Try again.' },
   stale: 'Workload may be out of date.',
+  notInMock: notInMockCopy('Workload is'),
 };
 
 export interface SummaryFigure {

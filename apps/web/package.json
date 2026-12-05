@@ -17,6 +17,8 @@
     "test:browser-mock-a11y": "node scripts/browser-mock-a11y.mjs",
     "test:browser-mock-errors": "node scripts/browser-mock-errors.mjs",
     "test:browser-live": "node scripts/browser-live-auth.mjs",
+    "test:browser-coverage": "node scripts/coverage/acceptance.mjs && node scripts/coverage/volume.mjs && node scripts/coverage/shell.mjs",
+    "test:browser-coverage-mock": "node scripts/coverage/mock.mjs",
     "pretypecheck": "npm run sync:contract",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint src",

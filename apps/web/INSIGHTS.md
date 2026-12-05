@@ -46,6 +46,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Tool & Library Notes
 
+### 2026-12-05 — Contract versions are strings in intercepted browser fixtures
+- **Context:** a generated 200-employee dataset in `scripts/coverage/support.mjs` rendered "did not load".
+- **Finding:** `version` and `shiftVersion` are strings; a numeric value fails the zod parse and looks like a failed read.
+- **Evidence:** `ListDepartmentShifts200Response.safeParse` reported `expected string, received number` at `version`.
+- **Action:** parse a hand-built fixture with the generated zod schema before debugging the UI.
+
 ### 2026-12-01 — Headless Chromium fires no tab focus or visibility events
 - **Context:** Live browser test for re-reading the session on tab activation.
 - **Finding:** In headless Chromium every page reports `visibilityState: 'visible'` and `document.hasFocus()`; `page.bringToFront()` fires neither `focus` nor `visibilitychange`. `--window-size` is in DIPs, so 200% zoom emulation needs `--force-device-scale-factor=2` with a 640×400 window for a 1280×800 device-pixel screen.
@@ -83,6 +89,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** Keep Inter self-hosted (SIL OFL, licence beside the file, Latin subset incl. German umlauts, no npm dependency); do not rely on a locally installed font.
 
 ## Recurring Errors & Fixes
+
+### 2026-12-05 — jsdom accepted focus and layout that a browser refuses
+- **Context:** first browser run of the coverage views after 247 green unit tests.
+- **Finding:** (1) `focus()` in a microtask right after closing the drawer failed, because `.cv-main` stayed `inert` until the next render; use `afterNextRender`. (2) A `display: grid` wrapper without `grid-template-columns: minmax(0, 1fr)` grew to the Week grid's min-content width and widened the page at 600–1023. (3) A parent rule `app-name-search { padding: 0 16px }` overrode the child's `:host` vertical padding. (4) Fixed `grid-template-rows` counted an optional child, so the `1fr` row stayed empty.
+- **Evidence:** `test:browser-coverage` first run; each fix has a named assertion in `scripts/coverage/acceptance.mjs`.
+- **Action:** run `test:browser-coverage` after any coverage layout or focus change.
 
 ### 2026-12-05 — A test that reads today's date passed in CI on Friday and failed on Saturday
 - **Context:** the drawer close test of `calendar-panel.spec.ts` on the demo week 2026-11-30.

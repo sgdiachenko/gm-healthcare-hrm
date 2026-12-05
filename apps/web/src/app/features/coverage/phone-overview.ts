@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CoverageController } from './coverage-controller';
 import { timeStatement } from './format';
-import { PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
+import { PHONE_CLOSING, PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
 import { queryRegion } from './region-view';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
@@ -53,7 +53,7 @@ import { coverageOf } from './week-view';
           }
         </ng-template>
       </app-data-region>
-      <p class="note">For schedule work, use a tablet or a computer.</p>
+      <p class="note">{{ closing }}</p>
     </section>`,
   styles: `
     :host { display: block; font-size: 14px; line-height: 20px; }
@@ -83,6 +83,7 @@ import { coverageOf } from './week-view';
 export class PhoneOverview {
   private readonly coverage = inject(CoverageController);
   protected readonly copy = PHONE_COPY;
+  protected readonly closing = PHONE_CLOSING;
 
   protected readonly plan = computed(() => queryRegion(this.coverage.shifts));
   protected readonly cards = computed(() => phoneCards(this.plan().data ?? [], this.coverage.over(), this.coverage.shift()?.id));

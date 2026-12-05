@@ -26,7 +26,7 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 | Spring Boot API | `services/core-api/` |
 | Flyway migrations | `services/core-api/src/main/resources/db/migration/`; demo seed in `db/seed/` |
 | Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata`; `demo` profile has `hrm-demo-pgdata` |
-| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs` |
+| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs`, `coverage/{acceptance,volume,shell,mock}.mjs` |
 
 ## Stack versions
 
@@ -53,7 +53,7 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | core-api | `services/core-api/` | `mvn -f services/core-api/pom.xml verify` (JUnit and Testcontainers PostgreSQL 19; mode `unit` / `api-live`); then from `services/core-api/`: `node src/test/contract/validate-responses.mjs target/live-auth-responses.json` and `node src/test/contract/validate-responses.mjs target/contract-spike-responses.json` (requires `npm --prefix contracts ci` and `run bundle` first) | `mvn -f services/core-api/pom.xml -Dtest=SchemaIntegrationTest test` |
 | database | `compose.yaml`, `services/core-api/src/main/resources/db/` | `docker compose config --quiet`; Flyway runs in core-api Testcontainers tests; from `services/core-api/`: `node scripts/check-uuids.mjs` | `docker compose --profile demo config --quiet` |
 | web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
-| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). CI installs Chromium. | Same commands |
+| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) and `test:browser-coverage-mock` (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` and `test:browser-coverage` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). CI installs Chromium. | Same commands |
 
 ## Evidence modes
 

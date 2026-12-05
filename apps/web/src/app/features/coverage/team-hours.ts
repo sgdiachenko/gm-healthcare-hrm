@@ -63,7 +63,7 @@ import { NoMatch } from './ui/no-match';
     h2:focus { outline: none; }
     .sub { margin: 0; color: #526176; }
     .close { padding: 0; width: var(--ctl, 32px); justify-content: center; }
-    app-name-search { padding: 0 16px; }
+    app-name-search { padding: 8px 16px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
     .group h3 { position: sticky; top: 0; z-index: 1; margin: 0; background: #fff; font-size: 14px; line-height: 20px; }
     .head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--ctl, 32px); border: 0; border-bottom: 1px solid #d5dce5; padding: 0; background: #fff; color: #172334; font-weight: 600; text-align: left; }

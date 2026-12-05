@@ -1,6 +1,6 @@
 # Evidence: Shift coverage, read side
 
-Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; next: wave W4, integrate then S14–S16, in a new session)
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; W4 part 1 done: frontend refactor and S14; next: W4 part 2, S15 and S16, in a new session)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
 
 ## Environment
@@ -43,14 +43,34 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 26 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 247 tests (130 before W3); new files `view-logic`, `grid-nav`, `coverage-page`, `calendar-panel`, `shift-details`, `team-hours`, `phone-overview` specs |
 | 27 | `test:browser-mock`, `test:browser-mock-a11y` with `start:mock` on 4300 after W3 | 0 | browser-mock | cached headless shell 1234 | no regression: 57 axe scans, 67 pixel checks; these scripts do not open `/coverage` yet (S14) |
 | 28 | Playwright probe (not a check): `/coverage` on `start:mock` at 1280x800, 1024x768, 800x900 and 390x844, screenshots in the scratchpad | n/a | manual | cached headless shell 1234 | document 800 high at 1280x800 and the grid not scrolling (scrollHeight 470 = clientHeight 470); no horizontal scroll at any size; used to fix `--ctl`, the day header space, the cell head wrapping and the mock-miss text |
+| 45 | `npm --prefix apps/web test -- --watch=false` on unchanged `21ea9b0`, 2026-12-05 | 1 | unit | Node 24.15.0 | 246/247: the Day view fell back to "today" when the drawer closed (AC-127); the hosted run of 2026-12-04 had passed by date. Fixed; the test pins the date and fails without the fix |
+| 46 | `npm --prefix apps/web test -- --watch=false` after the refactor and after S14 | 0 | unit | Node 24.15.0 | 255 tests: the 247 of W3 and 8 for the pure view models |
+| 47 | `test:browser-coverage` (first run) | 1 | browser-mock (intercepted) | headless shell 1234 | failing runs for real defects: focus lost after closing the drawer (`.cv-main` still inert), 48 px document scroll at 1280x560, Week view widening the page at 600–1023, no closing line on the phone not-available state, scrolling tab panel unreachable by keyboard, day button name without its visible text; no not-in-mock statement for calendar, workload, team hours and phone (`mock.mjs`, AC-116). All fixed |
+| 48 | `test:browser-coverage` (`acceptance.mjs`, `volume.mjs`, `shell.mjs`) on `start` 4201 | 0 | browser-mock (intercepted) | same | 72 + 5 + 7 named assertions; the scripts fail when an in-scope `verify: browser-mock` criterion has no named assertion |
+| 49 | `test:browser-coverage-mock` on `start:mock` 4300 | 0 | browser-mock | same | AC-113, 116, 299, 313, 314; SPEC-03-AC-50, 67 |
+| 50 | `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` | 0 | browser-mock | same | no regression; 57 axe scans |
+| 51 | `run typecheck`, `run lint`, `run build`, `run build:mock`; `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | initial bundle 526.30 kB under the 560 kB warning; coverage chunk 113.94 kB; `sign-in.css` 6.81 kB over its 6 kB warning; 98 harness tests |
+
+SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
 SPEC-04-AC-321 (non-blocking, measured by `ReadVolumeTest`, written to `target/coverage-read-timing.txt`): Mac OS X aarch64, 10 processors, 200 employees, 21 shifts; p95 of 20 warm requests: departments 2 ms, shifts 7 ms, workload 6 ms, employees 5 ms, candidates 10 ms. Measured against Testcontainers PostgreSQL with an in-JVM application, not the compose stack the criterion names.
+
+## W4 part 1: refactor, S14 and owner layout remarks (2026-12-05)
+
+Owner instructions for the wave: refactor the coverage frontend without behaviour change; raise the bundle warning to 560 kB; S14–S16; layout remarks; split after S14 if the token budget requires it. It was split.
+
+- Refactor: pure view models (`region-view`, `calendar-model`, `summary-model`, `shift-details-model`, `team-hours-model`, `phone-model`), `shift-details-controller`, `team-hours-controller`, one `ui/data-region` for every loading, failure, stale and retry-focus state, `person-entry`, `candidate-list`, `no-match`.
+- S14 limits for `plan-verifier`: every ID has a named assertion, but depth differs. NFR-4 does not drive day buttons or retry by keyboard; NFR-5 loading completion rests on the AC-239 announcement. German strings are put over the rendered English labels. "200% zoom" is emulated. SPEC-03-AC-72–74 set a long title in the DOM.
+- Mock build: `localStorage['hrm.mockExampleSet'] = 'overLimit'` selects the over-limit examples (AC-299).
+- Owner remarks applied now (guarded by the AC-140/346 assertion in `acceptance.mjs`): the calendar fills the height from 1024 and shift elements fill their cells; week controls stand at the right from 1024; the panel search field has gaps above and below.
+- Owner remarks and parity differences left for S16, seen against `coverage-1920-assigned`: text sizes and colours; large headcount, one name per line and status at the foot of a shift element; green and amber fill bars; type column heading and subtitles; calendar card header with legend; summary as one joined strip; department field with floating label; styled open list of the department select (no frame exists; needs a design decision); panel eyebrow "Selected shift", underline tabs with count badges, flat list rows.
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| Browser-live checks and full browser acceptance for coverage; layout-dependent criteria of S9–S13 (sizes, sticky headers, scroll cue, wrapping and ellipsis, 1280x800 rows, axe, German strings, reduced motion, focus visibility, AC-186 scroll reset) | jsdom cannot measure them | S14, S15 |
+| Browser-live checks for coverage | needs the demo API | S15 |
+| Hosted CI run of the new coverage browser steps | after the push | S15 session |
 | Compose demo start with V005 (existing volume V004 → V005) | not started on purpose until V005 is final (S15 precondition) | S15 |
 | SPEC-04-AC-321 on the compose stack | measured on Testcontainers only | S15 or accept |
 

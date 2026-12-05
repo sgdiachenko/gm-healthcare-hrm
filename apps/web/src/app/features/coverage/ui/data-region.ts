@@ -29,7 +29,7 @@ export class RegionContent<T> {
   template: `
     @switch (view().status) {
       @case ('loading') { <app-region-state kind="loading" [title]="copy().loading ?? ''" /> }
-      @case ('error') { <app-region-state kind="alert" [title]="copy().error.title" [explanation]="copy().error.explanation" [reference]="view().reference" (action)="again()" /> }
+      @case ('error') { <app-region-state kind="alert" [title]="failure().title" [explanation]="failure().explanation" [reference]="view().reference" (action)="again()" /> }
       @case ('changed') { <app-region-state kind="alert" [title]="copy().changed?.title ?? ''" [explanation]="copy().changed?.explanation ?? ''" actionLabel="Reload" (action)="again()" /> }
       @default {
         @if (view().stale && copy().stale; as stale) { <app-region-state kind="stale" [title]="stale" (action)="again()" /> }
@@ -46,6 +46,7 @@ export class DataRegion<T = undefined> {
   readonly retry = output<void>();
   protected readonly content = contentChild<RegionContent<T>>(RegionContent);
   protected readonly context = computed(() => ({ $implicit: this.view().data as T }));
+  protected readonly failure = computed(() => (this.view().notInMock && this.copy().notInMock) || this.copy().error);
   private readonly injector = inject(Injector);
 
   protected again(): void {

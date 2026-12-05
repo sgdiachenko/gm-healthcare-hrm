@@ -2,7 +2,7 @@ import type { WorkloadResponse } from '../../shared/api/coverage-api';
 import { formatDuration } from '../../shared/time/berlin';
 import { balanceText } from './format';
 import type { TeamGroup } from './panel-state';
-import type { RegionCopy, RegionStatus } from './region-view';
+import { RegionCopy, RegionStatus, notInMockCopy } from './region-view';
 import { filterByName, queryOf } from './search';
 import { TeamHoursEntry, TeamHoursGroups, isTeamOver } from './shift-view';
 
@@ -11,6 +11,7 @@ export const TEAM_COPY: RegionCopy = {
   error: { title: 'Team hours did not load', explanation: 'Hours per employee are not shown. Try again.' },
   changed: { title: 'Team hours changed', explanation: 'The team changed while you were looking. Reload to see current team hours.' },
   stale: 'Team hours may be out of date.',
+  notInMock: notInMockCopy('Team hours are'),
 };
 
 /** Both reads decide the region; employee sets that still differ after one refetch are a data change (SPEC-04-AC-85). */

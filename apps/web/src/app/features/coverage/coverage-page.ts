@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
 import { CoverageController } from './coverage-controller';
 import { isoWeek, weekLabel, weekRange } from './format';
 import { PanelState } from './panel-state';
+import { PHONE_CLOSING } from './phone-model';
 import { PhoneOverview } from './phone-overview';
 import { ShiftDetails } from './shift-details';
 import { TeamHours } from './team-hours';
@@ -63,6 +64,7 @@ import { AuthSession } from '../../shared/api/auth-session';
             }
           }
         }
+        @if (vp.phone() && page() !== 'ready') { <p class="cv-closing">{{ phoneClosing }}</p> }
       </div>
       @if (vp.layout() === 'wide' && page() === 'ready') {
         <aside class="cv-panel" [attr.aria-label]="hasShift() ? 'Shift details' : 'Team hours'">
@@ -86,6 +88,7 @@ export class CoveragePage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly page = this.coverage.page;
+  protected readonly phoneClosing = PHONE_CLOSING;
   protected readonly departmentId = this.coverage.departmentId;
   protected readonly departmentName = this.coverage.departmentName;
   protected readonly hasShift = computed(() => !!this.coverage.shift());
@@ -153,10 +156,11 @@ export class CoveragePage {
     this.panel.teamOpen.set(false);
     this.panel.query.set('');
     this.opener = null;
-    queueMicrotask(() => {
+    // After the render that takes `inert` off the page: an inert element cannot take focus.
+    afterNextRender(() => {
       if (opener?.isConnected) opener.focus();
       else this.focusShift(id);
-    });
+    }, { injector: this.injector });
   }
 
   private focusShift(id: string | null): void {

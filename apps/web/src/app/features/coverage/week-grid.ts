@@ -41,9 +41,9 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     </div>`,
   styles: `
     :host { display: block; min-height: 0; }
-    .frame { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; }
-    .scroller { overflow: auto; min-height: 0; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
-    .grid { display: grid; grid-template-columns: 64px repeat(7, minmax(148px, 1fr)); min-width: min-content; }
+    .frame { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .scroller { flex: 1; overflow: auto; min-height: 0; border: 1px solid #d5dce5; border-radius: 8px; background: #fff; }
+    .grid { display: grid; grid-template-columns: 64px repeat(7, minmax(148px, 1fr)); grid-template-rows: auto repeat(3, minmax(max-content, 1fr)); min-width: min-content; min-height: 100%; }
     @media (min-width: 1024px) { .grid { grid-template-columns: 72px repeat(7, minmax(0, 1fr)); } }
     .corner, .dh { position: sticky; top: 0; z-index: 3; background: #f4f7fa; border-bottom: 1px solid #d5dce5; }
     .corner { left: 0; z-index: 4; }
@@ -51,7 +51,7 @@ const KEYS = new Set<string>(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     .wd { font-weight: 600; color: #172334; }
     .off { display: block; }
     .rh { position: sticky; left: 0; z-index: 2; padding: 8px 6px; background: #f4f7fa; border-right: 1px solid #d5dce5; border-bottom: 1px solid #d5dce5; font-size: 12px; line-height: 16px; font-weight: 600; }
-    .cell { display: grid; align-content: start; gap: 3px; padding: 3px; border-bottom: 1px solid #e6ebf1; border-right: 1px solid #e6ebf1; min-width: 0; }
+    .cell { display: grid; grid-auto-rows: minmax(max-content, 1fr); gap: 3px; padding: 3px; border-bottom: 1px solid #e6ebf1; border-right: 1px solid #e6ebf1; min-width: 0; }
     .none { display: grid; place-items: center; min-height: 40px; border-radius: 6px; color: #526176; font-size: 12px; line-height: 16px; background: repeating-linear-gradient(135deg, #f4f7fa 0 6px, #e9eef4 6px 12px); }
     .more .scroller { box-shadow: inset -12px 0 10px -10px rgba(23, 35, 52, .35); }
     .cue { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: #526176; }
