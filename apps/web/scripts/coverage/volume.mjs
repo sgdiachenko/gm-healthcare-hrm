@@ -13,19 +13,21 @@ await check(['AC-316'], 'Assigned, Candidates and team hours of 200 employees ar
   const { page } = session;
   await loaded(page);
   const panel = page.locator('.cv-panel');
-  const reach = async (expected) => {
-    await page.waitForFunction((count) => document.querySelectorAll('.cv-panel .entry').length === count, expected);
+  // `view` names the list that must be on screen: the candidates and the team both have 200 entries.
+  const reach = async (view, expected) => {
+    await page.waitForFunction(([selector, count]) => document.querySelectorAll(`.cv-panel ${selector} .entry`).length === count, [view, expected]);
     await panel.locator('.body').evaluate((node) => { node.scrollTop = node.scrollHeight; });
     const gap = await panel.evaluate((node) => node.querySelector('.body').getBoundingClientRect().bottom - [...node.querySelectorAll('.entry')].at(-1).getBoundingClientRect().bottom);
     assert.ok(gap >= -1, `last of ${expected} entries reachable`);
     assert.equal(await panel.getByRole('button', { name: /more|next page/i }).count(), 0);
   };
   assert.equal(await page.locator('app-shift-element').count(), 21);
-  await reach(large.shifts[0].assignedHeadcount);
+  await reach('app-shift-details', large.shifts[0].assignedHeadcount);
   await panel.locator('#tab-candidates').click();
-  await reach(200);
+  await panel.locator('#g-eligible').waitFor();
+  await reach('app-shift-details', 200);
   await panel.getByRole('button', { name: 'Close shift details' }).click();
-  await reach(200);
+  await reach('app-team-hours', 200);
   await session.close();
 });
 
