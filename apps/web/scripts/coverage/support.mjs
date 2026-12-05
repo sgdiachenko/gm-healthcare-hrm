@@ -124,7 +124,7 @@ export async function check(ids, title, body) {
     await body();
     results.push({ ids, title, ok: true });
   } catch (error) {
-    const where = String(error.stack ?? '').match(/(acceptance|volume|shell|mock)\.mjs:\d+:\d+/g)?.slice(0, 2).join(' < ') ?? '';
+    const where = String(error.stack ?? '').match(/(acceptance|volume|shell|mock|live)\.mjs:\d+:\d+/g)?.slice(0, 2).join(' < ') ?? '';
     results.push({ ids, title, ok: false, error: `${where}\n    ${String(error.message ?? error).split('\n').slice(0, 12).join('\n    ')}` });
   }
 }

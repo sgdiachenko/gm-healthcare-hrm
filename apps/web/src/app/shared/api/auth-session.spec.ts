@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
@@ -77,6 +78,23 @@ describe('AuthSession revalidation (SPEC-02-AC-22)', () => {
     expect(auth.principal()).toBeNull();
     expect(queryClient.getQueryData(['departments'])).toBeUndefined();
     expect(navigate).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it.each([
+    ['ended session', () => ({ body: { code: 'AUTHENTICATION_REQUIRED' }, status: 401 })],
+    ['user switch', () => ({ body: timo, status: 200 })],
+  ])('leaves nothing the previous principal heard in the page: %s (SPEC-04-AC-110, AC-125)', async (_name, answer) => {
+    const announcer = TestBed.inject(LiveAnnouncer);
+    const said = () => document.querySelector('.cdk-live-announcer-element')?.textContent ?? '';
+    await announcer.announce('Mara-scoped shift, 2 of 3 assigned', 'polite');
+    expect(said()).toContain('2 of 3');
+    void announcer.announce('Mara-scoped selection still pending', 'polite');
+    const check = auth.revalidate();
+    const { body, status } = answer();
+    (await next('/auth/session')).flush(body, { status, statusText: '' });
+    await check;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(said()).toBe('');
   });
 
   it('keeps the current view when the check fails for another reason', async () => {

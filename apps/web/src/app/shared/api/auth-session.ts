@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -26,6 +27,7 @@ export class AuthSession {
   private readonly queryClient = inject(QueryClient);
   private readonly apiMode = inject(API_MODE);
   private readonly returnTarget = inject(ReturnTarget);
+  private readonly announcer = inject(LiveAnnouncer);
   // TanStack never fetches the session itself: the adapter reads it and writes it with setQueryData,
   // so every write passes the principal check in applySession().
   private readonly sessionQuery = injectQuery<Session | null>(() => ({
@@ -212,6 +214,8 @@ export class AuthSession {
       this.queryClient.removeQueries({ predicate: principalScoped });
     }
     this.queryClient.getMutationCache().clear();
+    // The live region outlives the views; an empty announcement also drops one that is still pending.
+    void this.announcer.announce('');
     this.queryClient.setQueryData<Session | null>(authSessionKey, null);
   }
   private clear(): void { this.newEpoch(); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }

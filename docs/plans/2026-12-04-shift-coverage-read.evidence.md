@@ -52,6 +52,11 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one 
 | 51 | `run typecheck`, `run lint`, `run build`, `run build:mock`; `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | initial bundle 526.30 kB under the 560 kB warning; coverage chunk 113.94 kB; `sign-in.css` 6.81 kB over its 6 kB warning; 98 harness tests |
 | 52 | Hosted CI on PR #14 at `ce9385d`, then the next fix commit | 1 | browser-mock (intercepted) | GitHub Actions, ubuntu | two races in the new scripts, not in the product: AC-226 read a skeleton that had left the document; AC-316 measured the candidates list while waiting for the team list. Both now wait for the named list |
 | 53 | Hosted CI on PR #14 at `34ea281`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `web` runs 72, 5, 7 and 6 named coverage assertions |
+| 54 | `npm --prefix apps/web run test:browser-coverage-live` (first run) against the rebuilt demo | 1 | browser-live | headless shell 1234 | real defect: the last screen-reader announcement (department, shift, counts) stayed in the live region after the session ended, also for the next user (SPEC-04-AC-110, AC-125). The other failures of this and the next two runs were wrong expectations in the new script (panel wording, an empty next week, AC-122 history) |
+| 55 | `npm --prefix apps/web test -- --watch=false` before and after the `auth-session.ts` fix | 1, 0 | unit | Node 24.15.0 | 2 new tests fail without the fix (pending announcement survives); 257 pass with it |
+| 56 | `run typecheck`, `run lint`, `run build:demo` | 0 | static | Node 24.15.0 | new `demo` build configuration (demo week 2026-11-30) used by `apps/web/Dockerfile`; initial bundle 541.93 kB (526.30 kB before: `LiveAnnouncer` moved into the initial chunk), under the 560 kB warning |
+| 57 | `test:browser-coverage-live` (`scripts/coverage/live.mjs`) and `test:browser-live` with `HRM_LIVE_URL=http://127.0.0.1:4200` | 0 | browser-live | demo stack (Docker 29.1.3, `postgres:19.0-alpine3.23`), headless shell 1234 | 6/6 named assertions: SPEC-04-AC-38, 41, 42, 110, 117, 124, 125; SPEC-02-AC-24, 40, 42, 43; SPEC-03-AC-3. Tab activation is dispatched. Reads only |
+| 58 | Demo volume migration: `flyway_schema_history` of `hrm-demo-pgdata` and `api-demo` startup log | n/a | api-live | demo stack | V001–V004 installed 2026-11-30, V005 installed 2026-12-04 23:01 UTC on the same volume; the startup observed in S15 logs "Successfully validated 5 migrations", schema 005. The upgrade itself ran at an earlier start, not observed in this session |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -71,9 +76,7 @@ Owner instructions for the wave: refactor the coverage frontend without behaviou
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| Browser-live checks for coverage | needs the demo API | S15 |
-| Compose demo start with V005 (existing volume V004 → V005) | not started on purpose until V005 is final (S15 precondition) | S15 |
-| SPEC-04-AC-321 on the compose stack | measured on Testcontainers only | S15 or accept |
+| SPEC-04-AC-321 on the compose stack | the compose seed is not the 200-employee dataset of AC-316; measured on Testcontainers only | owner accept (non-blocking) |
 
 ## AC status
 
@@ -108,6 +111,11 @@ W3 (S9–S13), single-agent. Implemented, with the unit-level behavior asserted 
 W3 deviations and notes: (1) AC-259 (an assigned employee missing from the candidates) reuses the controller's refetch-once-then-data-changed flow, so `versionState` covers both a version mismatch and a missing assigned employee. (2) Team hours refetches both reads once when workload and directory name different people, then shows data-changed (AC-85). (3) The "Berlin time" statement stands in the calendar header in the Week view and in the Day card in the Day view, so it appears once per surface (AC-341). (4) A mock miss on candidates reads "not available in the mock" (AC-116, AC-258). (5) The tablet Week view's "jump to gap" reveals the element without moving focus (AC-185). (6) Announcements (AC-239–241) use the CDK `LiveAnnouncer`; the shift announcement and candidate announcement are asserted, the clear-selection messages are not. (7) `--ctl` lives on `app-coverage-page` because the drawer renders outside the page frame. (8) Owner decision needed: the initial bundle is 527.08 kB against the 500 kB warning (no error); coverage code is lazy and the growth is the shared Angular chunk. Options: accept the warning, raise the warning budget in `angular.json` (integration owner file), or find the APIs behind the growth. Nothing was changed.
 
 W2 lane B notes: `/coverage` renders no region yet (S9). The default mock opens Cardiology first (server order, AC-39), which has no coverage example, so S9 shows the not-in-mock state there. The sign-in artwork inset changed and the brand tag became narrower; at 600x500 the password placeholder is cut off (for the S16 visual check). Sign-in contrast now passes at 1920x1080, which was an accepted finding of UI-SHELL-01.
+
+## W4 part 2: S15 and S16 (2026-12-05)
+
+- S15: the Docker demo build opens week 2026-11-30 through `build:demo`; any other live build opens the current Berlin week (plan, owner decision 2). Live script `test:browser-coverage-live`, not run in CI (needs the demo stack).
+- Deviation: a `docker compose --profile demo up` without a service name also recreated the non-demo `postgres` container, which then failed on port 5432; it was restored with `HRM_PG_PORT=55432` and is healthy. No volume was removed. Use `up --build -d web-demo`.
 
 ## Review ledger
 

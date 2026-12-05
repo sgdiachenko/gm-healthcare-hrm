@@ -6,6 +6,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Doesn't Work
 
+### 2026-12-05 — The CDK live announcer keeps principal data after sign-out
+- **Context:** first live coverage run: after a session ended, the next user's page still held the last announcement.
+- **Finding:** `LiveAnnouncer` writes into a root-level element that no view destroys, and `clear()` does not cancel a pending announcement; `announce('')` does both.
+- **Evidence:** `test:browser-coverage-live` AC-110 and AC-125 failed on the body text; two tests in `auth-session.spec.ts` fail without `clearPrincipal` announcing ''.
+- **Action:** clear every root-level sink (live region, overlay) where principal-scoped state is dropped.
+
 ### 2026-12-01 — Generated form body needs an explicit media type in Angular
 - **Context:** SPEC-02 live sign-in returned `AUTHENTICATION_FAILED` for valid synthetic `mara`, while a direct form-encoded API probe succeeded.
 - **Finding:** Orval's generated Angular call passes a native `URLSearchParams` body, but Angular HttpClient sent it with `Content-Type: application/json`; Spring rejected the otherwise correct form body.
