@@ -85,9 +85,9 @@ try {
     const element = document.querySelector('header');
     return { height: element.getBoundingClientRect().height, position: getComputedStyle(element).position, scrollPadding: getComputedStyle(document.documentElement).scrollPaddingTop };
   });
-  assert.equal(Math.round(header.height), 52, 'header is 52 px');
+  assert.equal(Math.round(header.height), 48, 'header is 48 px from 600');
   assert.equal(header.position, 'sticky', 'header is sticky');
-  assert.equal(header.scrollPadding, '52px', 'scroll padding equals the header height');
+  assert.equal(header.scrollPadding, '48px', 'scroll padding equals the header height');
   assert.equal(await page.locator('.brand').getAttribute('aria-label'), 'GM HWM, home');
   assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1, 'exactly one Sign out button');
   assert.equal(await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().width), 0, 'empty sidebar takes no width');
@@ -111,17 +111,12 @@ try {
   for (const width of [1920, 1440, 1280, 1024, 890, 768, 640]) {
     await page.setViewportSize({ width, height: 800 });
     const fit = await headerFit(width);
-    assert.deepEqual(fit, { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 52 }, `header at ${width} px`);
+    assert.deepEqual(fit, { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 48 }, `header at ${width} px`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByText('For the full scheduling workspace, use a screen at least 1024 px wide.').waitFor();
-  assert.deepEqual(await headerFit(390), { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 52 }, 'header at 390 px');
-  assert.equal(await page.getByRole('region', { name: /1024 px/ }).count(), 1, 'advisory is a labelled region');
-  assert.equal(await page.getByRole('alert').count(), 0, 'advisory is not an alert');
-  await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('region', { name: /1024 px/ }).waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => localStorage.getItem('hrm.viewportAdvisoryDismissed')), 'true', 'dismissal is one stored boolean');
+  assert.deepEqual(await headerFit(390), { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 56 }, 'header at 390 px');
+  assert.equal(await page.getByText(/1024 px/).count(), 0, 'no viewport advisory (SPEC-03-AC-51)');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   assert.equal(await page.getByLabel('Password', { exact: true }).inputValue(), '');
@@ -149,9 +144,7 @@ try {
     return Math.abs((left + right) / 2 - innerWidth / 2);
   }, selectors);
   assert.ok(await portraitCenterOffset(['.brand-art', '.brand-copy', '.portrait-foot']) <= 2, 'mobile lower branding should be centered');
-  await page.getByText('Sign-in works here.').waitFor();
-  await page.getByRole('button', { name: 'Dismiss screen size recommendation' }).click();
-  await page.getByText('Sign-in works here.').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByText(/Sign-in works here|wider screen/).count(), 0, 'no screen-size recommendation (SPEC-02-AC-39)');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await page.setViewportSize({ width: 768, height: 1024 });
   assert.equal((await page.locator('.mock-row .pill').textContent()).trim(), 'Mock data');
@@ -170,7 +163,7 @@ try {
   assert.equal(await reduced.locator('.brand-art').evaluate((element) => getComputedStyle(element).animationName), 'none');
   await reduced.close();
   assert.deepEqual(browserErrors, []);
-  console.log('Browser mock sign-in, validation, visibility, Enter, landing, logout and mobile guidance passed; MSW returned X-HRM-Data-Source: mock.');
+  console.log('Browser mock sign-in, validation, visibility, Enter, landing, logout and portrait layouts passed; MSW returned X-HRM-Data-Source: mock.');
 } finally {
   await browser.close();
 }

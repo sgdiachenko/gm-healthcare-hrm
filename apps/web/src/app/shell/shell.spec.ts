@@ -215,4 +215,22 @@ describe('Shell', () => {
     expect(el.querySelectorAll('select, input[type="checkbox"], [role="switch"]').length).toBe(0);
     expect([...el.querySelectorAll('button, a')].some((control) => /mode|mock|live/i.test(control.textContent ?? ''))).toBe(false);
   });
+
+  it('leaves focus where it is when only the query parameters change (SPEC-03-AC-53)', async () => {
+    const { fixture, el, router } = setup('authenticated');
+    await router.navigateByUrl('/home?week=2026-11-30');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const control = el.querySelector<HTMLButtonElement>('button.signout')!;
+    control.focus();
+    await router.navigateByUrl('/home?week=2026-12-07');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(control);
+    await router.navigateByUrl('/plain');
+    await router.navigateByUrl('/home');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('#page-title'));
+  });
 });

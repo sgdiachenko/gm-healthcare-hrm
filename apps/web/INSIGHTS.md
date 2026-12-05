@@ -4,7 +4,19 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Works
 
+### 2026-12-05 — Match frames from the board sources, not from the captures
+- **Context:** a first restyle judged from PNG frames still had wrong weights, shades and panel layout, and the owner saw it.
+- **Finding:** the canvas keeps every frame as `project/<name>.dc.html` with inline styles; opened with `file://` in Playwright it yields exact computed sizes, weights and colours, and a side-by-side picture with the app (logo blobs need a local substitute).
+- **Evidence:** second S16 pass in `docs/plans/2026-12-04-shift-coverage-read.evidence.md`.
+- **Action:** for a parity gate read the board source of each frame first and compare computed styles; captures alone are not enough.
+
 ## What Doesn't Work
+
+### 2026-12-05 — The CDK live announcer keeps principal data after sign-out
+- **Context:** first live coverage run: after a session ended, the next user's page still held the last announcement.
+- **Finding:** `LiveAnnouncer` writes into a root-level element that no view destroys, and `clear()` does not cancel a pending announcement; `announce('')` does both.
+- **Evidence:** `test:browser-coverage-live` AC-110 and AC-125 failed on the body text; two tests in `auth-session.spec.ts` fail without `clearPrincipal` announcing ''.
+- **Action:** clear every root-level sink (live region, overlay) where principal-scoped state is dropped.
 
 ### 2026-12-01 — Generated form body needs an explicit media type in Angular
 - **Context:** SPEC-02 live sign-in returned `AUTHENTICATION_FAILED` for valid synthetic `mara`, while a direct form-encoded API probe succeeded.
@@ -26,7 +38,37 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Codebase Patterns
 
+### 2026-12-05 — A coverage data region is `app-data-region` plus a pure view model
+- **Context:** calendar, summary, shift details, team hours and the phone overview each repeated loading, failure, stale and retry-focus markup.
+- **Finding:** `region-view.ts` maps a query to `RegionView`; `ui/data-region.ts` renders the states, runs `(retry)` and moves focus to `[focusTo]`. Content goes in `ng-template[appRegionContent]`, because projected content is created even while hidden. What a region shows is built in pure `*-model.ts` files; the stateful ones sit in component-level controllers.
+- **Evidence:** `presentation-models.spec.ts` and the unchanged W3 specs pass.
+- **Action:** add a region this way; do not call `app-region-state` or `keepFocusAfter` from a feature view.
+
+### 2026-12-05 — Coverage views switch on one `Viewport` service, and tests set its size
+- **Context:** SPEC-04 changes layout at 600, 1024 and 1280 px and at 700 px height, and jsdom has no `matchMedia`.
+- **Finding:** `shared/layout/viewport.ts` holds `width` and `height` signals from `window.innerWidth` and `resize`; its computed `layout`, `phone`, `drawer`, `dayViewOffered` and `short` are the only switches. A test calls `TestBed.inject(Viewport).set(w, h)` before mounting. CSS keeps the same four breakpoints, which `styles.spec.ts` enforces.
+- **Evidence:** `calendar-panel.spec.ts` resizes 1280 → 1100 → 1400 with a selected shift; the drawer opens and closes and the URL keeps the shift.
+- **Action:** Do not add `matchMedia` or a second breakpoint list in a component.
+
+### 2026-12-05 — The initial bundle warning is 560 kB
+- **Context:** shift coverage W3 raised the initial bundle from 496.74 kB to 527.08 kB, above the 500 kB warning, while every coverage module stayed in the lazy chunk.
+- **Finding:** the growth is the shared Angular framework chunk, which grows with the APIs the lazy route uses; the 1 MB error budget is unchanged.
+- **Evidence:** stash builds before and after W3; `ng build` after the W4 refactor reports 526.16 kB initial and a 112.80 kB coverage chunk.
+- **Action:** the owner raised `maximumWarning` to 560 kB (2026-12-05). If the warning returns, find what grew before raising it again.
+
 ## Tool & Library Notes
+
+### 2026-12-05 — A Material select in the lazy route grows the initial bundle
+- **Context:** S16 replaced the native department select with `mat-select`, without a form field.
+- **Finding:** the initial bundle grew from 541.92 to 574.23 kB (`@angular/forms` +20 kB, CDK +7 kB, rxjs and core +5 kB move into the shared chunk), over the 560 kB warning; the coverage chunk went from 114 to 274 kB. The overlay aligns to `.mat-mdc-select-trigger`, so field padding belongs on the trigger or the panel is offset and narrower.
+- **Evidence:** `ng build --stats-json` before and after (`dist/web/browser-stats.json`); `coverage-page.css`.
+- **Action:** measure the initial bundle when adding a Material control; in browser tests open `.cv-dept mat-select` and click a `.cv-dept-panel mat-option`.
+
+### 2026-12-05 — Contract versions are strings in intercepted browser fixtures
+- **Context:** a generated 200-employee dataset in `scripts/coverage/support.mjs` rendered "did not load".
+- **Finding:** `version` and `shiftVersion` are strings; a numeric value fails the zod parse and looks like a failed read.
+- **Evidence:** `ListDepartmentShifts200Response.safeParse` reported `expected string, received number` at `version`.
+- **Action:** parse a hand-built fixture with the generated zod schema before debugging the UI.
 
 ### 2026-12-01 — Headless Chromium fires no tab focus or visibility events
 - **Context:** Live browser test for re-reading the session on tab activation.
@@ -52,6 +94,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `lsof -iTCP:4200` showed the Docker proxy; the failing smoke run printed the old "Live API mode" text; running `start:mock` on 4300 with `HRM_MOCK_URL=http://127.0.0.1:4300/` passed. `docker compose --profile demo up --build -d web-demo` rebuilt the demo on 4200 for `test:browser-live` (it also recreated `api-demo`; volumes untouched).
 - **Action:** Use another port plus `HRM_MOCK_URL` for mock runs while the demo stack is up, and rebuild `web-demo` before `test:browser-live` so it tests the current code.
 
+### 2026-12-05 — In the mock dev server `page.goto('/coverage')` is intercepted and answered 500
+- **Context:** a Playwright probe opened `/coverage?department=…` directly on `start:mock`.
+- **Finding:** MSW intercepts the navigation request (`GET /coverage?…`) and reports "no matching request handler" with a 500, because the page URL is not an API path; reaching the route by clicking the link on `/home` works. The `/@ng/component` lines in the console are `ng serve` hot-reload requests, not app errors.
+- **Evidence:** probe console output; client-side navigation produced the full coverage screen with zero real errors.
+- **Action:** in mock browser scripts sign in and navigate in the app; ignore `/@ng/component` MSW noise.
+
 ### 2026-12-02 — Inter was declared in CSS but no font file was ever shipped
 - **Context:** The owner compared the shell header with the Claude Design mockups and saw different type.
 - **Finding:** `styles.css` listed `Inter` first in the stack, but there was no `@font-face` or font link and Inter was not installed on the development machine, so the system font rendered (the mockups load Inter from Google Fonts).
@@ -60,7 +108,47 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-05 — A scroll list inside a button needs absolute positioning and a keyboard path
+- **Context:** SPEC-04-AC-366, every assigned name inside a calendar shift element.
+- **Finding:** the list must not size the grid row: a relative wrapper with an absolutely positioned scroller does that. axe `scrollable-region-focusable` flags it because the button, not the list, is focusable; the wheel scrolls it in Chromium, Firefox and WebKit.
+- **Evidence:** `shift-element.ts`; the AC-366 assertion and the narrow axe exclusion in `scripts/coverage/acceptance.mjs`.
+- **Action:** keep one Tab stop and scroll from the focused element with Page Up/Down; do not widen the axe exclusion.
+
+### 2026-12-05 — jsdom accepted focus and layout that a browser refuses
+- **Context:** first browser run of the coverage views after 247 green unit tests.
+- **Finding:** (1) `focus()` in a microtask right after closing the drawer failed, because `.cv-main` stayed `inert` until the next render; use `afterNextRender`. (2) A `display: grid` wrapper without `grid-template-columns: minmax(0, 1fr)` grew to the Week grid's min-content width and widened the page at 600–1023. (3) A parent rule `app-name-search { padding: 0 16px }` overrode the child's `:host` vertical padding. (4) Fixed `grid-template-rows` counted an optional child, so the `1fr` row stayed empty.
+- **Evidence:** `test:browser-coverage` first run; each fix has a named assertion in `scripts/coverage/acceptance.mjs`.
+- **Action:** run `test:browser-coverage` after any coverage layout or focus change.
+
+### 2026-12-05 — A test that reads today's date passed in CI on Friday and failed on Saturday
+- **Context:** the drawer close test of `calendar-panel.spec.ts` on the demo week 2026-11-30.
+- **Finding:** the Day view reset to "today" when the selection was cleared, so the closed Friday shift was gone and focus had no target (a real AC-127 defect). It only showed when today was another day of that week.
+- **Evidence:** 246/247 on unchanged `21ea9b0` on 2026-12-05; the test now pins the date with `vi.useFakeTimers({ toFake: ['Date'] })` and fails without the `day-view.ts` fix.
+- **Action:** pin the date in any test or browser script whose view depends on today.
+
+### 2026-12-05 — A template reference variable hides the component member of the same name
+- **Context:** `#search` on `<app-name-search>` next to a `search()` `viewChild` signal in the same template.
+- **Finding:** the template variable wins, so `search()?.clear()` failed with TS2349 ("NameSearch has no call signatures"); the same applies to `#title` and a `title` member.
+- **Evidence:** `ng build` error at `team-hours.ts`; a `clearSearch()` method and no reference variable fixed it.
+- **Action:** name `viewChild` signals and template references differently, or skip the reference when the query is by type.
+
+### 2026-12-05 — Custom properties for control height must be set above the drawer
+- **Context:** the drawer is rendered after the `.cv` page frame, not inside it, and `.cv-btn` used `height: var(--ctl)`.
+- **Finding:** with `--ctl` defined on `.cv`, drawer buttons got no height (`var()` without a fallback is invalid at computed time), so tabs and the close button rendered at content height.
+- **Evidence:** a screenshot at 800x900 showed small tabs; defining `--ctl` on `app-coverage-page` fixed it.
+- **Action:** define shared custom properties on the page host element, not on an inner wrapper.
+
+### 2026-12-04 — Sign-in brand panel contrast depends on the artwork inset
+- **Context:** removing the artwork-only media rules (SPEC-02-AC-51) and moving to the 12/16 type scale.
+- **Finding:** without the old 1024–1440 inset the heart sits under `.brand-copy h2` (1.4:1 at 1440), and a 12 px, widely tracked `.brand-tag` overflows the 400 px panel at 1024. One inset (`14% 0 32%`) for the two-column layout and a narrower tag pass every viewport, 1920x1080 included, so the failure of 2026-12-02 no longer applies.
+- **Evidence:** `test:browser-mock-a11y` with 1920x1080 and the R2 viewports: 57 axe scans, 67 pixel checks, minimum 5.6:1.
+- **Action:** run `test:browser-mock-a11y` after any sign-in layout or type change; it scrolls brand text into view before clipping.
+
 ## Session Notes
+
+- 2026-12-05 — Shift coverage W3 (S9–S13): regions, panel and drawer, team hours, phone overview; unit 247. The initial bundle grew from 496.74 kB to 527.08 kB while every coverage module stays in the lazy chunk (a stash build before and after confirmed it): the shared framework chunk grows with the Angular APIs the lazy route uses.
+
+- 2026-12-04 — Shift coverage W2 lane B: shell and sign-in R2, return target, auth epoch (closes sign-in F11), coverage data layer; unit 130, browser-mock and intercepted scripts pass.
 
 - 2026-12-01 — Closed SPEC-02-AC-13/22/32/34: axe/focus/zoom browser audit, cross-tab session revalidation, CI typecheck sync fix.
 - 2026-12-02 — UI-SHELL-01 (SPEC-03): shell implemented and checked (unit, lint, builds, browser-mock, browser-live); architecture and security reviews done, plan-verifier verdict PARTIAL; owed AC-37 manual contrast review and the owner decisions in the evidence file (AC-36 order, AC-19/47 sentence placement, tooltip wording).

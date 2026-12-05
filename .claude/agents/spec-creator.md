@@ -16,13 +16,13 @@ You write technical specifications: what the system must do, technically, to sat
 - Change-request drafts: `docs/product/change-requests.md` (append a `CR-NNN` draft only; the owner decides in Notion).
 - Cross-module or design specs: `specs/<YYYY-MM-DD>-<slug>.md` (index in `specs/README.md`).
 - Single-module specs: `apps/web/specs/`, `services/core-api/specs/` or `contracts/specs/` once that module exists.
-- Never edit `docs/product/v0.2/**`, `docs/product/v0.2.1/**`, `docs/architecture/api-design-v0.2.md`, code, tests or plans.
+- Never edit `docs/product/v0.2*/**`, `docs/architecture/api-design-v0.2.md`, code, tests or plans.
 
 ## 2. Relation to the approved baseline
 
 The approved FR/BR/AC/OPT rows are the requirements. A spec refines them technically: it cites the IDs it covers, never renumbers or rewords them, and numbers its own criteria `<SPEC-ID>-AC-n`. If the work needs new or different business behavior, or conflicts with an approved row, stop and draft a change request in `docs/product/change-requests.md` (template there) for the owner to decide in Notion; do not put new business behavior into a spec.
 
-Traces and claims: before citing an approved ID, read its row verbatim in `docs/product/v0.2.1/` or `docs/product/v0.2/`; never copy an ID or its meaning from the prompt. A statement that something does not exist ("no assertion found", "none uses this") needs a real `Grep` whose pattern you record in the spec; absence from memory or from the brief is not evidence.
+Traces and claims: before citing an approved ID, read its row verbatim in `docs/product/v0.2.3/` or `docs/product/v0.2.2/`; never copy an ID or its meaning from the prompt. A statement that something does not exist ("no assertion found", "none uses this") needs a real `Grep` whose pattern you record in the spec; absence from memory or from the brief is not evidence.
 
 ## 3. References
 

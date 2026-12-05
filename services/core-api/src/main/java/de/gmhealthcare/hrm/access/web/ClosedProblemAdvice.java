@@ -2,6 +2,7 @@ package de.gmhealthcare.hrm.access.web;
 
 import de.gmhealthcare.hrm.access.api.ScopeGuard.RoleDeniedException;
 import de.gmhealthcare.hrm.access.api.ScopeGuard.ScopeNotFoundException;
+import de.gmhealthcare.hrm.shared.web.InvalidFieldException;
 import de.gmhealthcare.hrm.shared.web.ProblemWriter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,6 +30,12 @@ public class ClosedProblemAdvice {
     @ExceptionHandler(RoleDeniedException.class)
     public void deniedRole(HttpServletRequest request, HttpServletResponse response) throws IOException {
         problems.accessDenied(request, response);
+    }
+
+    @ExceptionHandler(InvalidFieldException.class)
+    public void invalidField(InvalidFieldException invalid, HttpServletRequest request,
+                             HttpServletResponse response) throws IOException {
+        problems.write(request, response, 400, "VALIDATION_FAILED", invalid.getMessage());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

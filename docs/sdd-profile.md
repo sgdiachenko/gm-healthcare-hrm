@@ -5,14 +5,15 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 ## Orchestration
 
 - One orchestrator: [HRM delivery workflow](harness/delivery.md), invoked as `/hrm-delivery` in Claude Code or `$hrm-delivery` in Codex. The main session plans, implements, runs checks and integrates.
-- The approved snapshots under `docs/product/v0.2.1/` (feature specification) and `docs/product/v0.2/` (product scope, business rules) are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
+- The approved snapshots under `docs/product/v0.2.3/` (feature specification and business rules) and `docs/product/v0.2.2/` (product scope) are the specification. Slices reference their FR, BR and AC IDs; they never create new requirement IDs or a parallel spec.
+- Design frames and screenshots are not committed. Keep them as private canvas assets and list them in [design-frames.md](design-frames.md); images that `README.md` shows are public GitHub attachments, not files in Git.
 - All role and skill instructions live in this repository. Claude Code discovers `.claude/agents/` and `.claude/skills/`; Codex discovers links to the same skills under `.agents/skills/` and project roles under `.codex/agents/`. Project Claude settings disable the `gm-ai-marketplace-angular-nestjs` plugins (`sdd-engineering`, `architecture-review`, `engineering-paved-path`, `research-tools`) so only the in-repo versions load there. Start HRM sessions without `--add-dir` to other repositories unless a task compares their harness.
 
 ## Paths
 
 | What | Path |
 | --- | --- |
-| Approved baseline | `docs/product/v0.2.1/` (feature specification), `docs/product/v0.2/` (product scope, business rules) (business source: Notion) |
+| Approved baseline | `docs/product/v0.2.3/` (feature specification and business rules), `docs/product/v0.2.2/` (product scope) (business source: Notion) |
 | Changes to approved requirements | `docs/product/change-requests.md` |
 | Technical specs | `specs/` |
 | Documentation index | `docs/README.md` |
@@ -25,7 +26,7 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 | Spring Boot API | `services/core-api/` |
 | Flyway migrations | `services/core-api/src/main/resources/db/migration/`; demo seed in `db/seed/` |
 | Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata`; `demo` profile has `hrm-demo-pgdata` |
-| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs` |
+| Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs`, `coverage/{acceptance,volume,shell,mock,live}.mjs` |
 
 ## Stack versions
 
@@ -52,7 +53,7 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | core-api | `services/core-api/` | `mvn -f services/core-api/pom.xml verify` (JUnit and Testcontainers PostgreSQL 19; mode `unit` / `api-live`); then from `services/core-api/`: `node src/test/contract/validate-responses.mjs target/live-auth-responses.json` and `node src/test/contract/validate-responses.mjs target/contract-spike-responses.json` (requires `npm --prefix contracts ci` and `run bundle` first) | `mvn -f services/core-api/pom.xml -Dtest=SchemaIntegrationTest test` |
 | database | `compose.yaml`, `services/core-api/src/main/resources/db/` | `docker compose config --quiet`; Flyway runs in core-api Testcontainers tests; from `services/core-api/`: `node scripts/check-uuids.mjs` | `docker compose --profile demo config --quiet` |
 | web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
-| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). CI installs Chromium. | Same commands |
+| e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) and `test:browser-coverage-mock` (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` and `test:browser-coverage` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). With the demo stack (`docker compose --profile demo up --build -d web-demo`): `npm --prefix apps/web run test:browser-coverage-live`, and `test:browser-live` with `HRM_LIVE_URL=http://127.0.0.1:4200` (`browser-live`; not in CI). CI installs Chromium. | Same commands |
 
 ## Evidence modes
 

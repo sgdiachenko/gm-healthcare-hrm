@@ -16,7 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** Re-reads role, enablement and department scope for every protected request. */
 public final class AccessFilter extends OncePerRequestFilter {
     public static final String USER_ID = "hrm.userId";
-    public static final String CALLER = "hrm.caller";
+    public static final String CALLER = CallerSnapshot.ATTRIBUTE;
     private final AccessService access;
     private final ProblemWriter problems;
 

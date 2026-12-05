@@ -15,7 +15,7 @@ If there is no concrete question, or scope, term, time frame or authoritative so
 
 ## 2. Where to look (stop when answered with adequate evidence)
 
-1. **This repository.** `AGENTS.md` → `docs/kickoff.md` (read-by-task table) → the approved rows in `docs/product/v0.2.1/` and `docs/product/v0.2/` → `docs/architecture/api-design-v0.2.md` (section 11 first) → ADRs → `docs/plans/` → module `AGENTS.md` and `INSIGHTS.md` → code and tests. Approved snapshots are requirements; code and tests are evidence of what exists. Never read `.env`.
+1. **This repository.** `AGENTS.md` → `docs/kickoff.md` (read-by-task table) → the approved rows in `docs/product/v0.2.3/` (feature specification, business rules) and `docs/product/v0.2.2/` (product scope) → `docs/architecture/api-design-v0.2.md` (section 11 first) → ADRs → `docs/plans/` → module `AGENTS.md` and `INSIGHTS.md` → code and tests. Approved snapshots are requirements; code and tests are evidence of what exists. Never read `.env`.
 2. **Project Notion** (business knowledge; Git is engineering truth): `notion-search` then `notion-fetch` on hits. Use only if the tools are in your list; on an auth error, record it and move on.
 3. **Official vendor documentation**: Spring Boot, Spring Security, Spring Data JPA, Hibernate, Flyway, PostgreSQL, Testcontainers, Timefold Solver, Angular, Angular Material, TanStack Query, OpenAPI, Playwright, Claude Code.
 4. **Other web sources**, lower confidence, dated.

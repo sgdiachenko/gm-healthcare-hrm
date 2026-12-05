@@ -17,5 +17,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["generated/**/*.ts", "mock/**/*.ts", "test/**/*.ts"]
+  "include": ["fixtures/**/*.ts", "generated/**/*.ts", "mock/**/*.ts", "test/**/*.ts"]
 }

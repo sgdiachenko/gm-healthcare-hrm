@@ -5,7 +5,7 @@ description: Ubiquitous language, bounded contexts and DDD-lite rules for GM Hea
 
 # DDD conventions (HRM)
 
-Terms come from the approved business rules (`docs/product/v0.2/business-rules-v0.2.md`, Core vocabulary) and API design v0.2. Glossary and context map: `references/glossary-and-contexts.md`. Do not invent product requirements or synonyms.
+Terms come from the approved business rules (`docs/product/v0.2.3/business-rules-v0.2.3.md`, Core vocabulary) and API design v0.2. Glossary and context map: `references/glossary-and-contexts.md`. Do not invent product requirements or synonyms.
 
 ## Rules
 

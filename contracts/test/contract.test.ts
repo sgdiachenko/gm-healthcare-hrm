@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkAllSchemas, checkEnums, checkExampleOrders, checkExampleSchemas, checkExamples, checkFixture, checkHeaders, checkLocation,
   checkMatrix, checkOperationSet, checkProblemHeaderRules, checkProblemResponses, checkProposalStale, checkProposalStaleInline,
-  checkResultInvariants, checkSchemas, checkSharedErrorComponents, checkStatusKeys, checkValidationDetails, clone, loadSpec, type Spec,
+  checkResultInvariants, checkSchemas, checkSharedErrorComponents, checkStatusKeys, checkValidationDetails, checkWeekStates, clone, loadSpec, type Spec,
 } from './support/checks.ts';
 import { ENUMS, MATRIX, OPERATIONS } from './support/expected.ts';
 
@@ -61,8 +61,27 @@ const cases: Array<{ name: string; check: (s: Spec) => string[]; breakIt: (s: Sp
     breakIt: (s) => { s['components']['headers']['RetryAfter'].examples = { a: { value: 'zero' } }; } },
   { name: 'round 2: every 200 example of the list operations follows DM-27 (AC-452)', check: checkExampleOrders,
     breakIt: (s) => { path(s, '/departments/{departmentId}/employees').responses['200'].content['application/json'].examples.unsorted = { value: [...example(s, 'EmployeesIcu')].reverse() }; } },
-  { name: 'round 2: the shift list carries the minutes of the workload example', check: checkResultInvariants,
+  { name: 'CR-003: each workload example counts the whole shifts that start in its week, per employee', check: checkWeekStates,
     breakIt: (s) => { example(s, 'WorkloadIcuWeek').employees[1].plannedMinutes += 480; } },
+  { name: 'CR-003: minutes clipped at the week end are rejected (Sunday night counted as 120)', check: checkWeekStates,
+    breakIt: (s) => {
+      const night = example(s, 'ShiftsIcuWeekBeforeConfirmation').find((x: any) => x.id.endsWith('007'));
+      example(s, 'WorkloadIcuWeekBeforeConfirmation').employees.find((e: any) => e.employeeId === night.assignedEmployees[0].id).plannedMinutes -= 360;
+    } },
+  { name: 'CR-003: the Sunday night shift does not count in the following week', check: checkWeekStates,
+    breakIt: (s) => { example(s, 'WorkloadIcuNextWeek').employees[0].plannedMinutes = 360; } },
+  { name: 'CR-003: a shift of the previous week is not listed in the next one', check: checkWeekStates,
+    breakIt: (s) => { example(s, 'ShiftsIcuNextWeek').push(clone(example(s, 'ShiftsIcuWeekBeforeConfirmation').at(-1))); } },
+  { name: 'CC-1: assigned employees match the assigned headcount', check: checkWeekStates,
+    breakIt: (s) => { example(s, 'ShiftsIcuWeek')[0].assignedEmployees.pop(); } },
+  { name: 'CC-1: assigned employees follow the name order', check: checkExampleOrders,
+    breakIt: (s) => { example(s, 'ShiftsIcuWeek')[0].assignedEmployees.reverse(); } },
+  { name: 'SPEC-01-AC-487: workload changes add whole minutes in the job week', check: checkResultInvariants,
+    breakIt: (s) => { example(s, 'OptimizationResultFeasible').workloadChanges[1].afterPlannedMinutes = 1080; } },
+  { name: 'CC-2: a candidate example carries the workload and limit of its state', check: checkFixture,
+    breakIt: (s) => { example(s, 'CandidatesOverLimitNight').candidates[0].workloadByWeek[0].weeklyPlannedLimitMinutes = 2400; } },
+  { name: 'SPEC-04-AC-312: shifts other than the fixture night require 24–36 staff', check: checkFixture,
+    breakIt: (s) => { example(s, 'ShiftsIcuWeekBeforeConfirmation')[0].requiredHeadcount = 1; } },
   { name: 'round 3: AC-477 — staff already on the target shift are OVERLAP with projected = current', check: checkFixture,
     breakIt: (s) => { example(s, 'CandidatesIcuNight').candidates.find((c: any) => c.employee.displayName === 'David Wagner').workloadByWeek[0].projectedPlannedMinutes = 1440; } },
   { name: 'round 3: null via `const` or `enum` is rejected too', check: checkAllSchemas,

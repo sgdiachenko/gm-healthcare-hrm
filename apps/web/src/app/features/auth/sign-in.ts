@@ -2,6 +2,7 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { AuthSession } from '../../shared/api/auth-session';
+import { ReturnTarget } from '../../shared/api/return-target';
 import { API_MODE } from '../../shared/mode/api-mode';
 import { MockPill } from '../../shared/mode/mock-pill';
 
@@ -9,6 +10,7 @@ import { MockPill } from '../../shared/mode/mock-pill';
 export class SignIn implements OnDestroy {
   protected readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
+  private readonly returnTarget = inject(ReturnTarget);
   protected readonly mock = inject(API_MODE) === 'mock';
   protected readonly model = signal({ username: '', password: '' });
   protected readonly loginForm = form(this.model, (path) => {
@@ -18,7 +20,6 @@ export class SignIn implements OnDestroy {
   });
   protected readonly reveal = signal(false);
   protected readonly submitted = signal(false);
-  protected readonly showViewportHint = signal(true);
 
   ngOnDestroy(): void { this.model.update((value) => ({ ...value, password: '' })); }
   protected usernameError(): string | null {
@@ -43,12 +44,12 @@ export class SignIn implements OnDestroy {
       const success = await this.auth.login(username.trim(), password);
       if (success) {
         this.model.update((value) => ({ ...value, password: '' }));
-        await this.router.navigateByUrl('/home');
+        await this.router.navigateByUrl(this.returnTarget.consume());
       }
     });
   }
   protected async retry(): Promise<void> {
     await this.auth.retryRestore();
-    if (this.auth.status() === 'authenticated') await this.router.navigateByUrl('/home');
+    if (this.auth.status() === 'authenticated') await this.router.navigateByUrl(this.returnTarget.consume());
   }
 }

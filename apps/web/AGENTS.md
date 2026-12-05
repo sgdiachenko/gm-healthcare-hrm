@@ -10,7 +10,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - Live build: `npm --prefix contracts run bundle && npm --prefix contracts run generate && npm --prefix apps/web run build`.
 - Mock build: same contract preparation, then `npm --prefix apps/web run build:mock`.
 - Static: `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`.
-- Tests: `npm --prefix apps/web test -- --watch=false`; with `start:mock` running, `npm --prefix apps/web run test:browser-mock`; with `start` on port 4201 running, `npm --prefix apps/web run test:browser-mock-errors` (intercepted requests) or `test:browser-live` (demo API required).
+- Tests: `npm --prefix apps/web test -- --watch=false`; with `start:mock` running, `npm --prefix apps/web run test:browser-mock`; with `start` on port 4201 running, `npm --prefix apps/web run test:browser-mock-errors` and `test:browser-coverage` (both intercept requests) or `test:browser-live` (demo API required); with `start:mock`, also `test:browser-coverage-mock`. With the Docker demo: `test:browser-coverage-live`. The demo image builds with `build:demo` (demo week). Start the two dev servers one after the other: both sync the generated client. `HRM_ONLY=<regex>` runs matching assertions of `scripts/coverage/acceptance.mjs`.
 
 ## Map
 - `src/app/` — app shell; `shared/api/` adapts the generated client.
@@ -18,15 +18,20 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - `src/environments/` — build-selected mock/live mode.
 - `public/mockServiceWorker.js` — MSW 3.0.8 browser worker.
 - `public/fonts/` — self-hosted Inter (variable woff2, SIL OFL licence beside it); loaded by the `@font-face` in `src/styles.css`.
-- `src/app/shell/` — layout route component for every authenticated route: skip link, sticky header, empty sidebar region, route title strategy and narrow-viewport advisory; the guard lives on the parent route. — ADR-0007, SPEC-03
+- `src/app/shell/` — layout route component for every authenticated route: skip link, sticky header, empty sidebar region and route title strategy; the guard lives on the parent route. — ADR-0007, SPEC-03
 - `src/app/shared/mode/` — build-time API mode token and the shared Mock pill (Live renders nothing; no runtime switch). — ADR-0007, CR-001
-- `src/app/features/auth/` — sign-in and temporary protected landing; `shared/api/auth-session.ts` owns the session query, CSRF and principal cache clearing. — ADR-0006, SPEC-02
+- `src/app/features/auth/` — sign-in and temporary protected landing; `shared/api/auth-session.ts` owns the session query, CSRF, the auth epoch and principal cache clearing; `shared/api/return-target.ts` keeps the route to reopen after sign-in. — ADR-0006, SPEC-02 R1
+- `src/app/features/coverage/` — `/coverage` (lazy): `coverage-controller.ts` (URL selection, principal-scoped queries), `coverage-page` (context row, panel or drawer, phone switch), `calendar-region` with `week-grid`, `day-view`, `shift-element`, `week-summary`, `shift-details`, `team-hours`, `phone-overview`; pure view logic in `format.ts`, `shift-view.ts`, `workload-view.ts`, `search.ts`, `reason-copy.ts`, `grid-nav.ts` and the view models `region-view.ts`, `calendar-model.ts`, `summary-model.ts`, `shift-details-model.ts`, `team-hours-model.ts`, `phone-model.ts`; `shift-details-controller.ts` and `team-hours-controller.ts` hold the state of those views; `panel-state.ts` holds the query, tab and team hours groups; the department field is an Angular Material select styled in `coverage-page.css` (panel class `cv-dept-panel`); `ui/` has the icon, data region (every loading, failure, stale and retry state), name search, person entry, candidate list and drawer. `shared/api/coverage-api.ts` validates every read and maps failures; `shared/time/berlin.ts` holds Berlin week and duration display; `shared/layout/viewport.ts` is the only source of width and height switches. Tests use `page-harness.testing.ts`. — SPEC-04
 
 ## Conventions
 - Generated code comes from `contracts/openapi.yaml`; never edit `contracts/generated/` or the ignored `src/app/shared/api/generated/` copy. Builds/tests run `scripts/sync-contract.mjs` so the client uses the web app's Angular runtime. — ADR-0001/0004
 - Server data belongs in feature TanStack Query files; signals hold UI state. — `frontend-architecture`
 - Every query except `authSessionKey` is principal-scoped and is cleared on sign-out or a user switch; feature keys must not reuse that key. — ADR-0006
 - No optimistic assignment state or silent retry with a new identity. — API design §4/11
+- Layout rules key only to widths 600, 1024, 1280 and height 700 (`shared/styles.spec.ts`); authenticated routes use the 12/16, 14/20, 16/24, 20/28 type scale and 40 px controls below 600, 32 px from 600. — SPEC-03 R2
+- A coverage query never retries on its own; keys start with the user ID. — SPEC-04 NFR-8, AC-112
+- The client never derives eligibility, limits or rest: it shows `eligible`, `reasonCodes`, hours, limits and minimum rest as received; over-limit comes only from the week's workload entries. — SPEC-04-AC-68, AC-69, AC-284
+- Coverage controls take their height from `--ctl` (40 px below 600, 32 px from 600), set on `app-coverage-page` so the drawer, which renders outside the page frame, inherits it. — SPEC-04-AC-197
 - Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence; live shows no mode label (v0.2.1). — AC-022
 
 ## Do not touch

@@ -1,6 +1,6 @@
 # Glossary and context map
 
-Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, rule register, policy values), `docs/product/v0.2/product-scope-v0.2.md` (OPT-FR), `docs/architecture/api-design-v0.2.md` (sections 3, 4, 10, 11). Add a term only with its source.
+Source of terms: `docs/product/v0.2.3/business-rules-v0.2.3.md` (Core vocabulary, rule register, policy values), `docs/product/v0.2.2/product-scope-v0.2.2.md` (OPT-FR), `docs/architecture/api-design-v0.2.md` (sections 3, 4, 10, 11). Add a term only with its source.
 
 ## Glossary
 

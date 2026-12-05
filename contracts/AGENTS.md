@@ -1,6 +1,6 @@
 # contracts — AGENTS.md
 
-The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`, `info.version` 1.0.0, owner-approved 2026-11-30) is the single source for the generated Angular client and zod schemas, the labelled mock and the contract tests ([ADR-0001](../docs/adr/0001-contract-first-delivery.md), [ADR-0004](../docs/adr/0004-contract-toolchain.md)). Consumers: `apps/web/` and `services/core-api/` from slice 3.
+The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`, `info.version` 1.1.0; 1.0.0 owner-approved 2026-11-30) is the single source for the generated Angular client and zod schemas, the labelled mock and the contract tests ([ADR-0001](../docs/adr/0001-contract-first-delivery.md), [ADR-0004](../docs/adr/0004-contract-toolchain.md)). Consumers: `apps/web/` and `services/core-api/` from slice 3.
 
 ## Stack
 - Node `>=24.15.0 <25` (`engines`, `engine-strict`). Exact devDependency pins in `package.json`: `@redocly/cli` 2.84.0, `orval` 8.50.0, `zod` 4.6.7, `msw` 3.0.8, `ajv` 8.20.0, `ajv-formats` 3.0.1, `vitest` 5.1.2, `typescript` 6.0.3, `@angular/core` and `@angular/common` 22.3.0 (client compile check only), `rxjs` 7.8.2, `@types/node` 24.19.4.
@@ -8,7 +8,8 @@ The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`
 
 ## Commands (verified on Node 24.15.0)
 - install: `npm --prefix contracts ci` · signatures: `npm --prefix contracts audit signatures`
-- everything in order: `npm --prefix contracts run check` (lint → bundle → generate → typecheck → test)
+- everything in order: `npm --prefix contracts run check` (fixtures:check → lint → bundle → generate → typecheck → test)
+- generated ICU examples: `npm --prefix contracts run fixtures` (writes `examples/icu/` and `../services/core-api/src/main/resources/db/seed/V005__synthetic_icu_demo_state.sql` from `fixtures/icu-demo/`) · drift check: `npm --prefix contracts run fixtures:check` (also a test in `test/icu-demo.test.ts`)
 - lint and examples: `npm --prefix contracts run lint` · bundle: `npm --prefix contracts run bundle` (→ `dist/openapi.json`) · generate: `npm --prefix contracts run generate` (orval reads `dist/openapi.json`, so bundle first; → `generated/client/`, `generated/zod/`) · typecheck: `npm --prefix contracts run typecheck` (strict `tsc`) · test: `npm --prefix contracts test`
 - targeted: `npm --prefix contracts test -- <file>` (path relative to `contracts/`), only after `run bundle`; `test/mock.test.ts` also needs `run generate` (it imports the generated zod schemas).
 - runtime needed: none (no server, database or browser).
@@ -17,24 +18,26 @@ The HRM API contract: `openapi.yaml` (OpenAPI 3.1, 15 operations under `/api/v1`
 - `openapi.yaml` — the contract; fixed top-level order info → servers → tags → security → paths → components.
 - `redocly.yaml`, `.redocly.lint-ignore.yaml` — lint rules (example rules `error`); three justified ignores (`GET /auth/csrf` has no 4xx; two `Problem` conditional false positives).
 - `orval.config.ts` — Angular HttpClient client and zod targets, both from `dist/openapi.json`.
-- `mock/config.ts`, `mock/handlers.ts` — MSW handlers built from the bundled contract's named examples.
+- `mock/config.ts`, `mock/handlers.ts`, `mock/matches.ts` — MSW handlers built from the bundled contract's named examples; `matches.ts` says which example answers which department, week and shift.
+- `fixtures/icu-demo/` — the declared synthetic ICU state (`dataset.ts`), the generator's own rules and validator (`rules.ts`), example builder and generator; `examples/icu/` is its committed output, referenced from `openapi.yaml`.
 - `test/contract.test.ts` — structural checks; `test/mock.test.ts` — scenario coverage, mock behaviour, Problem conditional (Ajv), zod parse of every body, per-scenario mock conformance (Ajv 2020); `test/support/` — check functions and the expected matrix and enums.
 - `generated/`, `dist/`, `node_modules/` — git-ignored output.
 
 ## Conventions (non-default only)
 - Contract first: change `openapi.yaml` first and classify each change with `api-contract-governance` (class and version step); client, mock and tests follow. — source: ADR-0001 decision 2
-- `info.version` is 1.0.0 (owner-approved 2026-11-30); every change takes the governance version step (`test/contract.test.ts` accepts only 1.x). — source: slice 2 plan D4
+- `info.version` is 1.1.0 (1.0.0 owner-approved 2026-11-30; 1.1.0 adds the shift coverage read fields and CR-003 wording); every change takes the governance version step (`test/contract.test.ts` accepts only 1.x). — source: slice 2 plan D4
 - Object schemas are closed (`additionalProperties: false`); optional fields are omitted, never `null`. Generated zod objects stay non-strict (extra properties pass). Generated zod enums are closed: adding a value to `ProblemCode`, `ReasonCode`, `FailureCode` or any enum is breaking for this client (coordinated regeneration and a version step). — source: plan D1, D10; ADR-0004 decision 3
 - zod enforces no `if/then/else`: the `Problem` coupling (`reasonCodes` only on `CANDIDATE_INELIGIBLE`) is checked by Ajv in `test/mock.test.ts`. Avoid conditionals with `properties` on closed schemas (Redocly fails valid examples, see `INSIGHTS.md`); check such couplings in tests. — source: ADR-0004 decisions 3 and 5
 - Every example and seed ID must be a valid RFC 9562 UUID: zod `uuid()` checks version and variant bits, Ajv does not. — source: ADR-0004 decision 3; SPEC-01 Conventions "Fixed UUIDs" (AC-453, AC-454)
 - Optional headers per problem code go in the response's `x-hrm-problem-headers` (code → header names; today `Retry-After` for `OPTIMIZATION_CAPACITY_EXHAUSTED` and `Set-Cookie` for `CSRF_INVALID`); the mock sends them, except cookies, which it does not simulate, and the tests check them. — source: F58, ADR-0004 decision 4
-- Mock: every response carries `X-HRM-Data-Source: mock`; `createHandlers` throws unless `dataSource` is `'mock'`, and on an unknown operation ID or scenario key. Bodies and headers come only from named contract examples, so every documented response and problem code needs a named example or the coverage tests fail. Scenarios are `<status>:<exampleName>`, a sequence per operation (last entry repeats; one position per request path; call `resetMockSequences()` in `afterEach` when handlers are reused) or `network-error` (lost response). Default status polling: queued → running → completed. Pass `origin` outside Node tests (normalized to its origin). Scenario keys must be unique per status; headers and parameters use `example`, not `examples`. Otherwise stateless: path parameters and bodies do not change the answer. Browser `setupWorker` use is unverified (web slice). — source: AC-022, plan D3, ADR-0004 decision 4
+- Mock: every response carries `X-HRM-Data-Source: mock`; `createHandlers` throws unless `dataSource` is `'mock'`, and on an unknown operation ID or scenario key. Bodies and headers come only from named contract examples, so every documented response and problem code needs a named example or the coverage tests fail. Scenarios are `<status>:<exampleName>`, a sequence per operation (last entry repeats; one position per request path; call `resetMockSequences()` in `afterEach` when handlers are reused) or `network-error` (lost response). Default status polling: queued → running → completed. Pass `origin` outside Node tests (normalized to its origin). Scenario keys must be unique per status; headers and parameters use `example`, not `examples`. The reads listed in `mock/matches.ts` are matched by department, week and shift; a request without an entry gets a 404 `RESOURCE_NOT_FOUND` marked `X-HRM-Mock-Miss` (mock only), and a configured scenario wins over matching. `exampleSet: 'overLimit'` selects the lowered-limit state. Otherwise stateless: path parameters and bodies do not change the answer. Browser `setupWorker` use is unverified (web slice). — source: AC-022, plan D3, ADR-0004 decision 4
 - Mock evidence is `contract` mode and never proves security, authorization, concurrency, persistence or Timefold behavior; those need `api-live`. — source: [SDD profile](../docs/sdd-profile.md), Evidence modes
 - Every structural check runs on the contract (expects no violations) and on a deliberately broken copy (negative control, expects violations); a new check comes with its negative control. — source: plan S8
 - Generated output is git-ignored; the web slice decides how `apps/web/` consumes it and whether to commit it. — source: plan D6, ADR-0004
 
 ## Do not touch
 - `generated/`, `dist/` — rebuilt by `run generate` and `run bundle`; edits are lost.
+- `examples/icu/` and the V005 seed file — rebuilt by `run fixtures`; edit `fixtures/icu-demo/` instead. Once V005 has run on a database, a dataset change that alters it needs a new migration (Flyway checksum).
 - Approved error codes and identity names (`SHIFT_VERSION_CONFLICT`, `ASSIGNMENT_ID_REUSED`, `PROPOSAL_STALE`, `assignmentId`, `optimizationId`, `expectedShiftVersion`, `expectedProposalVersion`) — ADR-0001 decision 2; SPEC-01 OQ-7 (closed in revision 3.5).
 - `.npmrc` `ignore-scripts=true` — the only install scripts (`esbuild`, `fsevents`) are not needed (see `INSIGHTS.md`).
 

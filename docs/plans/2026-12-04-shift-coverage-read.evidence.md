@@ -1,0 +1,149 @@
+# Evidence: Shift coverage, read side
+
+Plan: `docs/plans/2026-12-04-shift-coverage-read.md` · Phase: implement (W1 done: S1, S2; W2 done: S3–S8; W3 done: S9–S13; W4 part 1 done: frontend refactor and S14; W4 part 2 done: S15; S16 partial, awaiting owner decisions; next: W5, S17 and S18)
+Verify round: 0/2 · Review round: 0/3 · Extra instructions: single-agent, one wave per fresh session; commit and push each wave to PR #14 (owner, 2026-12-04)
+
+## Environment
+
+- Runtimes used: Node 24.15.0, npm (macOS, Darwin 27.2.0)
+- W2 backend: Temurin 25.0.5.1 and Maven 3.9.11 from `/private/tmp` (repository `/private/tmp/hrm-m2`), Docker 29.1.3, `postgres:19.0-alpine3.23` (Testcontainers)
+
+## Checks run
+
+| # | Command | Exit | Mode | Runtime | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `npm --prefix contracts test -- test/icu-demo.test.ts` | 0 | unit | Node 24.15.0 | S1: 18 tests, including negative controls for rest, limit, overfill and drift |
+| 2 | `npm --prefix contracts ci` | 0 | static | Node 24.15.0 | |
+| 3 | `npm --prefix contracts audit signatures` | 0 | static | Node 24.15.0 | no dependency change |
+| 4 | `npm --prefix contracts run check` | 0 | contract (mock) | Node 24.15.0 | fixtures:check (15 files), lint, bundle, generate, typecheck, 380 tests |
+| 5 | `npm --prefix apps/web run typecheck`, `run lint`, `run build`, `run build:mock` | 0 | static | Node 24.15.0 | `build` warns that `sign-in.css` is 1 kB over its 6 kB budget; no web source changed |
+| 6 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 62 tests |
+| 7 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 98 tests |
+| 8 | Hosted CI on PR #14 at `174c96c`: `contract`, `foundation`, `harness-static` | success | as each job | GitHub Actions | |
+
+| 9 | `mvn -f services/core-api/pom.xml verify` before W2 changes | 0 | unit / api-live | Java 25, PostgreSQL 19 | baseline on `3df8a04` |
+| 10 | `npm --prefix contracts run check` after adding V005 emission | 0 | contract | Node 24.15.0 | 381 tests; the drift check covers V005 |
+| 11 | `git diff --exit-code a87eeff -- …/V004__synthetic_demo_week.sql` | 0 | static | git | SHA-256 pinned in `SeedSteppingTest` |
+| 12 | `mvn … verify` first run with the coverage reads | 1 | api-live | Java 25, PostgreSQL 19 | failing run: Hibernate logged the exception message of a connection failure (SPEC-01-AC-398); fixed in `application.yaml` |
+| 13 | `-Dtest=CoverageReadTest#anAssignmentCommittedDuringAShiftsReadIsNotSeenInPart` with isolation temporarily `READ_COMMITTED` | 1 | api-live | Java 25, PostgreSQL 19 | failing run for SPEC-04-AC-12: body showed version 4 with 1 assigned; isolation restored |
+| 14 | `mvn -f services/core-api/pom.xml verify` | 0 | unit / api-live | Java 25, PostgreSQL 19 | 72 tests |
+| 15 | `validate-responses.mjs` on `live-auth`, `contract-spike`, `coverage-read` captures | 0 | api-live | Node 24.15.0 | 6, 4 and 11 responses; the third is added to `foundation.yml` |
+| 16 | `node scripts/check-uuids.mjs`; `docker compose config --quiet`; `docker compose --profile demo config --quiet` | 0 | static | Node 24.15.0, Docker 29.1.3 | 1647 UUID literals |
+
+| 17 | `npm --prefix apps/web test -- --watch=false` with the new auth-epoch and query-only-focus tests, before the S7 change | 1 | unit | Node 24.15.0 | failing runs for SPEC-04-AC-111 (session became anonymous) and SPEC-03-AC-53 (focus moved to the `h1`) |
+| 18 | `npm --prefix apps/web run test:browser-mock-a11y` after removing the 801/1440 sign-in rules | 1 | browser-mock | headless shell 1234 | failing runs: `.brand-copy h2` 1.4:1 at 1440x900, then `.brand-tag` 1:1 at 1024x768; fixed in `sign-in.css` |
+| 19 | `npm --prefix apps/web run typecheck`, `run lint`, `run build`, `run build:mock` | 0 | static | Node 24.15.0 | initial bundle 496.74 kB (warning at 500 kB); coverage chunk lazy; `sign-in.css` 6.81 kB over its 6 kB warning, under the 8 kB error |
+| 20 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 130 tests |
+| 21 | `test:browser-mock` and `test:browser-mock-a11y` with `start:mock` on 4300 (`HRM_MOCK_URL`; 4200 belongs to the Docker demo) | 0 | browser-mock | cached headless shell 1234 via `PLAYWRIGHT_CHROMIUM_EXECUTABLE` | 57 axe scans, 67 brand-text pixel checks (min 5.6:1), 1920x1080 and the SPEC-02 R2 sizes added |
+| 22 | `test:browser-mock-errors` with `start` on 4201 | 0 | browser-mock (intercepted) | same | |
+| 23 | `npm --prefix evals run eval:static`; `npm --prefix contracts run check` | 0 | static / contract | Node 24.15.0 | 98 and 381 tests |
+| 24 | Hosted CI on PR #14 at `e227690`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `core-api` includes the new coverage response validation |
+
+| 25 | `npm --prefix apps/web run typecheck`, `run lint`, `run build`, `run build:mock` after W3 | 0 | static | Node 24.15.0 | initial bundle 527.08 kB (warning at 500 kB; 496.74 kB before W3, confirmed by a stash build); coverage chunk 113.5 kB lazy; `sign-in.css` unchanged at 6.81 kB |
+| 26 | `npm --prefix apps/web test -- --watch=false` | 0 | unit | Node 24.15.0 | 247 tests (130 before W3); new files `view-logic`, `grid-nav`, `coverage-page`, `calendar-panel`, `shift-details`, `team-hours`, `phone-overview` specs |
+| 27 | `test:browser-mock`, `test:browser-mock-a11y` with `start:mock` on 4300 after W3 | 0 | browser-mock | cached headless shell 1234 | no regression: 57 axe scans, 67 pixel checks; these scripts do not open `/coverage` yet (S14) |
+| 28 | Playwright probe (not a check): `/coverage` on `start:mock` at 1280x800, 1024x768, 800x900 and 390x844, screenshots in the scratchpad | n/a | manual | cached headless shell 1234 | document 800 high at 1280x800 and the grid not scrolling (scrollHeight 470 = clientHeight 470); no horizontal scroll at any size; used to fix `--ctl`, the day header space, the cell head wrapping and the mock-miss text |
+| 45 | `npm --prefix apps/web test -- --watch=false` on unchanged `21ea9b0`, 2026-12-05 | 1 | unit | Node 24.15.0 | 246/247: the Day view fell back to "today" when the drawer closed (AC-127); the hosted run of 2026-12-04 had passed by date. Fixed; the test pins the date and fails without the fix |
+| 46 | `npm --prefix apps/web test -- --watch=false` after the refactor and after S14 | 0 | unit | Node 24.15.0 | 255 tests: the 247 of W3 and 8 for the pure view models |
+| 47 | `test:browser-coverage` (first run) | 1 | browser-mock (intercepted) | headless shell 1234 | failing runs for real defects: focus lost after closing the drawer (`.cv-main` still inert), 48 px document scroll at 1280x560, Week view widening the page at 600–1023, no closing line on the phone not-available state, scrolling tab panel unreachable by keyboard, day button name without its visible text; no not-in-mock statement for calendar, workload, team hours and phone (`mock.mjs`, AC-116). All fixed |
+| 48 | `test:browser-coverage` (`acceptance.mjs`, `volume.mjs`, `shell.mjs`) on `start` 4201 | 0 | browser-mock (intercepted) | same | 72 + 5 + 7 named assertions; the scripts fail when an in-scope `verify: browser-mock` criterion has no named assertion |
+| 49 | `test:browser-coverage-mock` on `start:mock` 4300 | 0 | browser-mock | same | AC-113, 116, 299, 313, 314; SPEC-03-AC-50, 67 |
+| 50 | `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` | 0 | browser-mock | same | no regression; 57 axe scans |
+| 51 | `run typecheck`, `run lint`, `run build`, `run build:mock`; `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | initial bundle 526.30 kB under the 560 kB warning; coverage chunk 113.94 kB; `sign-in.css` 6.81 kB over its 6 kB warning; 98 harness tests |
+| 52 | Hosted CI on PR #14 at `ce9385d`, then the next fix commit | 1 | browser-mock (intercepted) | GitHub Actions, ubuntu | two races in the new scripts, not in the product: AC-226 read a skeleton that had left the document; AC-316 measured the candidates list while waiting for the team list. Both now wait for the named list |
+| 53 | Hosted CI on PR #14 at `34ea281`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | `web` runs 72, 5, 7 and 6 named coverage assertions |
+| 54 | `npm --prefix apps/web run test:browser-coverage-live` (first run) against the rebuilt demo | 1 | browser-live | headless shell 1234 | real defect: the last screen-reader announcement (department, shift, counts) stayed in the live region after the session ended, also for the next user (SPEC-04-AC-110, AC-125). The other failures of this and the next two runs were wrong expectations in the new script (panel wording, an empty next week, AC-122 history) |
+| 55 | `npm --prefix apps/web test -- --watch=false` before and after the `auth-session.ts` fix | 1, 0 | unit | Node 24.15.0 | 2 new tests fail without the fix (pending announcement survives); 257 pass with it |
+| 56 | `run typecheck`, `run lint`, `run build:demo` | 0 | static | Node 24.15.0 | new `demo` build configuration (demo week 2026-11-30) used by `apps/web/Dockerfile`; initial bundle 541.93 kB (526.30 kB before: `LiveAnnouncer` moved into the initial chunk), under the 560 kB warning |
+| 57 | `test:browser-coverage-live` (`scripts/coverage/live.mjs`) and `test:browser-live` with `HRM_LIVE_URL=http://127.0.0.1:4200` | 0 | browser-live | demo stack (Docker 29.1.3, `postgres:19.0-alpine3.23`), headless shell 1234 | 6/6 named assertions: SPEC-04-AC-38, 41, 42, 110, 117, 124, 125; SPEC-02-AC-24, 40, 42, 43; SPEC-03-AC-3. Tab activation is dispatched. Reads only |
+| 58 | Demo volume migration: `flyway_schema_history` of `hrm-demo-pgdata` and `api-demo` startup log | n/a | api-live | demo stack | V001–V004 installed 2026-11-30, V005 installed 2026-12-04 23:01 UTC on the same volume; the startup observed in S15 logs "Successfully validated 5 migrations", schema 005. The upgrade itself ran at an earlier start, not observed in this session |
+| 59 | `npm --prefix apps/web test -- --watch=false`; `run typecheck`; `run lint` after the S16 restyle | 0 | unit / static | Node 24.15.0 | 257 tests; the open-gaps end date (FD-8, AC-53) failed first, then passed |
+| 60 | `test:browser-coverage` during the restyle | 1 | browser-mock (intercepted) | headless shell 1234 | real regressions found and fixed: three Week rows no longer fit 1280x800 (AC-346), text outside the four type pairs (SPEC-03-AC-65), sr-only text flagged as clipped with German strings (AC-359). Other failures were selectors of the native select, the moved Team hours button and one race in the chosen-candidate assertion |
+| 61 | `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors` after the restyle | 0 | browser-mock | headless shell 1234 | 72 + 5 + 7 and 6 named assertions; 57 axe scans. Run before the last open-gaps change; check 62 covers it |
+| 62 | `test:browser-coverage` and `test:browser-coverage-live` on the final tree; `run build`; `evals` `eval:static` | see note | browser-mock / browser-live / static | headless shell 1234, demo stack | coverage 72 + 5 + 7 named assertions; live 6/6; 98 harness tests; initial bundle 574.23 kB **over the 560 kB warning** (no error); coverage chunk 274 kB (114 kB before Material select). `test:browser-live` passed after the restyle |
+| 63 | Hosted CI on PR #14 at `054a8f4` (S15) | 1 | browser-mock (intercepted) | GitHub Actions | `web` 71/72: the chosen-candidate border was measured before the mark moved; the race is fixed in `bb44018` |
+| 64 | Hosted CI on PR #14 at `bb44018`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | the live scripts are not run in CI |
+| 65 | Owner review pass: `berlin.spec.ts` with the thousands cases before the change; then `npm --prefix apps/web test -- --watch=false`, `run typecheck`, `run lint`, `run build` | 1, then 0 | unit / static | Node 24.15.0 | 259 tests; initial bundle 574.58 kB, still over the 560 kB warning |
+| 66 | `test:browser-coverage`, `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-mock-errors`, `test:browser-coverage-live`, `test:browser-live`, `eval:static` on the final tree | 0 | browser-mock / browser-live / static | headless shell 1234, demo stack | 72 + 5 + 7, 6 mock and 6 live named assertions; 57 axe scans; 98 harness tests. Assertions that restated the old wording were updated |
+| 67 | Owner instructions of 2026-12-05: `npm --prefix apps/web test -- --watch=false` with the new AC-280/282/366 tests before the change | 1, then 0 | unit | Node 24.15.0 | SPEC-04 revision 8: every assigned name in the cell from 1280, scrolling inside it; 260 tests |
+| 68 | `test:browser-coverage` first run after the change | 1 | browser-mock (intercepted) | headless shell 1234 | axe `scrollable-region-focusable` on the cell name list. The list stays outside the Tab order (AC-175); Page Up/Down on the focused element scroll it, and the audit excludes that rule for exactly this list |
+| 69 | All web, browser-mock, browser-live and `eval:static` checks on the final tree | 0 | unit / browser-mock / browser-live / static | headless shell 1234, demo stack | 73 + 5 + 7, 6 mock and 6 live named assertions; initial bundle 574.58 kB under the 590 kB warning (owner accepted raising it, 2026-12-05); `sign-in.css` still 810 B over its 6 kB warning |
+| 70 | Mouse wheel scroll of a cell name list in Playwright Firefox and WebKit (probe, not a suite) | n/a | browser-mock (intercepted) | firefox-1572, webkit-2388 | both scroll the list |
+
+SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
+
+SPEC-04-AC-321 (non-blocking, measured by `ReadVolumeTest`, written to `target/coverage-read-timing.txt`): Mac OS X aarch64, 10 processors, 200 employees, 21 shifts; p95 of 20 warm requests: departments 2 ms, shifts 7 ms, workload 6 ms, employees 5 ms, candidates 10 ms. Measured against Testcontainers PostgreSQL with an in-JVM application, not the compose stack the criterion names.
+
+## W4 part 1: refactor, S14 and owner layout remarks (2026-12-05)
+
+Owner instructions for the wave: refactor the coverage frontend without behaviour change; raise the bundle warning to 560 kB; S14–S16; layout remarks; split after S14 if the token budget requires it. It was split.
+
+- Refactor: pure view models (`region-view`, `calendar-model`, `summary-model`, `shift-details-model`, `team-hours-model`, `phone-model`), `shift-details-controller`, `team-hours-controller`, one `ui/data-region` for every loading, failure, stale and retry-focus state, `person-entry`, `candidate-list`, `no-match`.
+- S14 limits for `plan-verifier`: every ID has a named assertion, but depth differs. NFR-4 does not drive day buttons or retry by keyboard; NFR-5 loading completion rests on the AC-239 announcement. German strings are put over the rendered English labels. "200% zoom" is emulated. SPEC-03-AC-72–74 set a long title in the DOM.
+- Mock build: `localStorage['hrm.mockExampleSet'] = 'overLimit'` selects the over-limit examples (AC-299).
+- Owner remarks applied now (guarded by the AC-140/346 assertion in `acceptance.mjs`): the calendar fills the height from 1024 and shift elements fill their cells; week controls stand at the right from 1024; the panel search field has gaps above and below.
+- Owner remarks and parity differences left for S16, seen against `coverage-1920-assigned`: text sizes and colours; large headcount, one name per line and status at the foot of a shift element; green and amber fill bars; type column heading and subtitles; calendar card header with legend; summary as one joined strip; department field with floating label; styled open list of the department select (owner decision 2026-12-05: Angular Material select; closed field as the frames show, with the label on the border and a chevron; open panel as wide as the field, 8 px radius, soft shadow, rows 32 px from 600 and 40 px below, selected row on light blue with a check; keep AC-197 heights, keyboard and axe assertions, and the coverage chunk lazy); panel eyebrow "Selected shift", underline tabs with count badges, flat list rows.
+
+## Skipped or owed
+
+| Check | Reason | Owner slice |
+| --- | --- | --- |
+| SPEC-04-AC-321 on the compose stack | the compose seed is not the 200-employee dataset of AC-316; measured on Testcontainers only | owner accept (non-blocking) |
+
+## AC status
+
+| AC | Verdict (met / partial / unmet / not verified) | Mode | Evidence (`path:line`, test, check #) |
+| --- | --- | --- | --- |
+| SPEC-04-AC-311 | met | contract | `contracts/test/icu-demo.test.ts` fixture and dataset tests; `checkFixture`; check 4 |
+| SPEC-04-AC-312 | met | contract | `checkFixture` (96 employees, 24–36 places) and its negative control; check 4 |
+| SPEC-01-AC-452 | met | contract | `checkExampleOrders`, assigned-employee order included; check 4 |
+
+CC-1–CC-7 are in the contract (check 4). SPEC-01-AC-92 and the other seed criteria stay open until the Java rules and PostgreSQL prove them (S3, S4, S6); the generator's rules are not evidence for them.
+
+## Contract version step
+
+`info.version` 1.0.0 → **1.1.0**, class compatible (`api-contract-governance`): new required response members `ShiftSummary.assignedEmployees`, `WeeklyWorkload.weeklyPlannedLimitMinutes`, `EmployeeWorkload.weeklyPlannedLimitMinutes`, `CandidateResponse.minimumRestMinutes`; `Candidate.workloadByWeek` gains `maxItems: 1`; examples regenerated. CC-5 and CC-7 change the described behaviour of three reads to start-week membership and attribution (CR-003, owner-approved); no served implementation or web view relied on the old wording. Contract frozen after W1.
+
+## Demo state decided in S1
+
+96 ICU employees; 10 shifts, 245 places; pre-confirmation gaps of 1 on `…001`, `…005`, `…007` (243 after Anna on `…001`). `…002` replaces the examples-only `…009` on Tuesday (D3), so V005 deletes no V004 shift. Optimization examples keep Clara → `…005` and David → `…007`. Over-limit state: limit 2100; `…003` has one over-limit assigned employee, `…005` more than three. Seed versions: `…001` stays 3, the other week shifts show 2.
+
+- 2026-12-04 SPEC-01 revision 3.9 approved by the owner.
+- 2026-12-04 Plan approved by the owner (single-agent). A script check found all 318 in-force SPEC-04 criteria assigned in the plan's traceability table. No code written.
+- 2026-12-04 W1 implemented (single-agent). Deviations: V005 emission moved to S3 (see Skipped or owed); `contracts/AGENTS.md` and `INSIGHTS.md` updated now instead of S17 because the next wave reads them; `.github/workflows/contract.yml` unchanged, as `npm test` includes the drift check.
+
+W2 lane A (S3–S6), api-live unless noted (check 14): SPEC-04-AC-1–20, 35, 298, 325, 326 (`CoverageReadTest`, `LoweredLimitTest`); AC-21–33 unit (`EligibilityRulesTest`, `ArchitectureTest`); AC-34 (`PreConfirmationFixtureTest`); AC-118, SPEC-01-AC-500 (`SeedExampleEquivalenceTest`); AC-315, SPEC-01-AC-216, 218, 220, 284, 454, 488–493, 495–499 (`SeedSteppingTest`, `SchemaIntegrationTest`); SPEC-01-AC-92, 494 (`SeedRulesTest`); AC-14 (`SchedulingPolicyStartupTest`); AC-317, NFR-7 (`ReadVolumeTest`); SPEC-01-AC-482 (`TimeZoneIndependenceTest`); AC-362 static (`CacheHeaderSourceTest`). Verdicts per ID are for `plan-verifier` in S18. SPEC-01-AC-361 and 363 are covered for the operations that exist; the write and optimization operations are not built.
+
+W2 lane A notes: `ProblemWriter` no longer sets `Cache-Control` (SPEC-01-AC-362; the security layer writes it, proven on 401–503). `WorkforceReads.periodsUnscoped` is called only after a scoped read. Wording to reconcile in S17 or a spec revision: SPEC-01 "Cross-module operations" says candidate facts join a `READ COMMITTED` GET, while plan decision D4 (approved) runs the coverage reads `REPEATABLE READ`.
+
+W2 lane B (S7, S8): unit — SPEC-04-AC-39–41, 43, 48–51, 77, 78, 80, 107, 111, 112, 119–123, 219, NFR-8 (`coverage-controller.spec.ts`, `coverage-api.spec.ts`, `berlin.spec.ts`, `week-view.spec.ts`, `auth-boundary-interceptor.spec.ts`; AC-42 implemented, proof in S15); SPEC-02-AC-41, 44–47, 51 (`return-target*.spec.ts`, `styles.spec.ts`); SPEC-03-AC-53, 66 (`shell.spec.ts`, `styles.spec.ts`). AC-111 closes sign-in F11. Browser-mock rows of S7 (SPEC-02-AC-39, 48–50, 52–54; SPEC-03-AC-50–52, 54–58, 61, 62, 64, 65, 67, 68, 70–74; SPEC-04-AC-36, 37) are only partly asserted by the updated smoke and a11y scripts; named assertions are S14.
+
+W3 (S9–S13), single-agent. Implemented, with the unit-level behavior asserted in jsdom through the real page over a fake read API and the contract examples; the measured parts (sizes, sticky positions, ellipsis, scroll cue, wrapping) are not asserted yet and stay owed to S14. IDs per step: SPEC-04-AC-44–47, 52–58, 102–106, 109, 129–131, 143, 145–152, 154, 224, 226, 229–233, 236, 237, 297, 301, 302, 327, 337–341, 347 (S9: `coverage-page.spec.ts`, `view-logic.spec.ts`); AC-50–55, 90–93, 128, 155, 156, 158, 160–163, 165, 168, 171, 173, 175–177, 179, 180, 182–186, 240, 279–290, 292, 293, 304–306, 308, 323, 324, 346 and the panel and drawer rules AC-81, 86–89, 126, 127, 134, 136–139, 187–196 (S10: `calendar-panel.spec.ts`, `grid-nav.spec.ts`); AC-63–65, 68–72, 74–76, 79, 201, 202, 207, 208, 210–213, 221, 238, 239, 241, 248–268, 291, 309, 310, 322, 355–358, 365 (S11: `shift-details.spec.ts`, `view-logic.spec.ts`); AC-82–85, 217, 267, 269–278, 328–336, 348–354, 363, 364 (S12: `team-hours.spec.ts`); AC-95, 97–99, 101, 132, 133, 228, 242–246, 294–296, 300, 303, 342–345, 362 (S13: `phone-overview.spec.ts`). Browser-mock verdicts belong to S14; the verdicts per ID are for `plan-verifier` in S18.
+
+W3 deviations and notes: (1) AC-259 (an assigned employee missing from the candidates) reuses the controller's refetch-once-then-data-changed flow, so `versionState` covers both a version mismatch and a missing assigned employee. (2) Team hours refetches both reads once when workload and directory name different people, then shows data-changed (AC-85). (3) The "Berlin time" statement stands in the calendar header in the Week view and in the Day card in the Day view, so it appears once per surface (AC-341). (4) A mock miss on candidates reads "not available in the mock" (AC-116, AC-258). (5) The tablet Week view's "jump to gap" reveals the element without moving focus (AC-185). (6) Announcements (AC-239–241) use the CDK `LiveAnnouncer`; the shift announcement and candidate announcement are asserted, the clear-selection messages are not. (7) `--ctl` lives on `app-coverage-page` because the drawer renders outside the page frame. (8) Owner decision needed: the initial bundle is 527.08 kB against the 500 kB warning (no error); coverage code is lazy and the growth is the shared Angular chunk. Options: accept the warning, raise the warning budget in `angular.json` (integration owner file), or find the APIs behind the growth. Nothing was changed.
+
+W2 lane B notes: `/coverage` renders no region yet (S9). The default mock opens Cardiology first (server order, AC-39), which has no coverage example, so S9 shows the not-in-mock state there. The sign-in artwork inset changed and the brand tag became narrower; at 600x500 the password placeholder is cut off (for the S16 visual check). Sign-in contrast now passes at 1920x1080, which was an accepted finding of UI-SHELL-01.
+
+## W4 part 2: S15 and S16 (2026-12-05)
+
+- S15: the Docker demo build opens week 2026-11-30 through `build:demo`; any other live build opens the current Berlin week (plan, owner decision 2). Live script `test:browser-coverage-live`, not run in CI (needs the demo stack).
+- Deviation: a `docker compose --profile demo up` without a service name also recreated the non-demo `postgres` container, which then failed on port 5432; it was restored with `HRM_PG_PORT=55432` and is healthy. No volume was removed. Use `up --build -d web-demo`.
+
+### S16 visual parity gate (manual): partial
+
+Frames fetched and hash prefixes matched (6 of 45): `coverage-1920-assigned`, `1280-candidates`, `1280-team`, `1024-closed`, `768-day`, `phone`. Intercepted captures compared beside them: 1280 candidates and team hours, 1024 closed, 768 Day, phone. Further captures looked at without their frame: 1280x560, 768 drawer, over-limit, candidates failure, open department list. Captures stayed in the session scratchpad. Live differs from the intercepted build only in data source (SPEC-01-AC-500); no separate Live capture was compared.
+
+Closed: department field as Angular Material select with label on the border and the owner's open panel; page background; joined summary strip; Team hours button in the strip (600–1279); calendar card with legend; type column heading and hints; shift element layout, colours and fill bars; segmented Day/Week; day buttons, Day rows and gap list; panel heading, underline tabs with count pills, free-slots row, flat assigned rows, candidate cards; team hours rows; phone cards; end date in the open-gaps list (FD-8).
+
+Owner review of 2026-12-05 (first list P1–P8): P1 (implementation copy) accepted; P7 (phone card names the shift type) and P8 (gold "GM" in the header) to follow the frames; fonts and colours of the panels to follow the frames; P2–P6 questioned. Second pass, measured against the board sources of the canvas (version `1796460850-1df4`, saved to the session scratchpad):
+
+- Closed: board palette and weights; header brand, borders and Sign out (SPEC-03 header, owner request); content padding 14/16; thousands separator in hours; shift details lines and tab colours; assigned hours as "16 h of 40 h" with the meaning kept for assistive technology; candidate hours as "24 h → 32 h of 40 h" with the second bar segment; team hours eyebrow, week title, group headings and rows; compact summary with short labels (one line at 768 and 1024); Day view toolbar, legend, day buttons, rows and gap list columns; "Jump to gap" buttons; phone cards with date and shift type. The 768 Week view scrolls sideways, as `coverage-768-week` does.
+- Kept differences: the department name in panel headings (SPEC-04-AC-201, AC-217; the boards omit it, frame defect FD-2); "Ends d MMM" on night rows of the gap list (AC-53, FD-8); implementation copy accepted as P1; the dot before "Week 49" (example of AC-145).
+- Compared side by side after the pass: 1280 shift details, candidates and team hours, 768 Day, phone. The other frames are still not compared; owed with SPEC-04-AC-247, NFR-6 and SPEC-03-AC-63, AC-37.
+
+Third pass (owner, 2026-12-05): from 1280 and not short, Week view cells list every assigned person and scroll (SPEC-04 revision 8; the boards still show three names and "+k"). Team hours and Assigned rows are looser than the boards, on the owner's request.
+
+## Review ledger
+
+| F# | Source | Sev | `file:line` | Summary | Status | Round |
+| --- | --- | --- | --- | --- | --- | --- |
