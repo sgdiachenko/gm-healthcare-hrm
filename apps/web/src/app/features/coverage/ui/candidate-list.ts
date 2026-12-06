@@ -47,7 +47,7 @@ import { PersonEntry } from './person-entry';
     :host { display: block; }
     h3 { margin: 10px 0 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
     .list { display: grid; gap: 8px; }
-    .entry { padding: 10px 12px; border: 1px solid #c5cdd8; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
+    .entry { min-width: 0; padding: 10px 12px; border: 1px solid #c5cdd8; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
     .entry.chosen { border: 2px solid #1755ad; padding: 9px 11px; }
     .pick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
     .pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1755ad; }

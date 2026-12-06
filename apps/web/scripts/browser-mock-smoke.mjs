@@ -77,6 +77,7 @@ try {
   // SPEC-02-AC-57, AC-59: values filled by the browser or a password manager arrive without an input event.
   await page.getByLabel('Username').fill('');
   await page.getByLabel('Password', { exact: true }).fill('');
+  await page.waitForTimeout(150); // the cleared model must reach the fields first, or it would overwrite what is set next
   await page.evaluate(() => { document.querySelector('#username').value = 'mara'; document.querySelector('#password').value = 'demo-password'; });
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();

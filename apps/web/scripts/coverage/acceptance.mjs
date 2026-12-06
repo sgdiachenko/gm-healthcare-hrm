@@ -170,6 +170,31 @@ await check(['AC-377'], 'a long name in team hours is truncated on one line, hou
     assert.equal(await page.locator('.mat-mdc-tooltip').count(), 0, 'no tooltip for a name that fits');
   });
 });
+await check(['AC-377'], 'a long name in the Assigned and Candidates entries is truncated on one line with a tooltip', async () => {
+  const long = 'Maximiliane Schulte-Bergmannshoff-Wolkenstein-Rodenstein';
+  const set = structuredClone(exampleSet());
+  const assigned = set.shifts.find((shift) => shift.id === NIGHT).assignedEmployees[0];
+  assigned.displayName = long;
+  for (const list of Object.values(set.candidates)) for (const candidate of list.candidates) if (candidate.employee.id === assigned.id) candidate.employee.displayName = long;
+  await scene({ width: 1280, height: 800, set, target: { shift: NIGHT } }, async (page) => {
+    const panel = page.locator('app-shift-details');
+    await panel.locator('app-person-entry').first().waitFor();
+    for (const tab of ['Assigned', 'Candidates']) {
+      if (tab === 'Candidates') await panel.locator('#tab-candidates').click();
+      const name = panel.locator('app-person-entry .txt', { hasText: 'Maximiliane' }).first();
+      await name.waitFor();
+      const style = await name.evaluate((node) => { const s = getComputedStyle(node); return { overflow: s.textOverflow, white: s.whiteSpace, truncated: node.scrollWidth > node.clientWidth }; });
+      assert.deepEqual(style, { overflow: 'ellipsis', white: 'nowrap', truncated: true }, tab);
+      assert.equal(await text(name), long, `${tab}: the full name stays in the text`);
+      assert.equal(await overflowX(page), 0);
+      await name.hover();
+      await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });
+      assert.equal(await text(page.locator('.mat-mdc-tooltip')), long, tab);
+      await page.mouse.move(5, 400);
+      await page.locator('.mat-mdc-tooltip').waitFor({ state: 'detached', timeout: 3000 });
+    }
+  });
+});
 await at(['AC-374'], 'the order statement of a team hours group stands at the right edge of its heading', {}, async (page) => {
   await page.locator('app-team-hours .group .head').first().waitFor();
   const head = await box(page.locator('app-team-hours .group .head').first()), order = await box(page.locator('app-team-hours .group .order').first());

@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { PersonView } from '../shift-details-model';
 import { Icon } from './icon';
+import { NameTip } from './name-tip';
 
 /** One person of the Assigned or Candidates list, as received: role, reasons, hours and balance. Presentation only. */
 @Component({
   selector: 'app-person-entry',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, NameTip],
   host: { class: 'who' },
   template: `
-    <span class="nm">@if (person().warn) { <app-icon name="warning" /> }{{ person().name }}</span>
+    <span class="nm">@if (person().warn) { <app-icon name="warning" /> }<span class="txt" [appNameTip]="person().name">{{ person().name }}</span></span>
     <span class="meta">{{ person().meta }}</span>
     @if (person().reasons; as reasons) {
       <span class="badge">{{ reasons.badge }}</span>
@@ -22,7 +23,8 @@ import { Icon } from './icon';
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; min-width: 0; flex: 1; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .nm { display: flex; align-items: baseline; gap: 4px; font-weight: 700; }
+    .nm { display: flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; font-weight: 700; }
+    .nm .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .meta { color: #526176; font-size: 12px; line-height: 16px; }
     .badge { margin-left: auto; padding: 1px 7px; border-radius: 8px; background: #eaeef3; color: #334256; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
     .reason { flex-basis: 100%; font-size: 12px; line-height: 16px; color: #526176; }
