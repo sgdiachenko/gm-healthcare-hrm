@@ -52,6 +52,28 @@ describe('SignIn submit state (SPEC-02 R3)', () => {
     expect(el.textContent).toContain('Password must be 200 characters or fewer.');
   });
 
+  it('takes over autofilled values that came without an input event, and Enter then signs in (SPEC-02-AC-59)', async () => {
+    const { auth, el, button } = render();
+    const login = vi.spyOn(auth, 'login').mockResolvedValue(false);
+    el.querySelector<HTMLInputElement>('#username')!.value = 'mara';
+    const password = el.querySelector<HTMLInputElement>('#password')!;
+    password.value = 'demo-pass-2026';
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(button().disabled).toBe(false);
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(login).toHaveBeenCalledWith('mara', 'demo-pass-2026');
+  });
+
+  it('lets Enter sign in at once, before the next look at the fields', async () => {
+    const { auth, el } = render();
+    const login = vi.spyOn(auth, 'login').mockResolvedValue(false);
+    el.querySelector<HTMLInputElement>('#username')!.value = 'mara';
+    const password = el.querySelector<HTMLInputElement>('#password')!;
+    password.value = 'demo-pass-2026';
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+
   it('sends no login request for an invalid form, also by the form submit that Enter causes', async () => {
     const { auth, el, type } = render();
     const login = vi.spyOn(auth, 'login').mockResolvedValue(false);

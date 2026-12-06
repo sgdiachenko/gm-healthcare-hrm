@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { AuthSession } from '../../shared/api/auth-session';
@@ -11,6 +11,8 @@ export class SignIn implements OnDestroy {
   protected readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
   private readonly returnTarget = inject(ReturnTarget);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private watcher: number | undefined;
   protected readonly mock = inject(API_MODE) === 'mock';
   protected readonly model = signal({ username: '', password: '' });
   protected readonly loginForm = form(this.model, (path) => {
@@ -25,7 +27,35 @@ export class SignIn implements OnDestroy {
     return !!username.trim() && username.length <= 100 && !!password && password.length <= 200;
   });
 
-  ngOnDestroy(): void { this.model.update((value) => ({ ...value, password: '' })); }
+  constructor() {
+    // Browsers and password managers may fill the fields without an `input` event; read them in that case (SPEC-02-AC-59).
+    afterNextRender(() => {
+      this.syncFilledFields();
+      this.watcher = window.setInterval(() => this.syncFilledFields(), 250);
+    });
+  }
+
+  ngOnDestroy(): void {
+    window.clearInterval(this.watcher);
+    this.model.update((value) => ({ ...value, password: '' }));
+  }
+
+  /** Takes over what a field holds when the form model is still empty for it. */
+  private syncFilledFields(): void {
+    const username = this.host.nativeElement.querySelector<HTMLInputElement>('#username');
+    const password = this.host.nativeElement.querySelector<HTMLInputElement>('#password');
+    const current = this.model();
+    const next = { username: current.username || username?.value || '', password: current.password || password?.value || '' };
+    if (next.username !== current.username || next.password !== current.password) this.model.set(next);
+  }
+
+  /** Enter in a field submits a valid form even when the browser's own implicit submission is blocked by the disabled button. */
+  protected enter(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    this.syncFilledFields();
+    void this.submit(event);
+  }
   protected usernameError(): string | null { return this.model().username.length > 100 ? 'Username must be 100 characters or fewer.' : null; }
   protected passwordError(): string | null { return this.model().password.length > 200 ? 'Password must be 200 characters or fewer.' : null; }
   protected async submit(event: Event): Promise<void> {

@@ -74,8 +74,10 @@ try {
   await page.waitForFunction(() => document.querySelector('#password')?.type === 'text');
   await page.getByRole('button', { name: 'Hide password' }).click();
   await page.waitForFunction(() => document.querySelector('#password')?.type === 'password');
-  await page.getByLabel('Username').fill('mara');
-  await page.getByLabel('Password', { exact: true }).fill('demo-password');
+  // SPEC-02-AC-57, AC-59: values filled by the browser or a password manager arrive without an input event.
+  await page.getByLabel('Username').fill('');
+  await page.getByLabel('Password', { exact: true }).fill('');
+  await page.evaluate(() => { document.querySelector('#username').value = 'mara'; document.querySelector('#password').value = 'demo-password'; });
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
   assert.equal(new URL(page.url()).pathname, '/coverage', 'sign-in lands on shift coverage');
