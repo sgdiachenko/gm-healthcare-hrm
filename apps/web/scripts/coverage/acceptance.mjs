@@ -173,7 +173,7 @@ await check(['AC-377'], 'a long name in team hours is truncated on one line, hou
     assert.equal(await page.locator('.mat-mdc-tooltip').count(), 0, 'no tooltip for a name that fits');
   });
 });
-await check(['AC-377'], 'a long name in the Assigned and Candidates entries is truncated on one line with a tooltip', async () => {
+await check(['AC-377', 'AC-378'], 'a long name in the Assigned and Candidates entries is truncated on one line with a tooltip; the balance stands at the right', async () => {
   const long = 'Maximiliane Schulte-Bergmannshoff-Wolkenstein-Rodenstein';
   const set = structuredClone(exampleSet());
   const assigned = set.shifts.find((shift) => shift.id === NIGHT).assignedEmployees[0];
@@ -197,6 +197,11 @@ await check(['AC-377'], 'a long name in the Assigned and Candidates entries is t
         return metaBox.y < nameBox.y + nameBox.height && metaBox.x >= nameBox.right - 1 && (!badge || badge.y < nameBox.y + nameBox.height);
       }, true, `${tab}: role and reason badge stay on the name line`);
       assert.equal(await overflowX(page), 0);
+      const hours = entry.locator('.hours');
+      if (await hours.count()) {
+        const [line, balance] = [await box(hours), await box(hours.locator('> span').last())];
+        assert.ok(line.right - balance.right <= 2, `${tab}: the balance stands at the right edge of the hours line (${line.right - balance.right}px)`);
+      }
       await name.hover();
       await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });
       assert.equal(await text(page.locator('.mat-mdc-tooltip')), long, tab);

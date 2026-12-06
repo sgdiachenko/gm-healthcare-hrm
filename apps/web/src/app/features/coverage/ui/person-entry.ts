@@ -33,6 +33,8 @@ import { NameTip } from './name-tip';
     .badge { flex: none; margin-left: auto; padding: 1px 7px; border-radius: 8px; background: #eaeef3; color: #334256; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
     .reason { flex-basis: 100%; font-size: 12px; line-height: 16px; color: #526176; }
     .hours { position: relative; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 0 12px; font-size: 12px; line-height: 16px; color: #526176; }
+    /* The balance ("8 h left after this shift") stands at the right edge of the hours line (SPEC-04-AC-378). */
+    .hours > span:last-child { margin-left: auto; text-align: right; }
     .hours.over > span:last-child { color: #b42318; font-weight: 600; }
     .nm app-icon { align-self: center; color: #b42318; }
     .hours.over + .bar b, .hours.over + .bar.full i { background: #b42318; }
