@@ -55,6 +55,8 @@ Commands become real only when they exist in the scaffold's build files or CI. R
 | web | `apps/web/` | `npm --prefix apps/web ci`; `npm --prefix apps/web run typecheck`; `npm --prefix apps/web run lint`; `npm --prefix apps/web run build`; `npm --prefix apps/web run build:mock`; `npm --prefix apps/web test -- --watch=false` | `npm --prefix apps/web run build` |
 | e2e | `apps/web/scripts/` | With `npm --prefix apps/web run start:mock -- --host 127.0.0.1 --port 4200` running: `npm --prefix apps/web run test:browser-mock` and `npm --prefix apps/web run test:browser-mock-a11y` (axe WCAG 2.2 A/AA, focus order, emulated 200% zoom) and `test:browser-coverage-mock` (`browser-mock`). With `npm --prefix apps/web run start -- --host 127.0.0.1 --port 4201` running: `npm --prefix apps/web run test:browser-mock-errors` and `test:browser-coverage` (intercepted `browser-mock`), and with the demo API on port 8080: `npm --prefix apps/web run test:browser-live` (`browser-live`). With the demo stack (`docker compose --profile demo up --build -d web-demo`): `npm --prefix apps/web run test:browser-coverage-live`, and `test:browser-live` with `HRM_LIVE_URL=http://127.0.0.1:4200` (`browser-live`; not in CI). CI installs Chromium. | Same commands |
 
+Maven: keep it outside `/private/tmp` (that folder is cleaned and `mvn` then exits 127), for example `~/tools/apache-maven-<version>` on `PATH`; download it from the Apache archive and check the SHA-512 first. (Retro 2026-12-06, R7.)
+
 ## Evidence modes
 
 Each check and each AC verdict names its mode. Rank, weakest first:
