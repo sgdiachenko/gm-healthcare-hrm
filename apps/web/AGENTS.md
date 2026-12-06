@@ -32,6 +32,7 @@ Angular standalone SPA for GM Healthcare HRM. It consumes the generated client i
 - A coverage query never retries on its own; keys start with the user ID. — SPEC-04 NFR-8, AC-112
 - The client never derives eligibility, limits or rest: it shows `eligible`, `reasonCodes`, hours, limits and minimum rest as received; over-limit comes only from the week's workload entries. — SPEC-04-AC-68, AC-69, AC-284
 - Coverage controls take their height from `--ctl` (40 px below 600, 32 px from 600), set on `app-coverage-page` so the drawer, which renders outside the page frame, inherits it. — SPEC-04-AC-197
+- Claim a form, keyboard or autofill behaviour as working only after a run in a real browser; a claim from reading the code is written as "not run" (Enter with autofilled sign-in values passed review and failed in use). — retro 2026-12-06
 - Mock responses and UI state are labelled; mock evidence cannot prove authorization or persistence; live shows no mode label (v0.2.1). — AC-022
 
 ## Do not touch
