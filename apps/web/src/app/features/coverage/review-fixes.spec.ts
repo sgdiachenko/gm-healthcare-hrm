@@ -99,12 +99,15 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     expect(m.q('.cv')!.classList.contains('refreshing')).toBe(true);
     expect(m.q('.cv')!.getAttribute('aria-busy')).toBe('true');
     expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(true);
+    expect(text(m.q('app-calendar-region .loader[role=status]'))).toBe('Loading the new week');
+    expect(m.q('app-calendar-region .loader .spin')).not.toBeNull();
     expect(m.q('.cv-week .label')!.textContent).toContain('7');
     expect(m.all('app-region-state .loading')).toHaveLength(0);
     release();
     await m.until(() => expect(m.controller.refreshing()).toBe(false));
     expect(m.q('.cv')!.classList.contains('refreshing')).toBe(false);
     expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(false);
+    expect(m.q('app-calendar-region .loader')).toBeNull();
     expect(m.all('app-shift-element')).toHaveLength(0);
   });
 

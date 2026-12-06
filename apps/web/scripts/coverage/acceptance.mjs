@@ -117,7 +117,14 @@ await at(['AC-370', 'AC-371', 'AC-224'], 'the shown week stays, dimmed and inert
   assert.equal(await page.locator('app-region-state .loading').count(), 0, 'no skeleton');
   assert.equal(await page.locator('.cv').getAttribute('aria-busy'), 'true');
   assert.equal(await page.locator('app-calendar-region').getAttribute('inert'), '');
-  assert.ok(Number(await page.locator('app-calendar-region').evaluate((node) => getComputedStyle(node).opacity)) < 1, 'dimmed');
+  const loader = page.locator('app-calendar-region .loader[role=status]');
+  assert.equal(await loader.count(), 1, 'a status layer with a spinner over the calendar');
+  assert.equal(await loader.locator('.spin').count(), 1);
+  assert.match(await text(loader), /Loading the new week/);
+  const [layer, region] = [await box(loader), await box(page.locator('app-calendar-region'))];
+  assert.ok(Math.abs(layer.width - region.width) <= 1 && Math.abs(layer.height - region.height) <= 1, 'the layer covers the calendar');
+  assert.notEqual(await loader.evaluate((node) => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'semi-transparent');
+  assert.ok(Number(await page.locator('app-week-summary').evaluate((node) => getComputedStyle(node).opacity)) < 1, 'the summary is dimmed');
   const request = control.requests.length;
   await shiftEl(page, NIGHT).click({ force: true, trial: false }).catch(() => undefined);
   assert.equal(query(page).shift, undefined, 'a shift of the kept week cannot be selected');

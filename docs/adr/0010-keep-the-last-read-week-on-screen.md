@@ -12,7 +12,7 @@ Changing the week or department emptied the calendar, summary and panel into gre
 - TanStack Query keeps the previous result of the same user as placeholder data for the shifts and workload reads (never another user's; `keepOwnPrevious` checks the key).
 - The controller holds one **frame**: the last week whose shifts and workload were both read. While either new read is still a placeholder, the views read the frame (`shownShifts`, `shownWorkload`, `shownWeek`, `shownEmployees`), so shifts and workload of one week never mix. A failed read of the new selection ends the frame at once.
 - Everything that decides on the selection itself reads the fresh data only: URL shift resolution, version checks, the automatic refetches (AC-85, AC-293).
-- While a frame is shown for a new selection the page is dimmed, inert and `aria-busy`, so nothing of the kept week can be selected.
+- While a frame is shown for a new selection, the calendar is covered by a semi-transparent layer with a spinner, the summary and panel are dimmed, and all are inert and `aria-busy`, so nothing of the kept week can be selected.
 - A week that is already cached shows at once, with its own background refetch; the kept frame is then that week.
 
 ## Consequences

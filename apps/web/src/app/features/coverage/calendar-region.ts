@@ -54,9 +54,17 @@ import { WeekGrid } from './week-grid';
           </ng-template>
         </app-data-region>
       </div>
-    </section>`,
+    </section>
+    @if (refreshing()) {
+      <div class="loader" role="status"><span class="spin" aria-hidden="true"></span><span class="sr">Loading the new week</span></div>
+    }`,
   styles: `
-    :host { display: block; min-height: 0; }
+    :host { position: relative; display: block; min-height: 0; }
+    /* A semi-transparent layer with a spinner over the kept week while the next one is read (SPEC-04-AC-371). */
+    .loader { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border-radius: 8px; background: rgba(245, 247, 250, .62); }
+    .spin { width: 40px; height: 40px; border: 4px solid #c9d5e6; border-top-color: #175bb8; border-radius: 50%; }
+    @media (prefers-reduced-motion: no-preference) { .spin { animation: turn .9s linear infinite; } }
+    @keyframes turn { to { transform: rotate(360deg); } }
     .cal { display: flex; flex-direction: column; min-height: 0; flex: 1; border: 1px solid var(--line, #e1e6ee); border-radius: 8px; background: #fff; overflow: hidden; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 14px; border-bottom: 1px solid var(--line, #e1e6ee); }
     h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
@@ -94,6 +102,7 @@ export class CalendarRegion {
   protected readonly plan = this.coverage.plan;
   protected readonly weekStart = this.coverage.shownWeek;
   protected readonly over = this.coverage.over;
+  protected readonly refreshing = this.coverage.refreshing;
   protected readonly selectedId = computed(() => this.coverage.shift()?.id ?? null);
   /** In the Day view the statement stands in the Day card instead (AC-341). */
   protected readonly statement = computed(() => (this.view() === 'week' && this.plan().data ? timeStatement(this.coverage.shownWeek()) : undefined));
