@@ -186,6 +186,13 @@ await check(['AC-377'], 'a long name in the Assigned and Candidates entries is t
       const style = await name.evaluate((node) => { const s = getComputedStyle(node); return { overflow: s.textOverflow, white: s.whiteSpace, truncated: node.scrollWidth > node.clientWidth }; });
       assert.deepEqual(style, { overflow: 'ellipsis', white: 'nowrap', truncated: true }, tab);
       assert.equal(await text(name), long, `${tab}: the full name stays in the text`);
+      const entry = panel.locator('app-person-entry').filter({ has: page.locator('.txt', { hasText: 'Maximiliane' }) }).first();
+      const [nameBox, metaBox] = [await box(name), await box(entry.locator('.meta'))];
+      assert.ok(metaBox.y < nameBox.y + nameBox.height && metaBox.x >= nameBox.right - 1, `${tab}: the role stays on the name line`);
+      if (await entry.locator('.badge').count()) {
+        const badge = await box(entry.locator('.badge'));
+        assert.ok(badge.y < nameBox.y + nameBox.height, `${tab}: the reason badge stays on the name line`);
+      }
       assert.equal(await overflowX(page), 0);
       await name.hover();
       await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });

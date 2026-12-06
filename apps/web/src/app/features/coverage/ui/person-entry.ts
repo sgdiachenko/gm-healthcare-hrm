@@ -10,10 +10,12 @@ import { NameTip } from './name-tip';
   imports: [Icon, NameTip],
   host: { class: 'who' },
   template: `
-    <span class="nm">@if (person().warn) { <app-icon name="warning" /> }<span class="txt" [appNameTip]="person().name">{{ person().name }}</span></span>
-    <span class="meta">{{ person().meta }}</span>
+    <span class="top">
+      <span class="nm">@if (person().warn) { <app-icon name="warning" /> }<span class="txt" [appNameTip]="person().name">{{ person().name }}</span></span>
+      <span class="meta">{{ person().meta }}</span>
+      @if (person().reasons; as reasons) { <span class="badge">{{ reasons.badge }}</span> }
+    </span>
     @if (person().reasons; as reasons) {
-      <span class="badge">{{ reasons.badge }}</span>
       @for (text of reasons.texts; track text) { <span class="reason">{{ text }}</span> }
     }
     @if (person().hours; as hours) {
@@ -23,10 +25,12 @@ import { NameTip } from './name-tip';
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; min-width: 0; flex: 1; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .nm { display: flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; font-weight: 700; }
+    /* Name, role and reason badge never wrap: the name is what gives way, with an ellipsis (SPEC-04-AC-377). */
+    .top { display: flex; flex-basis: 100%; align-items: baseline; gap: 5px 8px; min-width: 0; }
+    .nm { display: flex; flex: 0 1 auto; align-items: baseline; gap: 4px; min-width: 0; font-weight: 700; }
     .nm .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .meta { color: #526176; font-size: 12px; line-height: 16px; }
-    .badge { margin-left: auto; padding: 1px 7px; border-radius: 8px; background: #eaeef3; color: #334256; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+    .meta { flex: none; color: #526176; font-size: 12px; line-height: 16px; white-space: nowrap; }
+    .badge { flex: none; margin-left: auto; padding: 1px 7px; border-radius: 8px; background: #eaeef3; color: #334256; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
     .reason { flex-basis: 100%; font-size: 12px; line-height: 16px; color: #526176; }
     .hours { position: relative; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 0 12px; font-size: 12px; line-height: 16px; color: #526176; }
     .hours.over > span:last-child { color: #b42318; font-weight: 600; }
