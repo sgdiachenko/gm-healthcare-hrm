@@ -1,0 +1,2544 @@
+{
+  "summary": "Over-limit state: a shift with exactly one over-limit assigned employee",
+  "value": {
+    "shiftId": "5e000000-0000-4000-8000-000000000003",
+    "shiftVersion": "2",
+    "minimumRestMinutes": 660,
+    "candidates": [
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000148",
+          "displayName": "Amelie Engel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011c",
+          "displayName": "Amelie Jäger",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "displayName": "Anna Becker",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000150",
+          "displayName": "Ayla Lange",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000124",
+          "displayName": "Ayla Nowak",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "displayName": "Ben Hoffmann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000156",
+          "displayName": "Carlotta Heinrich",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012a",
+          "displayName": "Carlotta Maier",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "displayName": "Clara Schulz",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 480,
+            "projectedPlannedMinutes": 960,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "displayName": "David Wagner",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000137",
+          "displayName": "Elias Dietrich",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010b",
+          "displayName": "Elias Otto",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z",
+              "validUntil": "2026-11-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_EXPIRED"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010e",
+          "displayName": "Emilia Dietrich",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": false
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "INACTIVE"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2400,
+            "projectedPlannedMinutes": 2880,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000145",
+          "displayName": "Erik Haas",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000119",
+          "displayName": "Erik Seidel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000005",
+          "displayName": "Eva Fischer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "displayName": "Felix Weber",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2160,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000109",
+          "displayName": "Finn Huber",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000135",
+          "displayName": "Finn Lehmann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000121",
+          "displayName": "Florian Engel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014d",
+          "displayName": "Florian Nowak",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000114",
+          "displayName": "Frieda Brandt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 960,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000140",
+          "displayName": "Frieda Schmitt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000007",
+          "displayName": "Greta Neumann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000138",
+          "displayName": "Hannah König",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010c",
+          "displayName": "Hannah Schreiber",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z",
+              "validUntil": "2026-11-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_EXPIRED"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000125",
+          "displayName": "Henrik Schmitt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000151",
+          "displayName": "Henrik Schreiber",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000122",
+          "displayName": "Isabel Horn",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014e",
+          "displayName": "Isabel Stein",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000157",
+          "displayName": "Jakob Maier",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012b",
+          "displayName": "Jakob Sauer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000111",
+          "displayName": "Jan Möller",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ABSENCE"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013d",
+          "displayName": "Jan Sommer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000146",
+          "displayName": "Johanna Lorenz",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011a",
+          "displayName": "Johanna Zimmermann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000103",
+          "displayName": "Jonas Keller",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012f",
+          "displayName": "Jonas Schäfer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000108",
+          "displayName": "Julia Frank",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000134",
+          "displayName": "Julia Groß",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011f",
+          "displayName": "Karim Schröder",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014b",
+          "displayName": "Karim Zimmermann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011e",
+          "displayName": "Katharina Peters",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014a",
+          "displayName": "Katharina Sauer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000132",
+          "displayName": "Laura Otto",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000106",
+          "displayName": "Laura Schubert",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013e",
+          "displayName": "Lea Fuchs",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000112",
+          "displayName": "Lea Schäfer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 960,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000131",
+          "displayName": "Leon Jäger",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000105",
+          "displayName": "Leon Pohl",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000101",
+          "displayName": "Lukas Albrecht",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012d",
+          "displayName": "Lukas Frank",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000102",
+          "displayName": "Marie Graf",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012e",
+          "displayName": "Marie Krüger",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014f",
+          "displayName": "Matteo Graf",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000123",
+          "displayName": "Matteo Krüger",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011b",
+          "displayName": "Max Fuchs",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000147",
+          "displayName": "Max Schubert",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2160,
+            "projectedPlannedMinutes": 2640,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000128",
+          "displayName": "Melina Haas",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000154",
+          "displayName": "Melina Pohl",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000110",
+          "displayName": "Mia Krause",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ABSENCE"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013c",
+          "displayName": "Mia Möller",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000139",
+          "displayName": "Milan Roth",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010d",
+          "displayName": "Milan Vogel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": false
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "INACTIVE"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013f",
+          "displayName": "Moritz Kuhn",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000113",
+          "displayName": "Moritz Stein",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 960,
+            "projectedPlannedMinutes": 960,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010a",
+          "displayName": "Nele Kuhn",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000136",
+          "displayName": "Nele Schröder",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000141",
+          "displayName": "Niklas Brandt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000115",
+          "displayName": "Niklas Groß",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000118",
+          "displayName": "Nina Roth",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000144",
+          "displayName": "Nina Vogel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000129",
+          "displayName": "Oskar König",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1920,
+            "projectedPlannedMinutes": 2400,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000155",
+          "displayName": "Oskar Voigt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000133",
+          "displayName": "Paul Thomas",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000107",
+          "displayName": "Paul Winkler",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2400,
+            "projectedPlannedMinutes": 2880,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000126",
+          "displayName": "Paula Thomas",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000142",
+          "displayName": "Sarah Keller",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000116",
+          "displayName": "Sarah Köhler",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000158",
+          "displayName": "Selin Seidel",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 2160,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2400,
+            "projectedPlannedMinutes": 2880,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000149",
+          "displayName": "Simon Krause",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1440,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000011d",
+          "displayName": "Simon Lange",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000130",
+          "displayName": "Sophie Albrecht",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2160,
+            "projectedPlannedMinutes": 2640,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000104",
+          "displayName": "Sophie Lehmann",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000014c",
+          "displayName": "Theresa Huber",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000120",
+          "displayName": "Theresa Voigt",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2160,
+            "projectedPlannedMinutes": 2640,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000010f",
+          "displayName": "Tim Heinrich",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ABSENCE"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-00000000013b",
+          "displayName": "Tim Horn",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000117",
+          "displayName": "Tom Lorenz",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "REST_VIOLATION",
+          "WORKLOAD_LIMIT"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 2160,
+            "projectedPlannedMinutes": 2640,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000143",
+          "displayName": "Tom Peters",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000127",
+          "displayName": "Yusuf Busch",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "OVERLAP"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1680,
+            "projectedPlannedMinutes": 1680,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000153",
+          "displayName": "Yusuf Köhler",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "NURSE",
+          "qualifications": [
+            {
+              "code": "ICU",
+              "validFrom": "2024-01-01T00:00:00Z"
+            }
+          ],
+          "active": true
+        },
+        "eligible": true,
+        "reasonCodes": [],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 1440,
+            "projectedPlannedMinutes": 1920,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      },
+      {
+        "employee": {
+          "id": "a1000000-0000-4000-8000-000000000000",
+          "displayName": "Özlem Kaya",
+          "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+          "role": "CARE_ASSISTANT",
+          "qualifications": [],
+          "active": true
+        },
+        "eligible": false,
+        "reasonCodes": [
+          "ROLE_MISMATCH",
+          "QUALIFICATION_MISSING"
+        ],
+        "workloadByWeek": [
+          {
+            "weekStart": "2026-11-30",
+            "currentPlannedMinutes": 0,
+            "projectedPlannedMinutes": 480,
+            "weeklyPlannedLimitMinutes": 2100
+          }
+        ]
+      }
+    ]
+  }
+}

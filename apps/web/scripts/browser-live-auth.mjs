@@ -24,7 +24,7 @@ try {
       if (process.env.HRM_DEBUG_AUTH) console.log('POST field names:', [...new URLSearchParams(request.postData() ?? '').keys()], 'Content-Type:', request.headers()['content-type'], 'CSRF header:', Boolean(request.headers()['x-xsrf-token']));
     }
   });
-  await page.goto(`${base}/home`);
+  await page.goto(`${base}/coverage`);
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   assert.equal(await page.getByText(/Live API mode|API mode|Mock data|Mock demo mode/).count(), 0, 'live must show no mode indicator on sign-in');
   await page.getByLabel('Username').fill('ida');
@@ -52,14 +52,14 @@ try {
   await page.getByText('Your security token expired.').waitFor();
   assert.equal(postHeaders.length, 2, 'CSRF failure must not resubmit automatically');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  try { await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor({ timeout: 8000 }); }
+  try { await page.locator('header .who[aria-label^=\"Mara Klein (demo)\"]').waitFor({ timeout: 8000 }); }
   catch (error) { console.error('Auth responses:', authResponses, 'Page:', await page.locator('body').innerText()); throw error; }
   await page.reload();
-  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  await page.locator('header .who[aria-label^=\"Mara Klein (demo)\"]').waitFor();
   // SPEC-03-AC-17/-48: Live shows no mode indicator anywhere; the shell shows identity, the route title and one Sign out.
   assert.equal(await page.getByText(/Mock data|Mock demo mode|Live API mode|API mode/).count(), 0, 'live shell must not show a mode indicator');
-  assert.equal((await page.locator('header h1').innerText()).trim(), 'Home');
-  assert.equal(await page.title(), 'Home - GM HWM');
+  assert.equal((await page.locator('header h1').innerText()).trim(), 'Shift coverage');
+  assert.equal(await page.title(), 'Shift coverage - GM HWM');
   assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1);
   const successAt = authResponses.findLastIndex(([method, url, status]) => method === 'POST' && url.endsWith('/login') && status === 204);
   assert.equal(authResponses[successAt + 1]?.[1].endsWith('/csrf'), true, 'successful login must refresh CSRF before session read');
@@ -78,7 +78,7 @@ try {
   const logoutAt = authResponses.findLastIndex(([method, url, status]) => method === 'POST' && url.endsWith('/logout') && status === 204);
   assert.equal(authResponses[logoutAt + 1]?.[1].endsWith('/csrf'), true, 'confirmed logout must refresh CSRF');
   assert.ok(postHeaders[3]?.['x-xsrf-token'] && postHeaders[4]?.['x-xsrf-token'], 'logout POSTs must contain CSRF header');
-  await page.goto(`${base}/home`);
+  await page.goto(`${base}/coverage`);
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   const sessionAfterLogout = await page.evaluate(() => fetch('/api/v1/auth/session', { credentials: 'same-origin' }).then((response) => response.status));
   assert.equal(sessionAfterLogout, 401, 'logout must invalidate the server session');
@@ -91,8 +91,8 @@ try {
     await page.getByLabel('Username').fill(username);
     await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByRole('heading', { name: `Welcome, ${name}` }).waitFor();
-    await page.getByText(`Role: ${role}`).waitFor();
+    await page.locator(`header .who[aria-label^="${name}"]`).waitFor();
+    await page.locator(`header .who[aria-label$="${role === 'STAFFING_MANAGER' ? 'Staffing manager' : 'Department manager'}"]`).waitFor();
     if (username === 'sara') {
       await page.route('**/api/v1/auth/logout', (route) => route.abort('failed'), { times: 1 });
       await page.getByRole('button', { name: 'Sign out' }).click();
@@ -102,7 +102,7 @@ try {
       assert.equal(stillSignedIn, 200, 'aborted logout leaves server session active');
       await page.goBack();
       await page.getByRole('heading', { name: 'Could not confirm sign-out' }).waitFor();
-      assert.equal(new URL(page.url()).pathname, '/home', 'browser Back must keep the uncertain logout recovery visible');
+      assert.equal(new URL(page.url()).pathname, '/coverage', 'browser Back must keep the uncertain logout recovery visible');
       await page.getByRole('button', { name: 'Retry sign-out' }).click();
       await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
       continue;
@@ -116,18 +116,18 @@ try {
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  await page.locator('header .who[aria-label^=\"Mara Klein (demo)\"]').waitFor();
   const other = await context.newPage();
-  await other.goto(`${base}/home`);
-  await other.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  await other.goto(`${base}/coverage`);
+  await other.locator('header .who[aria-label^=\"Mara Klein (demo)\"]').waitFor();
   await other.getByRole('button', { name: 'Sign out' }).click();
   await other.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   await other.getByLabel('Username').fill('timo');
   await other.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await other.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await other.getByRole('heading', { name: 'Welcome, Timo Jung (demo)' }).waitFor();
+  await other.locator('header .who[aria-label^=\"Timo Jung (demo)\"]').waitFor();
   await activate(page, 'focus');
-  await page.getByRole('heading', { name: 'Welcome, Timo Jung (demo)' }).waitFor();
+  await page.locator('header .who[aria-label^=\"Timo Jung (demo)\"]').waitFor();
   assert.equal(await page.getByText('Mara Klein (demo)').count(), 0, 'the previous principal must not stay visible after a session switch');
   await other.getByRole('button', { name: 'Sign out' }).click();
   await other.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();

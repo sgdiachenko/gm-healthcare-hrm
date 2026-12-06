@@ -1,6 +1,6 @@
 # GM HWM
 
-**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers will see eligible staff and exclusion reasons, then explicitly confirm an assignment that the server rechecks. The current demo includes secure sign-in and synthetic scheduling data; the staffing workflow and optimization are next.
+**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming an assignment that the server rechecks is next. The current demo includes secure sign-in and a read-only shift coverage screen on synthetic data. Nothing can be assigned yet, and optimization is not built.
 
 Docker Compose is the only prerequisite; the first build downloads the application images and dependencies.
 
@@ -45,21 +45,31 @@ The harness gives each feature a structured path from requirements and an approv
 
 ### Sign-in and session foundation
 
-The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend already stores each user's role and permitted departments, but authorization for scheduling operations will be completed with those operations in the next slice.
+The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend applies each user's permitted departments to the shift coverage reads; authorization for assignment and optimization writes will come with those operations.
 
-<img src="docs/assets/sign-in-live.png" alt="Desktop sign-in screen in live API mode" width="600"> <img src="docs/assets/sign-in-mobile-live.png" alt="Mobile sign-in screen in live API mode" width="200">
+<img src="https://github.com/user-attachments/assets/6fdd3e17-8ff1-48ba-980f-f982e78418b4" alt="Desktop sign-in screen; the Sign in button stays grey until both fields are filled" width="600"> <img src="https://github.com/user-attachments/assets/9c12bb86-c0f9-4820-ad0a-f9332f25094c" alt="Mobile sign-in screen" width="200">
+
+### Shift coverage (read only)
+
+Open **Shift coverage** after signing in. A week shows each shift with its assigned and required staff and the gaps. Selecting a shift shows who is assigned, every candidate of the department with exclusion reasons and planned hours, and the team's hours for the week. Phones show an overview without candidates. A user sees only permitted departments; the server applies the scope and calculates eligibility, limits and rest. The limits are synthetic demo values, not legal compliance.
+
+The demo opens the week of 30 November 2026. As `mara`, the ICU night shift of that day has 2 of 3 places filled. While the next week loads, the shown week stays on screen under a spinner.
+
+<img src="https://github.com/user-attachments/assets/4bc93e6a-cfc7-4083-a4c4-a59526bdce06" alt="Desktop shift coverage: week plan with the ICU night shift selected and its eligible candidates in the side panel" width="720">
+
+<img src="https://github.com/user-attachments/assets/ddb71d18-5de2-413b-b6c2-2c896e034495" alt="Tablet shift coverage: Day view with the open gaps of the week" width="320"> <img src="https://github.com/user-attachments/assets/84a6684b-4f04-4d21-b12e-3c499ae57a02" alt="Phone shift coverage: read-only list of the week's shifts" width="200">
 
 ### Contract and synthetic demo data
 
-An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. PostgreSQL already contains 20 synthetic employees across three departments, plus initial ICU shifts and assignments. These records make the upcoming staffing workflow testable without real employee data; the scheduling screens and API operations are still pending.
+An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. The demo database holds 108 synthetic employees across three departments, 96 of them in ICU, with planned demo weeks. No real employee data is used.
 
 ## Next
 
-### Manual shift coverage
+### Confirming an assignment
 
-A staffing manager will see a week's coverage gaps, compare eligible employees and exclusion reasons, review projected hours and explicitly confirm one assignment. The server will recheck qualifications, availability, rest, workload and current shift state before saving. Access will combine role and department scope: an ICU Department Manager can view only permitted ICU data, while a Staffing Manager can confirm assignments only within their permitted departments. The image is a **design draft**, not a running feature.
+A manager will explicitly confirm one candidate, and the server will recheck qualifications, availability, rest, workload and current shift state before saving. Only a Staffing Manager will be able to confirm, within permitted departments. The image is a **design draft**, not a running feature.
 
-<img src="docs/assets/shift-coverage-draft.png" alt="Planned shift coverage workspace design draft" width="720">
+<img src="https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a" alt="Planned shift coverage workspace design draft" width="720">
 
 ### Schedule optimization
 
@@ -73,12 +83,12 @@ GM HWM explores healthcare workforce management through product discovery, domai
 
 Business requirements, competitor analysis, product vision, architectural decisions, and delivery governance live in a [Notion workspace](https://app.notion.com/p/423f4f9ac80e81a9a371dd069264284a) (private).
 
-![Product Workspace in Notion: quick navigation across product, engineering, AI and governance pages](docs/assets/product-workspace.png)
+![Product Workspace in Notion: quick navigation across product, engineering, AI and governance pages](https://github.com/user-attachments/assets/3bcd5165-ed21-48bd-a75c-5387b696a99a)
 
 ### Designing Beyond the Happy Path
 
 Responsive interfaces, authorization boundaries, concurrent modifications, and recovery from uncertain operation outcomes are explored in [Claude Design mockups](https://claude.ai/artifact/FKKLZMhE1P3ktcAXFFYkey) (private). The design artifacts represent intended behavior; implemented capabilities and verification evidence are tracked separately.
 
-![Designing beyond the happy path: assignment review, conflict recovery, unknown outcome and read-only access](docs/assets/design-beyond-the-happy-path.png)
+![Designing beyond the happy path: assignment review, conflict recovery, unknown outcome and read-only access](https://github.com/user-attachments/assets/92ddc373-1c68-4db8-91ba-b8cbaa062070)
 
 More: [engineering docs](docs/README.md).

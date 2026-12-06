@@ -5,7 +5,6 @@ import { filter } from 'rxjs';
 import { AuthSession } from '../shared/api/auth-session';
 import { MockPill } from '../shared/mode/mock-pill';
 import { AppTitleStrategy } from './app-title-strategy';
-import { ViewportAdvisory } from './viewport-advisory';
 
 /** First letters of the first and last name, ignoring a parenthetical such as "(demo)". */
 export function initialsOf(name: string): string {
@@ -22,7 +21,7 @@ const ROLE_LABELS: Record<string, string> = {
 /** Frame for every authenticated route: skip link, sticky header, empty sidebar region and one `main`. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet, MockPill, ViewportAdvisory],
+  imports: [RouterLink, RouterOutlet, MockPill],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
@@ -32,7 +31,8 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private firstNavigation = true;
+  /** Path of the last completed navigation; `undefined` before the first one. */
+  private path?: string;
 
   /** Identity is shown only for a confirmed session; checking, error and unconfirmed sign-out show none. */
   protected readonly identity = computed(() => {
@@ -47,10 +47,13 @@ export class Shell {
 
   constructor() {
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => {
-        const initial = this.firstNavigation;
-        this.firstNavigation = false;
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe((event) => {
+        const previous = this.path;
+        this.path = event.urlAfterRedirects.split(/[?#]/, 1)[0];
+        // Only a change of path is a route change; a new query keeps focus where it is (SPEC-03-AC-53).
+        if (previous === this.path) return;
+        const initial = previous === undefined;
         afterNextRender(() => this.focusHeading(initial), { injector: this.injector });
       });
   }

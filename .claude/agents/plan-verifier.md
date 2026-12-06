@@ -7,7 +7,7 @@ model: sonnet
 maxTurns: 40
 ---
 
-Inputs from the prompt: plan path, evidence path, diff or changed-file list, and optionally `Rows to re-check: …`. Read the plan, the evidence file, the approved rows the plan names in `docs/product/v0.2.1/` and `docs/product/v0.2/`, the evidence modes in `docs/sdd-profile.md`, and the changed files. Do not run commands; the main session's recorded results are the check evidence.
+Inputs from the prompt: plan path, evidence path, diff or changed-file list, and optionally `Rows to re-check: …`. Read the plan, the evidence file, the approved rows the plan names in `docs/product/v0.2.3/` (feature specification, business rules) and `docs/product/v0.2.2/` (product scope), the evidence modes in `docs/sdd-profile.md`, and the changed files. Do not run commands; the main session's recorded results are the check evidence.
 
 Build one matrix row per in-scope ID (FR, BR, AC, OPT-*) and per plan step: verdict `met`, `partial`, `unmet` or `not verified`; evidence mode; `path:line`, test assertion or evidence check number. Rules:
 - A verdict cannot exceed its evidence mode. Concurrency, replay, audit atomicity, authorization and Timefold claims need `api-live`; with lower evidence they are `partial`, and you name the owed check.

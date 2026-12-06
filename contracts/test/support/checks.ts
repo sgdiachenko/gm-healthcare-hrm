@@ -319,7 +319,8 @@ export function checkExampleOrders(spec: Spec): string[] {
   const lists: Record<string, (body: any) => boolean> = {
     listDepartments: (b) => sortedBy(b, byName('name')),
     listDepartmentEmployees: (b) => sortedBy(b, byName('displayName')),
-    listDepartmentShifts: (b) => sortedBy(b, (a: any, c: any) => (Date.parse(a.startsAt) - Date.parse(c.startsAt)) || compareIds(a.id, c.id)),
+    listDepartmentShifts: (b) => sortedBy(b, (a: any, c: any) => (Date.parse(a.startsAt) - Date.parse(c.startsAt)) || compareIds(a.id, c.id))
+      && b.every((s: any) => sortedBy(s.assignedEmployees, byName('displayName'))),
     getShiftCandidates: (b) => sortedBy(b.candidates.map((c: any) => c.employee), byName('displayName')),
     getDepartmentWorkload: (b) => sortedBy(b.employees, (a: any, c: any) => compareIds(a.employeeId, c.employeeId)),
   };
@@ -355,6 +356,15 @@ export const FIXTURE: Record<string, { eligible: boolean; reasonCodes: string[];
   'Eva Fischer': { eligible: false, reasonCodes: ['REST_VIOLATION'], current: 960, projected: 1440 },
   'Felix Weber': { eligible: false, reasonCodes: ['WORKLOAD_LIMIT'], current: 2160, projected: 2640 },
 };
+/** The candidate examples of the default and over-limit states, each with the shift list and workload of its state. */
+export const CANDIDATE_STATES: Record<string, { shifts: string; workload: string }> = {
+  CandidatesIcuNight: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekBeforeConfirmation' },
+  CandidatesIcuFridayEarly: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekBeforeConfirmation' },
+  CandidatesWeekBoundary: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekBeforeConfirmation' },
+  CandidatesOverLimitNight: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekOverLimit' },
+  CandidatesOverLimitFridayEarly: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekOverLimit' },
+  CandidatesOverLimitWednesdayLate: { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekOverLimit' },
+};
 export function checkFixture(spec: Spec): string[] {
   const v: string[] = [];
   const cands = ex(spec, 'CandidatesIcuNight').candidates;
@@ -364,17 +374,65 @@ export function checkFixture(spec: Spec): string[] {
     const w = c.workloadByWeek[0];
     if (c.eligible !== want.eligible || JSON.stringify(c.reasonCodes) !== JSON.stringify(want.reasonCodes) || w.currentPlannedMinutes !== want.current || w.projectedPlannedMinutes !== want.projected) v.push(`fixture candidate ${name} differs`);
   }
-  // SPEC-01-AC-477: staff already holding the target shift are OVERLAP and their projection adds nothing.
-  const holders: Record<string, string[]> = { CandidatesIcuNight: ['David Wagner', 'Greta Neumann'], CandidatesWeekBoundary: ['Greta Neumann'] };
-  for (const [n, names] of Object.entries(holders)) for (const name of names) {
-    const c = ex(spec, n).candidates.find((x: any) => x.employee.displayName === name);
-    if (!c || !c.reasonCodes.includes('OVERLAP') || c.workloadByWeek.some((w: any) => w.projectedPlannedMinutes !== w.currentPlannedMinutes)) v.push(`${n} ${name}: holder must be OVERLAP with projected = current (AC-477)`);
-  }
+  const night = ex(spec, 'ShiftsIcuWeekBeforeConfirmation').find((s: any) => s.id === ex(spec, 'CandidatesIcuNight').shiftId);
+  if (night?.requiredHeadcount !== 3 || JSON.stringify(night.assignedEmployees.map((e: any) => e.displayName)) !== '["David Wagner","Greta Neumann"]') v.push('fixture night: headcount 3 with David and Greta (SPEC-04-AC-311)');
   const confirmed = ex(spec, 'AssignmentCommandAnna').employeeId;
   if (!cands.some((c: any) => c.employee.id === confirmed && c.eligible)) v.push('the confirm example names an ineligible candidate');
-  for (const n of ['CandidatesIcuNight', 'CandidatesWeekBoundary', 'CandidatesDstNight']) {
-    for (const c of ex(spec, n).candidates) if (c.eligible !== (c.reasonCodes.length === 0)) v.push(`${n} ${c.employee.displayName}: eligible and reasonCodes disagree`);
-    if (ex(spec, n).candidates.length !== ex(spec, 'EmployeesIcu').length) v.push(`${n}: not every employee of the department`);
+  const employees: any[] = ex(spec, 'EmployeesIcu');
+  if (employees.length !== 96) v.push(`EmployeesIcu has ${employees.length} entries, expected 96 (SPEC-04-AC-312)`);
+  for (const s of ex(spec, 'ShiftsIcuWeekBeforeConfirmation')) if (s.id !== night?.id && (s.requiredHeadcount < 24 || s.requiredHeadcount > 36)) v.push(`${s.id}: required ${s.requiredHeadcount}, expected 24–36 (SPEC-04-AC-312)`);
+  for (const n of [...Object.keys(CANDIDATE_STATES), 'CandidatesDstNight']) {
+    const body = ex(spec, n);
+    for (const c of body.candidates) if (c.eligible !== (c.reasonCodes.length === 0)) v.push(`${n} ${c.employee.displayName}: eligible and reasonCodes disagree`);
+    if (JSON.stringify(body.candidates.map((c: any) => c.employee)) !== JSON.stringify(employees)) v.push(`${n}: not every employee of the department as in EmployeesIcu`);
+  }
+  for (const [n, state] of Object.entries(CANDIDATE_STATES)) {
+    const body = ex(spec, n);
+    const shift = ex(spec, state.shifts).find((s: any) => s.id === body.shiftId);
+    if (!shift || shift.version !== body.shiftVersion) { v.push(`${n}: shiftVersion differs from ${state.shifts}`); continue; }
+    const workload = new Map<string, any>(ex(spec, state.workload).employees.map((e: any) => [e.employeeId, e]));
+    const holders = new Set(shift.assignedEmployees.map((e: any) => e.id));
+    for (const c of body.candidates) {
+      const w = c.workloadByWeek[0], total = workload.get(c.employee.id);
+      if (w.currentPlannedMinutes !== total?.plannedMinutes || w.weeklyPlannedLimitMinutes !== total?.weeklyPlannedLimitMinutes) v.push(`${n} ${c.employee.displayName}: workload differs from ${state.workload}`);
+      // SPEC-01-AC-477: staff already holding the target shift are OVERLAP and their projection adds nothing.
+      if (holders.has(c.employee.id) && (!c.reasonCodes.includes('OVERLAP') || w.projectedPlannedMinutes !== w.currentPlannedMinutes)) v.push(`${n} ${c.employee.displayName}: holder must be OVERLAP with projected = current (AC-477)`);
+    }
+  }
+  return v;
+}
+
+/** The states in which a shift list and a workload example describe the same week. */
+export const WEEK_STATES = [
+  { shifts: 'ShiftsIcuWeek', workload: 'WorkloadIcuWeek', weekStart: '2026-11-30' },
+  { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekBeforeConfirmation', weekStart: '2026-11-30' },
+  { shifts: 'ShiftsIcuWeekBeforeConfirmation', workload: 'WorkloadIcuWeekOverLimit', weekStart: '2026-11-30' },
+  { shifts: 'ShiftsIcuNextWeek', workload: 'WorkloadIcuNextWeek', weekStart: '2026-12-07' },
+];
+/** Berlin week bounds of the two example weeks (winter time, UTC+1). */
+const WEEK_BOUNDS: Record<string, [number, number]> = {
+  '2026-11-30': [Date.parse('2026-11-29T23:00:00Z'), Date.parse('2026-12-06T23:00:00Z')],
+  '2026-12-07': [Date.parse('2026-12-06T23:00:00Z'), Date.parse('2026-12-13T23:00:00Z')],
+};
+const wholeMinutes = (s: any) => (Date.parse(s.endsAt) - Date.parse(s.startsAt)) / 60000;
+
+/** CR-003: a shift belongs to the week it starts in and counts its whole elapsed minutes there, per employee. */
+export function checkWeekStates(spec: Spec): string[] {
+  const v: string[] = [];
+  for (const state of WEEK_STATES) {
+    const shifts: any[] = ex(spec, state.shifts), workload = ex(spec, state.workload);
+    const [from, to] = WEEK_BOUNDS[state.weekStart] as [number, number];
+    if (workload.weekStart !== state.weekStart) v.push(`${state.workload}: weekStart ${workload.weekStart}`);
+    const planned = new Map<string, number>();
+    for (const s of shifts) {
+      if (Date.parse(s.startsAt) < from || Date.parse(s.startsAt) >= to) v.push(`${state.shifts} ${s.id}: does not start in week ${state.weekStart}`);
+      if (s.assignedEmployees.length !== s.assignedHeadcount || new Set(s.assignedEmployees.map((e: any) => e.id)).size !== s.assignedHeadcount) v.push(`${state.shifts} ${s.id}: assignedEmployees differ from assignedHeadcount`);
+      for (const e of s.assignedEmployees) planned.set(e.id, (planned.get(e.id) ?? 0) + wholeMinutes(s));
+    }
+    const ids = new Set(workload.employees.map((e: any) => e.employeeId));
+    if (ids.size !== ex(spec, 'EmployeesIcu').length) v.push(`${state.workload}: not one entry per employee`);
+    for (const id of planned.keys()) if (!ids.has(id)) v.push(`${state.workload}: no entry for assigned ${id}`);
+    for (const e of workload.employees) if (e.plannedMinutes !== (planned.get(e.employeeId) ?? 0)) v.push(`${state.workload} ${e.employeeId}: ${e.plannedMinutes} minutes, ${state.shifts} gives ${planned.get(e.employeeId) ?? 0}`);
   }
   return v;
 }
@@ -403,13 +461,18 @@ export function checkResultInvariants(spec: Spec): string[] {
   }
   const scores = ['OptimizationResultFeasible', 'OptimizationResultNoChange'].map((n) => ex(spec, n));
   if (!(scores[0].score.soft > scores[1].score.soft)) v.push('soft score must fall as gaps grow');
-  // Dom N1: the shift list carries exactly the planned minutes of the workload example (same state, same Berlin week).
-  const weekFrom = Date.parse('2026-11-29T23:00:00Z'), weekTo = Date.parse('2026-12-06T23:00:00Z');
-  const inWeek = (s: any) => Math.max(0, Math.min(Date.parse(s.endsAt), weekTo) - Math.max(Date.parse(s.startsAt), weekFrom)) / 60000;
-  const shiftMinutes = shifts.reduce((a, s) => a + s.assignedHeadcount * inWeek(s), 0);
-  const workload = ex(spec, 'WorkloadIcuWeek');
-  const plannedMinutes = workload.employees.reduce((a: number, e: any) => a + e.plannedMinutes, 0);
-  if (workload.weekStart !== '2026-11-30' || shiftMinutes !== plannedMinutes) v.push(`ShiftsIcuWeek carries ${shiftMinutes} minutes, WorkloadIcuWeek ${plannedMinutes}`);
+  // CR-003, SPEC-01-AC-487: one workload change per employee, in the job week, adding the whole minutes of the additions.
+  const before = new Map<string, number>(ex(spec, 'WorkloadIcuWeek').employees.map((e: any) => [e.employeeId, e.plannedMinutes]));
+  for (const n of ['OptimizationResultFeasible', 'OptimizationResultInfeasible']) {
+    const r = ex(spec, n);
+    const added = new Map<string, number>();
+    for (const c of r.changes) {
+      const s = shifts.find((x) => x.id === c.shiftId);
+      added.set(c.employeeId, (added.get(c.employeeId) ?? 0) + (s ? wholeMinutes(s) : 0));
+    }
+    if (r.workloadChanges.length !== added.size) v.push(`${n}: not exactly one workload change per selected employee`);
+    for (const w of r.workloadChanges) if (w.weekStart !== '2026-11-30' || w.beforePlannedMinutes !== before.get(w.employeeId) || w.afterPlannedMinutes - w.beforePlannedMinutes !== added.get(w.employeeId)) v.push(`${n} ${w.employeeId}: workload change differs from the week's whole shifts`);
+  }
   const q = ex(spec, 'OptimizationStatusFailedQueueTimeout');
   const waited = (Date.parse(q.finishedAt) - Date.parse(q.createdAt)) / 1000;
   if (!(waited > 120 && waited <= 150)) v.push(`QUEUE_TIMEOUT after ${waited}s; expected (120, 150]`);

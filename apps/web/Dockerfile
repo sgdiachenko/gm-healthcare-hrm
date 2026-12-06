@@ -7,7 +7,7 @@ RUN npm --prefix contracts run bundle && npm --prefix contracts run generate
 COPY apps/web/package.json apps/web/package-lock.json ./apps/web/
 RUN npm --prefix apps/web ci
 COPY apps/web/ ./apps/web/
-RUN npm --prefix apps/web run build
+RUN npm --prefix apps/web run build:demo
 
 FROM nginx:1.29-alpine
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf

@@ -13,7 +13,8 @@ try {
   const browserErrors = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') browserErrors.push(message.text());
+    // The mock answers a selection without an example with a 404 (AC-116); the browser logs that resource error.
+    if (message.type() === 'error' && !/status of 404/.test(message.text())) browserErrors.push(message.text());
   });
   await page.goto(process.env.HRM_MOCK_URL ?? 'http://127.0.0.1:4200/');
   try {
@@ -53,31 +54,39 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Show password');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByText('Enter your username.').waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('type')), 'submit', 'validation should not move focus');
+  // SPEC-02-AC-55, AC-56: an empty form cannot be submitted; the button is disabled and looks it.
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true, 'an empty form disables the button');
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor), 'rgb(201, 209, 219)', 'and greys it');
+  await page.getByLabel('Username').fill('mara');
+  await page.getByLabel('Password', { exact: true }).press('Enter');
+  assert.equal(new URL(page.url()).pathname, '/sign-in', 'Enter on an invalid form sends nothing');
+  await page.getByLabel('Username').fill('');
   await page.getByLabel('Username').fill('x'.repeat(101));
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true);
   try { await page.getByText('Username must be 100 characters or fewer.').waitFor({ timeout: 5000 }); }
   catch (error) { console.error('Validation page:', await page.locator('body').innerText()); throw error; }
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('x'.repeat(201));
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true);
   await page.getByText('Password must be 200 characters or fewer.').waitFor();
   await page.getByRole('button', { name: 'Show password' }).click();
   await page.waitForFunction(() => document.querySelector('#password')?.type === 'text');
   await page.getByRole('button', { name: 'Hide password' }).click();
   await page.waitForFunction(() => document.querySelector('#password')?.type === 'password');
-  await page.getByLabel('Username').fill('mara');
-  await page.getByLabel('Password', { exact: true }).fill('demo-password');
+  // SPEC-02-AC-57, AC-59: values filled by the browser or a password manager arrive without an input event.
+  await page.getByLabel('Username').fill('');
+  await page.getByLabel('Password', { exact: true }).fill('');
+  await page.waitForTimeout(150); // the cleared model must reach the fields first, or it would overwrite what is set next
+  await page.evaluate(() => { document.querySelector('#username').value = 'mara'; document.querySelector('#password').value = 'demo-password'; });
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.getByRole('heading', { name: /Welcome/ }).waitFor();
+  await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/coverage', 'sign-in lands on shift coverage');
   await page.locator('header app-mock-pill .pill').waitFor();
-  assert.equal((await page.locator('header h1').innerText()).trim(), 'Home');
-  assert.equal(await page.title(), 'Home - GM HWM');
+  assert.equal((await page.locator('header h1').innerText()).trim(), 'Shift coverage');
+  assert.equal(await page.title(), 'Shift coverage - GM HWM');
   // SPEC-03 shell acceptance (browser-mock, presentation only).
-  assert.equal(await page.locator('header').count(), 1, 'one banner');
+  assert.equal(await page.getByRole('banner').count(), 1, 'one banner');
   assert.equal(await page.locator('main').count(), 1, 'one main');
   assert.equal(await page.locator('nav').count(), 0, 'no navigation until a second destination exists');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'page-title', 'focus moves to the page heading after navigation');
@@ -85,9 +94,9 @@ try {
     const element = document.querySelector('header');
     return { height: element.getBoundingClientRect().height, position: getComputedStyle(element).position, scrollPadding: getComputedStyle(document.documentElement).scrollPaddingTop };
   });
-  assert.equal(Math.round(header.height), 52, 'header is 52 px');
+  assert.equal(Math.round(header.height), 48, 'header is 48 px from 600');
   assert.equal(header.position, 'sticky', 'header is sticky');
-  assert.equal(header.scrollPadding, '52px', 'scroll padding equals the header height');
+  assert.equal(header.scrollPadding, '48px', 'scroll padding equals the header height');
   assert.equal(await page.locator('.brand').getAttribute('aria-label'), 'GM HWM, home');
   assert.equal(await page.getByRole('button', { name: 'Sign out' }).count(), 1, 'exactly one Sign out button');
   assert.equal(await page.evaluate(() => document.querySelector('.sidebar').getBoundingClientRect().width), 0, 'empty sidebar takes no width');
@@ -111,17 +120,12 @@ try {
   for (const width of [1920, 1440, 1280, 1024, 890, 768, 640]) {
     await page.setViewportSize({ width, height: 800 });
     const fit = await headerFit(width);
-    assert.deepEqual(fit, { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 52 }, `header at ${width} px`);
+    assert.deepEqual(fit, { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 48 }, `header at ${width} px`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByText('For the full scheduling workspace, use a screen at least 1024 px wide.').waitFor();
-  assert.deepEqual(await headerFit(390), { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 52 }, 'header at 390 px');
-  assert.equal(await page.getByRole('region', { name: /1024 px/ }).count(), 1, 'advisory is a labelled region');
-  assert.equal(await page.getByRole('alert').count(), 0, 'advisory is not an alert');
-  await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('region', { name: /1024 px/ }).waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => localStorage.getItem('hrm.viewportAdvisoryDismissed')), 'true', 'dismissal is one stored boolean');
+  assert.deepEqual(await headerFit(390), { overflowX: 0, signOutInside: true, pillClearOfIdentity: true, identityClearOfSignOut: true, headerHeight: 56 }, 'header at 390 px');
+  assert.equal(await page.getByText(/1024 px/).count(), 0, 'no viewport advisory (SPEC-03-AC-51)');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   assert.equal(await page.getByLabel('Password', { exact: true }).inputValue(), '');
@@ -149,9 +153,7 @@ try {
     return Math.abs((left + right) / 2 - innerWidth / 2);
   }, selectors);
   assert.ok(await portraitCenterOffset(['.brand-art', '.brand-copy', '.portrait-foot']) <= 2, 'mobile lower branding should be centered');
-  await page.getByText('Sign-in works here.').waitFor();
-  await page.getByRole('button', { name: 'Dismiss screen size recommendation' }).click();
-  await page.getByText('Sign-in works here.').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByText(/Sign-in works here|wider screen/).count(), 0, 'no screen-size recommendation (SPEC-02-AC-39)');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await page.setViewportSize({ width: 768, height: 1024 });
   assert.equal((await page.locator('.mock-row .pill').textContent()).trim(), 'Mock data');
@@ -170,7 +172,7 @@ try {
   assert.equal(await reduced.locator('.brand-art').evaluate((element) => getComputedStyle(element).animationName), 'none');
   await reduced.close();
   assert.deepEqual(browserErrors, []);
-  console.log('Browser mock sign-in, validation, visibility, Enter, landing, logout and mobile guidance passed; MSW returned X-HRM-Data-Source: mock.');
+  console.log('Browser mock sign-in, disabled button, visibility, Enter, shift coverage landing, logout and portrait layouts passed; MSW returned X-HRM-Data-Source: mock.');
 } finally {
   await browser.close();
 }

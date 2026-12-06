@@ -73,6 +73,8 @@ flowchart LR
 
 *Implementation evidence / Verified.* What each `npm --prefix contracts run check` step reads and produces; labels are the script and file names. Sources: `contracts/package.json` scripts, `contracts/orval.config.ts` (input `./dist/openapi.json`), `contracts/mock/handlers.ts`, `contracts/test/support/checks.ts`, `contracts/test/mock.test.ts`; evidence row #26 (exit 0).
 
+**Amendment (shift coverage read side, [ADR-0008](0008-shift-coverage-read-side.md)).** The ICU week examples under `contracts/examples/icu/` are generated from `contracts/fixtures/icu-demo/` and referenced from `openapi.yaml` by `$ref`. The coverage reads listed in `contracts/mock/matches.ts` answer by department, week and shift, so the mock is no longer parameter-blind for them (decision 4). `info.version` is 1.1.0. Browser `setupWorker` use is covered by the browser-mock scripts.
+
 ## Consequences
 
 - `contract` evidence exists before any app. Lint, example validation, client generation, strict compile, mock conformance and the zod parse run with one command, `npm --prefix contracts run check` (294 tests, evidence row #26).

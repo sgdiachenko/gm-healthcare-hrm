@@ -100,7 +100,8 @@ async function indicatorContrast(page, label) {
     const probe = new Function(`return (${probeSource})()`)();
     const check = (selector, property) => {
       const element = document.querySelector(selector);
-      if (!element || !element.getClientRects().length) return null;
+      // A disabled control is exempt from the non-text contrast requirement (WCAG 1.4.11).
+      if (!element || !element.getClientRects().length || element.disabled) return null;
       const color = probe.parse(getComputedStyle(element)[property]);
       const behind = probe.backdrop(element.parentElement);
       return { selector, property, ratio: color && behind ? Number(probe.ratio(color, behind).toFixed(2)) : null };
@@ -118,6 +119,8 @@ async function imageBackdropContrast(page, label, selectors) {
   for (const selector of selectors) {
     const target = page.locator(selector).first();
     if (!(await target.count()) || !(await target.isVisible())) continue;
+    // Short viewports put some brand text below the fold; a clip must lie inside the viewport.
+    await target.scrollIntoViewIfNeeded();
     const info = await target.evaluate((element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -167,7 +170,7 @@ const signInReady = async (page) => {
 const browser = await chromium.launch({ headless: true, ...executable });
 try {
   // AC-32 and AC-34 across the layouts the sign-in screen ships.
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 890, height: 626 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 1023, height: 768 }, { width: 890, height: 626 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 599, height: 500 }, { width: 600, height: 500 }, { width: 1023, height: 1366 }, { width: 1024, height: 1366 }, { width: 1280, height: 699 }, { width: 1280, height: 700 }]) {
     const label = `${viewport.width}x${viewport.height}`;
     const page = await (await browser.newContext({ viewport })).newPage();
     await page.goto(base);
@@ -184,18 +187,16 @@ try {
     await focusAudit(page, `${label} sign-in`);
     await page.getByRole('button', { name: 'Show password' }).click();
     await axeContrast(page, `${label} password revealed`);
-    await page.getByLabel('Username').fill('');
+    await page.getByLabel('Username').fill('mara');
     await page.getByLabel('Password', { exact: true }).fill('');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByText('Enter your username.').waitFor();
-    await axeContrast(page, `${label} validation errors`);
-    await indicatorContrast(page, `${label} validation errors`);
+    assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true, `${label}: the incomplete form disables the button`);
+    await axeContrast(page, `${label} disabled submit`);
+    await indicatorContrast(page, `${label} disabled submit`);
     await page.getByLabel('Username').fill('mara');
     await page.getByLabel('Password', { exact: true }).fill('demo-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByRole('heading', { name: /Welcome/ }).waitFor();
-    await axeContrast(page, `${label} session landing`);
-    await focusAudit(page, `${label} session landing`);
+    await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+    await axeContrast(page, `${label} shift coverage`);
     await page.close();
   }
 
@@ -223,8 +224,8 @@ try {
     await page.getByRole('button', { name: 'Show password' }).click();
     await page.waitForFunction(() => document.querySelector('#password')?.type === 'text');
     await page.getByLabel('Password', { exact: true }).press('Enter');
-    await page.getByRole('heading', { name: /Welcome/ }).waitFor();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '200% zoom landing must not scroll horizontally');
+    await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '200% zoom shift coverage must not scroll horizontally');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await signInReady(page);
     report.push({ state: '200% zoom', metrics, overflow });

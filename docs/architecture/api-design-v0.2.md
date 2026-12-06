@@ -25,13 +25,13 @@ Base path /api/v1, relative same-origin URLs. All business operations require se
 | POST /auth/logout | Invalidate session; CSRF protected | 204 |
 | GET /departments | Permitted departments only | 200 |
 | GET /departments/\{departmentId\}/employees | Read-only directory, roles, qualifications, active state | 200 |
-| GET /departments/\{departmentId\}/shifts?weekStart=YYYY-MM-DD | Weekly shifts including intervals intersecting week, assigned/required/gap, version | 200 |
+| GET /departments/\{departmentId\}/shifts?weekStart=YYYY-MM-DD | Shifts that start in the Berlin week (CR-003), assigned employees, assigned/required/gap, version | 200 |
 | GET /shifts/\{shiftId\}/candidates | Shift version and scoped eligibility with reason codes and projected weekly workload | 200 |
 | POST /shifts/\{shiftId\}/assignments | Confirm one candidate using assignment ID and expected shift version | 201 new / 200 exact replay |
 | GET /shifts/\{shiftId\}/assignments/\{assignmentId\} | Read committed assignment to reconcile unknown outcome | 200 / 404 |
 | GET /departments/\{departmentId\}/workload?weekStart=YYYY-MM-DD | Planned minutes per employee in Berlin week | 200 |
 
-Small seeded dataset: no pagination initially; bounded one-week shift/workload queries, no unbounded calendar; directory/candidate scope one department. Add pagination only if real need. Dashboard derives coverage from server-provided per-shift data and workload from workload query; don't duplicate business rules in frontend. Weekly coverage summary counts distinct shifts intersecting period (not prorated headcount); label selected week. No full calendar aggregate endpoint until needed.
+Small seeded dataset: no pagination initially; bounded one-week shift/workload queries, no unbounded calendar; directory/candidate scope one department. Add pagination only if real need. Dashboard derives coverage from server-provided per-shift data and workload from workload query; don't duplicate business rules in frontend. Weekly coverage summary counts the shifts that start in the period (CR-003) (not prorated headcount); label selected week. No full calendar aggregate endpoint until needed.
 
 ## 3. DTOs and temporal semantics
 
@@ -106,7 +106,7 @@ Status: approved design, 28.11.2026 (initial proposal 27.11.2026). User approved
 
 ### 10.1 Scope and invariants
 
-- OPT-FR-01: manager launches a bounded asynchronous optimization for one authorized department and one Berlin calendar week. Synthetic dataset target: 20 employees, 3 departments, 7 days; one department per job, not multi-department optimization. Eligibility and working-time calculations must still consider all relevant shifts for candidate employees, without exposing unauthorized department data.
+- OPT-FR-01: manager launches a bounded asynchronous optimization for one authorized department and one Berlin calendar week. Synthetic dataset target (CR-002): 108 employees (96 of them in ICU), 3 departments, 7 days; one department per job, not multi-department optimization. Eligibility and working-time calculations must still consider all relevant shifts for candidate employees, without exposing unauthorized department data.
 - OPT-FR-02: manager views status and an immutable proposal including before/after coverage and planned workload, remaining gaps and score summary. Fixed existing assignments are never removed or reassigned in v0.2; solver fills unassigned staffing slots only. Broader rescheduling/shift swaps are deferred. Allow unfilled slots explicitly; never invent availability or eligibility.
 - OPT-FR-03: only an explicit manager confirmation of the exact reviewed proposal can create new assignments. All-or-nothing write transaction, no partial apply or silent re-solving. LLM is optional and has no independent write permission.
 - OPT-BR-01: existing v0.1 business rules and working-time checks remain authoritative, including overlap, availability/absence, qualification, rest and affected-week limits. Do not drop a hard rule from the original slice. Minimize remaining coverage gaps first, then favor balanced planned workload within mandatory limits; no separate overtime policy or objective in P0. Gaps are allowed and mandatory limits remain hard. Demo thresholds are not legal compliance.

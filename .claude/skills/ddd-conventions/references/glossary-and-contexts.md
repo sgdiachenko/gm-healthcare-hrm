@@ -1,6 +1,6 @@
 # Glossary and context map
 
-Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, rule register, policy values), `docs/product/v0.2/product-scope-v0.2.md` (OPT-FR), `docs/architecture/api-design-v0.2.md` (sections 3, 4, 10, 11). Add a term only with its source.
+Source of terms: `docs/product/v0.2.3/business-rules-v0.2.3.md` (Core vocabulary, rule register, policy values), `docs/product/v0.2.2/product-scope-v0.2.2.md` (OPT-FR), `docs/architecture/api-design-v0.2.md` (sections 3, 4, 10, 11). Add a term only with its source.
 
 ## Glossary
 
@@ -16,6 +16,7 @@ Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, ru
 | Absence | `Absence` | Interval that overrides availability | BR-005 |
 | Planned workload | `plannedMinutes` | Scheduled elapsed time of confirmed assignments in a reporting period; not actual hours worked | Core vocabulary, BR-010 |
 | Berlin week | `weekStart`, value object `BerlinWeek` (`shared`) | Monday 00:00 to next Monday 00:00, Europe/Berlin | BR-010 |
+| Week of a shift | — | The Berlin week in which the shift starts; all its elapsed minutes count there, also after the week end. Rest and overlap read across the boundary | CR-003, BR-010, SPEC-01 |
 | Minimum rest | policy `minimumRestMinutes` (demo 660), column `minimum_rest_minutes` | Elapsed time required between neighboring assignments | Policy values |
 | Weekly planned limit | policy `weeklyPlannedLimitMinutes` (demo 2400), column `weekly_planned_limit_minutes` | Max planned hours per Berlin week, all affected weeks checked | Policy values |
 | Confirmation | `AssignmentCommand` | Intentional manager approval of one assignment; never automatic | Core vocabulary, BR-008 |
@@ -31,9 +32,9 @@ Source of terms: `docs/product/v0.2/business-rules-v0.2.md` (Core vocabulary, ru
 | Department scope | `PermittedDepartments` (`shared`) | The caller's permitted departments; constructed only by Access and taken by every scoped read | BR-001, SPEC-01 |
 | Caller snapshot | — | User ID, role, `enabled` and `PermittedDepartments`, read from Access once per request | SPEC-01 DM-4 |
 | Reviewed planning context | — | Target shift versions, policy values and selected employees' fingerprints, captured at snapshot time | OPT-BR-02, API design 11, SPEC-01 |
-| Target shift | — | Every shift of the job's department intersecting the job week in the snapshot | SPEC-01 |
+| Target shift | — | Every shift of the job's department that starts in the job week, as the snapshot holds it | SPEC-01 |
 | Selected employee | — | An employee in a proposal's `changes[]` | SPEC-01 |
-| Affected window | — | Per selected employee: the affected Berlin weeks widened by the recorded minimum rest on both sides, half-open UTC instants | SPEC-01 |
+| Affected window | — | Per selected employee: from the start of the earliest week in which a proposed shift starts to the later of the latest such week end and the latest proposed shift end, widened by the recorded minimum rest; half-open UTC instants | SPEC-01 |
 | Context fingerprint | `context_fingerprint` | SHA-256 over the canonical form of an employee's facts in the affected window; server-side only | SPEC-01 |
 | Canonical form version | `context_form_version` | Version of the canonical form; an unsupported value makes apply stale | SPEC-01 |
 | Apply receipt assignment | `assignmentIds[]`, `apply_receipt_assignment` | One assignment ID listed by an apply receipt | API design 10.3, SPEC-01 |

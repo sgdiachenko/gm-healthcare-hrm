@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -7,6 +8,7 @@ import { GMHealthcareHRMAPIService } from './generated/client/hrm-api';
 import type { Session } from './generated/client/model';
 import { GetSession200Response } from './generated/zod/hrm-api.zod';
 import { API_MODE } from '../mode/api-mode';
+import { ReturnTarget } from './return-target';
 
 export type AuthStatus = 'checking' | 'anonymous' | 'authenticated' | 'error' | 'signout-unconfirmed';
 export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null;
@@ -24,6 +26,8 @@ export class AuthSession {
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
   private readonly apiMode = inject(API_MODE);
+  private readonly returnTarget = inject(ReturnTarget);
+  private readonly announcer = inject(LiveAnnouncer);
   // TanStack never fetches the session itself: the adapter reads it and writes it with setQueryData,
   // so every write passes the principal check in applySession().
   private readonly sessionQuery = injectQuery<Session | null>(() => ({
@@ -38,7 +42,7 @@ export class AuthSession {
   readonly busy = signal(false);
   private initialized?: Promise<void>;
   private revalidating?: Promise<void>;
-  /** Bumped by every login, logout, restore and clear; a revalidation applies only within its own epoch. */
+  /** Bumped by every login, logout, restore, clear and principal change; late answers of an earlier epoch are ignored. */
   private epoch = 0;
   private csrfReady = false;
 
@@ -71,9 +75,13 @@ export class AuthSession {
   }
 
   async retryRestore(): Promise<void> {
+    const shown = this.router.url;
     this.initialized = undefined;
     await this.initialize();
-    if (this.status() === 'anonymous') await this.router.navigateByUrl('/sign-in');
+    if (this.status() === 'anonymous') {
+      this.returnTarget.retain(shown);
+      await this.router.navigateByUrl('/sign-in');
+    }
   }
 
   private async csrf(): Promise<void> {
@@ -90,7 +98,10 @@ export class AuthSession {
     // Mounted views are reset so they refetch under the new cookie instead of keeping the old data.
     // A role change for the same user also changes what data is in scope, so it counts as a new principal.
     const previous = this.principal();
-    if (previous && !samePrincipal(previous, next)) this.clearPrincipal({ resetActive: true });
+    if (previous && !samePrincipal(previous, next)) {
+      this.epoch += 1;
+      this.clearPrincipal({ resetActive: true });
+    }
     else if (!previous) this.clearPrincipal();
     this.queryClient.setQueryData(authSessionKey, next);
     this.status.set('authenticated');
@@ -148,6 +159,7 @@ export class AuthSession {
     if (this.busy()) return false;
     this.newEpoch();
     this.busy.set(true);
+    this.returnTarget.discard();
     this.clearPrincipal(); this.status.set('signout-unconfirmed');
     try {
       if (!this.csrfReady) await this.csrf();
@@ -170,10 +182,18 @@ export class AuthSession {
 
   handleProtectedError(error: unknown): void {
     const code = this.code(error);
-    if (code === 'AUTHENTICATION_REQUIRED') { this.clear(); void this.router.navigateByUrl('/sign-in'); }
+    if (code === 'AUTHENTICATION_REQUIRED') {
+      // Not after the user's own sign-out: that view is not one to return to.
+      if (this.status() !== 'signout-unconfirmed') this.returnTarget.retain(this.router.url);
+      this.clear();
+      void this.router.navigateByUrl('/sign-in');
+    }
     else if (code === 'ACCESS_DENIED') this.error.set('access');
     else { this.error.set('unavailable'); this.status.set('error'); }
   }
+
+  /** Identifies the authentication state a request was sent under. */
+  authEpoch(): number { return this.epoch; }
 
   private newEpoch(): void { this.epoch += 1; this.revalidating = undefined; }
 
@@ -194,6 +214,8 @@ export class AuthSession {
       this.queryClient.removeQueries({ predicate: principalScoped });
     }
     this.queryClient.getMutationCache().clear();
+    // The live region outlives the views; an empty announcement also drops one that is still pending.
+    void this.announcer.announce('');
     this.queryClient.setQueryData<Session | null>(authSessionKey, null);
   }
   private clear(): void { this.newEpoch(); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }

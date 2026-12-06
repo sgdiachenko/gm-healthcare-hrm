@@ -45,7 +45,6 @@ public class ProblemWriter {
         response.setStatus(status);
         response.setContentType("application/problem+json");
         response.setCharacterEncoding("UTF-8");
-        response.setHeader("Cache-Control", "no-store");
         response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"" + title
                 + "\",\"status\":" + status + ",\"detail\":\"" + detail + "\",\"code\":\""
                 + code + "\",\"traceId\":\"" + traceId(request) + "\"}");

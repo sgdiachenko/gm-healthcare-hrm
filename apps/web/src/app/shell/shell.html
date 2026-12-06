@@ -1,14 +1,14 @@
 <a class="skip" href="#main" (click)="skipToMain($event)">Skip to main content</a>
 <header class="hdr">
-  <a class="brand" routerLink="/home" aria-label="GM HWM, home"><img src="/brand/a2-dark.svg" alt="" width="30" height="30"><span class="word">GM HWM</span></a>
+  <a class="brand" routerLink="/coverage" aria-label="GM HWM, home"><img src="/brand/a2-dark.svg" alt="" width="30" height="30"><span class="word"><span class="gm">GM</span> HWM</span></a>
   @if (title.pageTitle(); as pageTitle) { <h1 id="page-title" tabindex="-1">{{ pageTitle }}</h1> }
   <span class="grow"></span>
   <app-mock-pill />
   @if (identity(); as who) {
     <div class="who" role="group" [attr.aria-label]="who.label"><span class="avatar" aria-hidden="true">{{ who.initials }}</span><span class="text"><span class="name">{{ who.name }}</span><span class="role">{{ who.role }}</span></span></div>
-    <button class="signout" type="button" [disabled]="auth.busy()" (click)="signOut()"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>{{ auth.busy() ? 'Signing out…' : 'Sign out' }}</button>
+    <button class="signout" type="button" [disabled]="auth.busy()" (click)="signOut()"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg><span class="label" [class.pending]="auth.busy()">{{ auth.busy() ? 'Signing out…' : 'Sign out' }}</span></button>
   } @else if (signingOut()) {
-    <button class="signout" type="button" disabled><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Signing out…</button>
+    <button class="signout" type="button" disabled><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg><span class="label pending">Signing out…</span></button>
   }
 </header>
 <div class="body">
@@ -17,7 +17,6 @@
     @if (auth.status() === 'signout-unconfirmed' && !auth.busy()) {
       <section class="unconfirmed" role="alert"><h2>Could not confirm sign-out</h2><p>Your information is hidden, but the server session may still be active.</p><button type="button" (click)="signOut()">Retry sign-out</button></section>
     }
-    <app-viewport-advisory />
     <router-outlet />
   </main>
 </div>

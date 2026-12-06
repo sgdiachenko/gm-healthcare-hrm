@@ -27,6 +27,7 @@ server:
 logging:
   level:
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
+    org.hibernate.orm.jdbc.error: OFF
     org.springframework.transaction.interceptor.TransactionInterceptor: OFF
     com.zaxxer.hikari.pool.ProxyConnection: OFF
     org.springframework.orm.jpa.JpaTransactionManager: OFF
@@ -35,3 +36,6 @@ logging:
 hrm:
   lock:
     timeout: 2s
+  scheduling:
+    weekly-planned-limit-minutes: 2400
+    minimum-rest-minutes: 660

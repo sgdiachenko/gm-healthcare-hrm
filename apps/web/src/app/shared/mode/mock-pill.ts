@@ -21,9 +21,9 @@ export const MOCK_PILL_NAME = 'Mock data. Simulated: does not prove persistence 
   `,
   styles: `
     :host { display: inline-block; flex: none; }
-    .pill { position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: #fff3cd; color: #5c4300; border: 1px solid #d9b94a; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: help; }
+    .pill { position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: #fff3cd; color: #5c4300; border: 1px solid #d9b94a; font-size: 12px; font-weight: 600; line-height: 16px; cursor: help; }
     .pill i { width: 7px; height: 7px; border-radius: 50%; background: #b27d00; flex: none; }
-    .tip { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 220px; white-space: normal; padding: 6px 10px; border-radius: 6px; background: #172d45; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.35; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+    .tip { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 220px; white-space: normal; padding: 6px 10px; border-radius: 6px; background: #172d45; color: #fff; font-size: 12px; font-weight: 500; line-height: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
   `,
 })
 export class MockPill {

@@ -13,7 +13,9 @@
     "generate": "orval --config orval.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "check": "npm run lint && npm run bundle && npm run generate && npm run typecheck && npm test"
+    "fixtures": "node fixtures/icu-demo/generate.ts",
+    "fixtures:check": "node fixtures/icu-demo/generate.ts --check",
+    "check": "npm run fixtures:check && npm run lint && npm run bundle && npm run generate && npm run typecheck && npm test"
   },
   "devDependencies": {
     "@angular/common": "22.3.0",

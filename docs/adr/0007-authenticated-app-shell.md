@@ -1,6 +1,7 @@
 # 0007. Authenticated application shell
 
 Status: Accepted · Date: 2026-12-02 · Deciders: owner
+Later change: the advisory bullet and the header bullet are superseded by [ADR-0009](0009-shell-and-sign-in-revisions.md) (Accepted).
 Requirements: FR-007, AC-001, AC-018, AC-022 (narrowed by CR-001) · Sources: SPEC-03 (UI-SHELL-01); CR-001; ADR-0006
 
 ## Context

@@ -2,12 +2,13 @@ diff --git a/services/core-api/src/main/java/com/gm/hrm/scheduling/domain/Weekly
 new file mode 100644
 --- /dev/null
 +++ b/services/core-api/src/main/java/com/gm/hrm/scheduling/domain/WeeklyLimitRule.java
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,32 @@
 +package com.gm.hrm.scheduling.domain;
 +
 +import java.time.DayOfWeek;
 +import java.time.Duration;
 +import java.time.ZoneId;
++import java.time.ZoneOffset;
 +import java.time.temporal.TemporalAdjusters;
 +import java.util.List;
 +
@@ -20,7 +21,7 @@ new file mode 100644
 +        var weekStart = target.start().atZone(BERLIN).toLocalDate()
 +                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 +        var planned = confirmed.stream()
-+                .filter(a -> a.start().atZone(BERLIN).toLocalDate()
++                .filter(a -> a.start().atZone(ZoneOffset.UTC).toLocalDate()
 +                        .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).equals(weekStart))
 +                .map(a -> Duration.between(a.start(), a.end()))
 +                .reduce(Duration.ZERO, Duration::plus);

@@ -21,7 +21,7 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('rejects an empty sign-in without sending a login request', async () => {
+  it('keeps the button disabled for an empty sign-in and sends no login request', async () => {
     const auth = TestBed.inject(AuthSession);
     auth.status.set('anonymous');
     const login = vi.spyOn(auth, 'login');
@@ -29,7 +29,7 @@ describe('App', () => {
     fixture.detectChanges();
     (fixture.nativeElement as HTMLElement).querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Enter your username.');
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.primary-button')!.disabled).toBe(true);
     expect(login).not.toHaveBeenCalled();
   });
 

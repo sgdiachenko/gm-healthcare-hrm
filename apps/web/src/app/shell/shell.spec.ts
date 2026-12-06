@@ -53,7 +53,7 @@ describe('Shell', () => {
     const { el } = setup('authenticated');
     const brand = el.querySelector<HTMLAnchorElement>('.brand')!;
     expect(brand.getAttribute('aria-label')).toBe('GM HWM, home');
-    expect(brand.getAttribute('href')).toBe('/home');
+    expect(brand.getAttribute('href')).toBe('/coverage');
   });
 
   it('renders the route title as the single h1 and none when the route has no title (SPEC-03-AC-24, -25)', async () => {
@@ -71,7 +71,7 @@ describe('Shell', () => {
     expect(el.querySelector('header img[src="x"]')).toBeNull();
     expect(el.querySelector('.name')?.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(el.querySelector('.role')?.textContent).toBe('Staffing manager');
-    expect(el.querySelector('.who')?.getAttribute('aria-label')).toContain('Staffing manager');
+    expect(el.querySelector('.who')?.getAttribute('aria-label')).toBe('<img src=x onerror=alert(1)>, Staffing manager');
     expect(el.textContent).not.toMatch(/department/i);
   });
 
@@ -214,5 +214,23 @@ describe('Shell', () => {
     const { el } = setup('authenticated', { mode: 'mock' });
     expect(el.querySelectorAll('select, input[type="checkbox"], [role="switch"]').length).toBe(0);
     expect([...el.querySelectorAll('button, a')].some((control) => /mode|mock|live/i.test(control.textContent ?? ''))).toBe(false);
+  });
+
+  it('leaves focus where it is when only the query parameters change (SPEC-03-AC-53)', async () => {
+    const { fixture, el, router } = setup('authenticated');
+    await router.navigateByUrl('/home?week=2026-11-30');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const control = el.querySelector<HTMLButtonElement>('button.signout')!;
+    control.focus();
+    await router.navigateByUrl('/home?week=2026-12-07');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(control);
+    await router.navigateByUrl('/plain');
+    await router.navigateByUrl('/home');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('#page-title'));
   });
 });

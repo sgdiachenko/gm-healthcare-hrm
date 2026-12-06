@@ -2,8 +2,9 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import spec from '../dist/openapi.json' with { type: 'json' };
 import {
   DEFAULT_SCENARIOS, MOCK_DATA_SOURCE, MOCK_DATA_SOURCE_HEADER, NETWORK_ERROR,
-  type MockConfig, type ScenarioKey, type ScenarioSelection,
+  MOCK_MISS, MOCK_MISS_HEADER, type MockConfig, type ScenarioKey, type ScenarioSelection,
 } from './config.ts';
+import { MATCHERS, type Matcher } from './matches.ts';
 
 /**
  * Thin MSW handlers generated from the bundled contract (`npm run bundle`).
@@ -138,6 +139,18 @@ function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response {
   return new HttpResponse(JSON.stringify(scenario.body), { status: scenario.status, headers });
 }
 
+/** The answer of a matched read: the example listed for these parameters, otherwise a labelled 404 miss. */
+function match(matcher: Matcher, set: NonNullable<MockConfig['exampleSet']>, candidates: readonly Scenario[], request: Request, params: Readonly<Record<string, unknown>>): Response {
+  const lookup = matcher.key({ params: params as Record<string, string>, query: new URL(request.url).searchParams });
+  const key = lookup === undefined ? undefined : matcher.entries[set][lookup];
+  if (key !== undefined) return respond(key, candidates);
+  const notFound = candidates.find((s) => s.status === 404);
+  if (!notFound) throw new Error(`No 404 example for ${candidates[0]?.operationId ?? 'unknown operation'}`);
+  const response = respond(notFound.key, candidates);
+  response.headers.set(MOCK_MISS_HEADER, MOCK_MISS);
+  return response;
+}
+
 /** MSW handlers for the whole contract. Use with `setupServer` (Node); see `MockConfig.origin` for a browser worker. */
 export function createHandlers(config: MockConfig): HttpHandler[] {
   if (config.dataSource !== MOCK_DATA_SOURCE) throw new Error('The contract mock must be configured with dataSource "mock"');
@@ -161,6 +174,13 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
     const first = candidates[0];
     if (!first) throw new Error(`No scenarios for ${operationId}`);
     const url = `${origin}${BASE}${first.path.replace(/\{([^}]+)\}/g, ':$1')}`;
+    const matcher = config.scenarios?.[operationId] === undefined ? MATCHERS[operationId] : undefined;
+    if (matcher) {
+      for (const entries of Object.values(matcher.entries)) for (const key of Object.values(entries)) {
+        if (!candidates.some((s) => s.key === key)) throw new Error(`Unknown matched scenario ${key} for ${operationId}`);
+      }
+      return http[first.method](url, ({ request, params }) => match(matcher, config.exampleSet ?? 'default', candidates, request, params));
+    }
     const positions = new Map<string, number>();
     SEQUENCE_STATE.add(new WeakRef(positions));
     return http[first.method](url, ({ request }) => {

@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, inject, output, viewChild } from '@angular/core';
+import { DetailsTab, ShiftDetailsController } from './shift-details-controller';
+import { CandidateList } from './ui/candidate-list';
+import { DataRegion, RegionContent } from './ui/data-region';
+import { Icon } from './ui/icon';
+import { NameSearch } from './ui/name-search';
+import { NoMatch } from './ui/no-match';
+import { PersonEntry } from './ui/person-entry';
+
+/**
+ * Shift details with the "Assigned" and "Candidates" tabs (SPEC-04-AC-63–65, AC-71–72, AC-248–268, AC-270–277, AC-309,
+ * AC-310, AC-322). Eligibility, reasons, hours, limits and rest are shown exactly as received; nothing is derived (AC-69).
+ */
+@Component({
+  selector: 'app-shift-details',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ShiftDetailsController],
+  imports: [CandidateList, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
+  template: `
+    @if (details.header(); as s) {
+      <header class="top">
+        <div class="titles">
+          <p class="eyebrow">Selected shift</p>
+          <h2 id="panel-title" data-panel-title tabindex="-1" #heading>{{ s.title }}</h2>
+          <p class="when">{{ s.interval }}</p>
+          <p class="dept">{{ details.departmentName() }} · {{ s.requirement }}</p>
+          <p class="status" [class.gap]="s.gap"><app-icon [name]="s.gap ? 'warning' : 'check'" />{{ s.status }}</p>
+        </div>
+        <button class="close cv-btn" type="button" aria-label="Close shift details" (click)="closed.emit()"><app-icon name="close" [size]="18" /></button>
+      </header>
+      @if (details.readOnly()) { <p class="ro"><app-icon name="lock" /> Your role has read-only access.</p> }
+      <div class="tabs" role="tablist" aria-label="Shift details">
+        @for (tab of tabs; track tab) {
+          <button type="button" role="tab" class="cv-btn tab" [id]="'tab-' + tab" aria-controls="tab-body" [attr.aria-selected]="details.tab() === tab" [tabindex]="details.tab() === tab ? 0 : -1" (click)="details.setTab(tab)" (keydown)="tabKey($event)">@if (tab === 'assigned') {<span>Assigned <span class="n"><i>(</i>{{ s.assignedHeadcount }}<i>)</i></span></span>} @else {<span>Candidates@if (details.groups()?.eligibleCount !== undefined) {&ngsp;<span class="n"><i>(</i>{{ details.groups()?.eligibleCount }}<i>)</i></span> }</span>}</button>
+        }
+      </div>
+      <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
+      <div class="body" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
+        @if (details.tab() === 'assigned') {
+          @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
+          @else {
+            @if (!details.searching() && s.gap) {
+              <div class="free"><span>@if (s.assignedHeadcount === 0) { Nobody is assigned yet · }{{ s.staffingGap }} free {{ s.staffingGap === 1 ? 'slot' : 'slots' }}</span><button class="cv-btn" type="button" (click)="selectTab('candidates')">View candidates <span aria-hidden="true">›</span></button></div>
+            } @else if (!details.searching() && s.assignedHeadcount === 0) { <p class="empty">Nobody is assigned yet</p> }
+            <app-data-region [view]="details.candidatesRegion()" [copy]="details.assignedCopy()" [focusTo]="heading" (retry)="details.retry()" />
+            <ul class="list">
+              @for (person of details.assigned(); track person.id) {
+                <li class="entry"><app-person-entry [person]="person" /></li>
+              }
+            </ul>
+          }
+        } @else {
+          <app-data-region [view]="details.candidatesRegion()" [copy]="details.candidatesCopy()" [focusTo]="heading" (retry)="details.retry()">
+            <ng-template [appRegionContent]="details.candidatesRegion()">
+              @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
+              @else if (details.groups(); as groups) {
+                <app-candidate-list [groups]="groups" [searching]="details.searching()" [selectable]="details.selectable()" [readOnly]="details.readOnly()" [chosen]="details.chosen()" (picked)="details.choose($event)" />
+              }
+            </ng-template>
+          </app-data-region>
+        }
+      </div>
+    }`,
+  styles: `
+    :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
+    .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; background: #fff; }
+    .titles { min-width: 0; }
+    .eyebrow { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
+    h2 { margin: 2px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+    h2:focus { outline: none; }
+    .when, .dept { margin: 0; overflow-wrap: anywhere; }
+    .when { color: #334256; }
+    .dept { font-size: 12px; line-height: 16px; color: #526176; }
+    .status { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #166b52; }
+    .status.gap { color: #7a4106; }
+    .close { padding: 0; width: var(--ctl, 32px); justify-content: center; border-color: transparent; }
+    .ro { display: flex; gap: 8px; align-items: center; margin: 4px 16px; padding: 10px 12px; border-radius: 8px; background: #eaeef3; color: #334256; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px 8px 0; border-bottom: 1px solid #e1e6ee; }
+    .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #334256; font-weight: 500; }
+    .tab[aria-selected='true'] { border-bottom-color: #175bb8; color: #124a96; font-weight: 600; }
+    .tab[aria-selected='true'] .n { background: #e8f0fb; }
+    .n { padding: 0 7px; border-radius: 9px; background: #eaeef3; font-size: 12px; line-height: 16px; }
+    .n i { font-size: 0; }
+    app-name-search { padding: 10px 16px 8px; }
+    .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
+    .list { margin: 0; padding: 0; list-style: none; }
+    .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
+    .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
+    .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
+    .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }
+  `,
+})
+export class ShiftDetails {
+  protected readonly details = inject(ShiftDetailsController);
+  readonly closed = output<void>();
+  protected readonly tabs = ['assigned', 'candidates'] as const;
+  private readonly search = viewChild(NameSearch);
+
+  protected clearSearch(): void { this.search()?.clear(); }
+
+  /** Selects a tab and moves focus to it. */
+  protected selectTab(tab: DetailsTab): void {
+    this.details.setTab(tab);
+    queueMicrotask(() => document.getElementById(`tab-${tab}`)?.focus());
+  }
+
+  protected tabKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    this.selectTab(this.details.tab() === 'assigned' ? 'candidates' : 'assigned');
+  }
+}
