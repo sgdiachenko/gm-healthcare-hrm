@@ -86,7 +86,7 @@ describe('retaining the route a session ends on', () => {
     await noContent('/auth/logout');
     await noContent('/auth/csrf');
     await signOut;
-    expect(target.consume()).toBe('/home');
+    expect(target.consume()).toBe('/coverage');
   });
 
   it('keeps nothing when an unconfirmed sign-out turns out to have ended the session (AC-47)', async () => {
@@ -97,6 +97,6 @@ describe('retaining the route a session ends on', () => {
     read('/api/v1/departments');
     (await next('/departments')).flush(...unauthorized);
     expect(auth.status()).toBe('anonymous');
-    expect(target.consume()).toBe('/home');
+    expect(target.consume()).toBe('/coverage');
   });
 });

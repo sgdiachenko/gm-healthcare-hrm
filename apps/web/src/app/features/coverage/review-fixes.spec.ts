@@ -1,6 +1,7 @@
 /* Regression tests of the S18 review findings. */
 import { ReadFailure } from '../../shared/api/read-failure';
 import { NIGHT, icuShifts, icuWorkload } from '../../shared/api/examples.testing';
+import { keepOwnPrevious } from './coverage-queries';
 import { ICU, WEEK, fakeApi, mount, ready } from './page-harness.testing';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -77,5 +78,73 @@ describe('review findings', () => {
     (m.byText('button', 'Open the first available department') as HTMLButtonElement).click();
     await m.until(() => expect(m.controller.page()).toBe('ready'));
     await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+  });
+});
+
+describe('the previous week stays on screen while the next one loads (SPEC-04 revision 12)', () => {
+  afterEach(() => { document.body.replaceChildren(); document.body.style.overflow = ''; });
+
+
+  it('keeps the calendar, dims it and blocks it, then shows the new week', async () => {
+    const api = fakeApi();
+    let release!: () => void;
+    api.shifts.mockImplementation((department, week) => (week === WEEK ? Promise.resolve(icuShifts) : new Promise((resolve) => { release = () => resolve(department === ICU ? [] : []); })));
+    const m = await mount({ api });
+    await ready(m);
+    await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+    const before = m.all('app-shift-element').length;
+    m.controller.nextWeek();
+    await m.until(() => expect(m.controller.refreshing()).toBe(true));
+    expect(m.all('app-shift-element')).toHaveLength(before);
+    expect(m.q('.cv')!.classList.contains('refreshing')).toBe(true);
+    expect(m.q('.cv')!.getAttribute('aria-busy')).toBe('true');
+    expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(true);
+    expect(m.q('.cv-week .label')!.textContent).toContain('7');
+    expect(m.all('app-region-state .loading')).toHaveLength(0);
+    release();
+    await m.until(() => expect(m.controller.refreshing()).toBe(false));
+    expect(m.q('.cv')!.classList.contains('refreshing')).toBe(false);
+    expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(false);
+    expect(m.all('app-shift-element')).toHaveLength(0);
+  });
+
+  it('shows the skeleton only before anything has been shown', async () => {
+    const api = fakeApi();
+    api.shifts.mockImplementation(() => new Promise(() => undefined));
+    const m = await mount({ api });
+    await m.until(() => expect(m.all('app-region-state .loading').length).toBeGreaterThan(0));
+    expect(m.controller.refreshing()).toBe(false);
+  });
+
+  it('ignores a click on a shift of the old week and never resolves a URL shift against it', async () => {
+    const api = fakeApi();
+    api.shifts.mockImplementation((_d, week) => (week === WEEK ? Promise.resolve(icuShifts) : new Promise(() => undefined)));
+    const m = await mount({ api });
+    await ready(m);
+    await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+    m.controller.nextWeek();
+    await m.until(() => expect(m.controller.refreshing()).toBe(true));
+    (m.q('app-shift-element button, app-shift-element') as HTMLElement).click();
+    expect(m.query()['shift']).toBeUndefined();
+    expect(m.controller.page()).toBe('ready');
+  });
+
+  it('shows an error instead of the old week when the next week fails', async () => {
+    const api = fakeApi();
+    api.shifts.mockImplementation((_d, week) => (week === WEEK ? Promise.resolve(icuShifts) : Promise.reject(new ReadFailure('unavailable'))));
+    const m = await mount({ api });
+    await ready(m);
+    await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+    m.controller.nextWeek();
+    await m.until(() => expect(m.all('app-shift-element')).toHaveLength(0));
+    expect(m.controller.refreshing()).toBe(false);
+    expect(text(m.el)).toContain('The weekly shift plan did not load');
+  });
+
+  it('carries previous data over only for the same user', () => {
+    const keep = keepOwnPrevious('u1');
+    expect(keep('data', { queryKey: ['coverage', 'u1', 'listDepartmentShifts', 'd', 'w'] })).toBe('data');
+    expect(keep('data', { queryKey: ['coverage', 'u2', 'listDepartmentShifts', 'd', 'w'] })).toBeUndefined();
+    expect(keep('data', undefined)).toBeUndefined();
   });
 });

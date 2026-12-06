@@ -28,9 +28,10 @@ import { AuthSession } from '../../shared/api/auth-session';
   imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
   styleUrl: './coverage-page.css',
   template: `
-    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()">
+    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshing()" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
-        @if (sessionFailed()) { <app-region-state class="cv-state" kind="alert" title="Connection unavailable" explanation="Your session status could not be confirmed." (action)="retrySession()" /> }
+        @if (signOutUnconfirmed()) { }
+        @else if (sessionFailed()) { <app-region-state class="cv-state" kind="alert" title="Connection unavailable" explanation="Your session status could not be confirmed." (action)="retrySession()" /> }
         @else {
         <div class="cv-context">
           @if (onlyDepartment(); as only) {
@@ -43,8 +44,8 @@ import { AuthSession } from '../../shared/api/auth-session';
             </mat-select><app-icon class="chev" name="down" /></div>
           }
           @if (showWeek()) {
-            <div class="cv-week" role="group" aria-label="Week">
-              <button type="button" class="cv-btn" [attr.aria-label]="vp.phone() ? 'Today, current week' : null" (click)="currentWeek()">{{ vp.phone() ? 'Today' : 'Current week' }}</button>
+            <div class="cv-week" [class.compact]="compactWeek()" role="group" aria-label="Week">
+              <button type="button" class="cv-btn" [attr.aria-label]="compactWeek() ? 'Today, current week' : null" (click)="currentWeek()">{{ compactWeek() ? 'Today' : 'Current week' }}</button>
               <button type="button" class="cv-btn icon" aria-label="Previous week" (click)="previousWeek()"><app-icon name="left" /></button>
               <span class="label" [class.range]="!vp.phone()">@if (vp.phone()) { {{ range() }} <span class="wk">Week {{ weekNumber() }}</span> } @else {&ngsp;<span>{{ fullRange() }}</span>&ngsp;<span class="no">· Week {{ weekNumber() }}</span>}</span>
               <button type="button" class="cv-btn icon" aria-label="Next week" (click)="nextWeek()"><app-icon name="right" /></button>
@@ -63,11 +64,11 @@ import { AuthSession } from '../../shared/api/auth-session';
             @if (vp.phone()) { <app-phone-overview /> }
             @else {
               @if (readOnly()) { <p class="cv-note"><app-icon name="lock" /> {{ departmentName() }} is view only.</p> }
-              <div class="cv-sum" [class.strip]="vp.drawer()">
+              <div class="cv-sum" [class.strip]="vp.drawer()" [attr.inert]="coverage.refreshing() ? '' : null">
                 <app-week-summary />
                 @if (vp.drawer()) { <button type="button" class="cv-btn teamhours" #teamButton (click)="openTeam(teamButton)"><app-icon name="users" /> Team hours</button> }
               </div>
-              <app-calendar-region (picked)="pickShift($event)" />
+              <app-calendar-region (picked)="pickShift($event)" [attr.inert]="coverage.refreshing() ? '' : null" />
             }
           }
         }
@@ -75,7 +76,7 @@ import { AuthSession } from '../../shared/api/auth-session';
         @if (vp.phone() && page() !== 'ready') { <p class="cv-closing">{{ phoneClosing }}</p> }
       </div>
       @if (vp.layout() === 'wide' && page() === 'ready') {
-        <aside class="cv-panel" [attr.aria-label]="hasShift() ? 'Shift details' : 'Team hours'">
+        <aside class="cv-panel" [attr.aria-label]="hasShift() ? 'Shift details' : 'Team hours'" [attr.inert]="coverage.refreshing() ? '' : null">
           @if (hasShift()) { <app-shift-details (closed)="closeDetails()" /> } @else { <app-team-hours /> }
         </aside>
       }
@@ -98,7 +99,7 @@ export class CoveragePage {
   protected readonly page = this.coverage.page;
   protected readonly phoneClosing = PHONE_CLOSING;
   protected readonly departmentId = this.coverage.departmentId;
-  protected readonly departmentName = this.coverage.departmentName;
+  protected readonly departmentName = this.coverage.shownDepartmentName;
   protected readonly hasShift = computed(() => !!this.coverage.shift());
   protected readonly departments = computed(() => this.coverage.departments.data() ?? []);
   /** The one permitted department when it is also the selected one: there is nothing to choose (AC-368). */
@@ -107,6 +108,8 @@ export class CoveragePage {
     return first && !others.length && first.id === this.departmentId() ? first : null;
   });
   protected readonly showWeek = computed(() => this.coverage.page() !== 'loading' && this.coverage.page() !== 'error' && this.coverage.page() !== 'no-department' && this.coverage.page() !== 'not-in-mock');
+  /** Below 1024 the week controls are shortened so that they share the row with the department (SPEC-04 revision 12). */
+  protected readonly compactWeek = computed(() => this.vp.layout() === 'phone' || this.vp.layout() === 'tablet');
   protected readonly fullRange = computed(() => weekRange(this.coverage.week(), true));
   protected readonly range = computed(() => weekRange(this.coverage.week()));
   protected readonly weekNumber = computed(() => isoWeek(this.coverage.week()));
@@ -115,6 +118,7 @@ export class CoveragePage {
   /** The drawer is open for a selected shift (also from the URL or a resize) or for team hours (AC-126, AC-136). */
   protected readonly drawerOpen = computed(() => this.vp.drawer() && this.coverage.page() === 'ready' && (!!this.coverage.shift() || this.panel.teamOpen()));
   /** A failed session read names no principal: nothing is queried, so the page offers the retry itself (SPEC-02-AC-27). */
+  protected readonly signOutUnconfirmed = computed(() => this.auth.status() === 'signout-unconfirmed');
   protected readonly sessionFailed = computed(() => this.auth.status() === 'error');
   private opener: HTMLElement | null = null;
   private lastShift: string | null = null;
@@ -150,6 +154,7 @@ export class CoveragePage {
   protected openFirst(): void { void this.coverage.openFirstDepartment(); }
 
   protected pickShift(id: string): void {
+    if (this.coverage.refreshing()) return;
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.coverage.selectShift(id);
   }

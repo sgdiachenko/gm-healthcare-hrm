@@ -1,9 +1,0 @@
-<section class="landing-content">
-  @if (auth.status() === 'checking') { <p role="status">Checking session…</p> }
-  @if (auth.status() === 'error') { <div role="alert"><h2>Connection unavailable</h2><p>Your session status could not be confirmed.</p><button type="button" (click)="retry()">Retry</button></div> }
-  @if (auth.status() === 'authenticated' && auth.principal(); as principal) {
-    <span class="eyebrow">SIGNED IN</span><h2>Welcome, {{ principal.displayName }}</h2><p>Role: {{ principal.roles.join(', ') }}</p><p class="coming-soon">Review the weekly shift coverage of your departments.</p>
-    <a class="primary-link" routerLink="/coverage">Open shift coverage</a>
-    @if (auth.error() === 'access') { <p role="alert">Access denied.</p> }
-  }
-</section>

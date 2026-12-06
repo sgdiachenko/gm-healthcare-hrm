@@ -1,6 +1,6 @@
 # Spec: Authentication and sign-in UI flow
 
-Spec ID: SPEC-02 · Status: approved (owner decisions 2026-11-30; username correction 2026-12-01); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner · Supersedes: none
+Spec ID: SPEC-02 · Status: approved (owner decisions 2026-11-30; username correction 2026-12-01); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner; revision R3 on the owner's instruction of 2026-12-06 (AC-4 and AC-7 amended; AC-55–AC-57 added) · Supersedes: none
 
 > Revision R2 (approved 2026-12-04 by the owner): sign-in breakpoints and small text follow the app-wide design decisions of 2026-12-04. It retires no criterion and changes no approved R1 text; see "Revision R2".
 
@@ -229,3 +229,12 @@ OQ-R2-1 (resolved 2026-12-04 by the owner): the brand lockup keeps its size and 
 | Live auth integration as a whole | OPT-AC-07 partial | Contract and browser-live for four auth operations only; complete optimization evidence remains owed |
 
 **Spec self-check:** criteria identify observable behavior, an evidence mode and approved-source trace. The approved product rows keep their IDs and wording. The username decision preserves the current API contract and demo login values. Owner decisions are approved, while implementation evidence remains pending.
+
+## Revision R3 (owner instruction, 2026-12-06)
+
+The owner asked that the sign-in button stay disabled, and look disabled, while the form cannot be submitted, that Enter submit a valid form, and that the temporary `/home` landing go because shift coverage is the first screen.
+
+- SPEC-02-AC-55 [state-driven, must, verify: unit; refines FR-007] (R3, amends AC-4) WHILE the username is empty or blank, the password is empty, the username exceeds 100 characters or the password exceeds 200 characters, the submit button shall be disabled, and no login request shall be sent by the button or by Enter. An empty field gets no message; a field over its limit shows its message (AC-4).
+- SPEC-02-AC-56 [state-driven, must, verify: browser-mock; refines FR-007] (R3) WHILE the submit button is disabled for AC-55 or while a login attempt is pending, it shall look disabled (a grey fill with muted text, a not-allowed pointer), distinguishable from the enabled button.
+- SPEC-02-AC-57 [event-driven, must, verify: browser-mock; refines FR-007] (R3, amends AC-7) WHEN both fields are valid, Enter in either field and the button shall each start exactly one login attempt.
+- SPEC-02-AC-58 [ubiquitous, must, verify: unit; refines FR-007] (R3) Wherever AC-40–AC-47 and the state table name `/home` as the default destination, the destination is `/coverage`. The paths `/`, `/home` and any unknown path shall lead to `/coverage` (for an anonymous user, through sign-in with the return target of AC-42).

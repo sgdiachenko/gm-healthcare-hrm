@@ -61,10 +61,10 @@ await at(['AC-368'], 'one permitted department is labelled text, on desktop and 
   }
 });
 
-await raw(['AC-36', 'AC-37'], '/home links to /coverage, a titled child of the shell', { target: null }, async (page) => {
+await raw(['AC-36'], '/ and the retired /home lead to /coverage, a titled child of the shell', { target: null }, async (page) => {
   await page.goto(new URL('home', base).href);
-  await page.locator('main a[href^="/coverage"]').click();
-  await page.locator('app-calendar-region').waitFor();
+  await page.locator('app-calendar-region, app-region-state').first().waitFor();
+  assert.equal(new URL(page.url()).pathname, '/coverage');
   assert.equal(await text(page.locator('header h1')), 'Shift coverage');
   assert.equal(await page.title(), 'Shift coverage - GM HWM');
   assert.equal(await page.locator('main app-coverage-page').count(), 1);
@@ -88,8 +88,57 @@ await at(['AC-337', 'AC-338', 'AC-339'], 'week controls keep their width, share 
   await page.getByText('7 – 13 Dec 2026 · Week 50').first().waitFor();
   assert.equal(Math.round((await box(page.locator('.cv-week .label'))).width), 240);
   assert.equal(Math.round((await box(page.getByRole('button', { name: 'Next week' }))).x), Math.round(next.x), 'buttons keep their positions');
-  await page.setViewportSize({ width: 600, height: 960 });
-  await until(async () => { const wrapped = await box(page.locator('.cv-week')), select = await box(page.locator('.cv-dept mat-select')); return wrapped.y >= select.bottom && Math.abs(wrapped.x - select.x) <= 1; }, true, 'wraps to its own line, left-aligned');
+});
+await check(['AC-376'], 'at 600–1023 the week controls stand at the right, on the department row where both fit, else right-aligned below', async () => {
+  for (const width of [1013, 706, 640]) await scene({ width, height: 900 }, async (page) => {
+    await loaded(page);
+    const dept = await box(page.locator('.cv-dept mat-select')), week = await box(page.locator('.cv-week')), line = await box(page.locator('.cv-context'));
+    assert.ok(line.right - week.right <= 1, `week controls at the right at ${width}`);
+    assert.ok(Math.abs((week.y + week.height) - (dept.y + dept.height)) <= 1, `same row as the department at ${width}`);
+    assert.equal((await text(page.locator('.cv-week > button').first())), 'Today');
+    assert.equal(await page.locator('.cv-week > button').first().getAttribute('aria-label'), 'Today, current week');
+    assert.equal(await overflowX(page), 0);
+  });
+  await scene({ width: 600, height: 960 }, async (page) => {
+    await loaded(page);
+    const week = await box(page.locator('.cv-week')), dept = await box(page.locator('.cv-dept mat-select')), line = await box(page.locator('.cv-context'));
+    assert.ok(line.right - week.right <= 1, 'right-aligned at 600');
+    assert.ok(week.y >= dept.bottom || Math.abs((week.y + week.height) - (dept.y + dept.height)) <= 1, 'on the department row or the next one');
+  });
+});
+await at(['AC-370', 'AC-371', 'AC-224'], 'the shown week stays, dimmed and inert, until the next one has answered; no skeleton after the first display', {}, async (page, control) => {
+  const before = await page.locator('app-shift-element').count();
+  assert.ok(before > 0);
+  control.answer.shifts = { delay: 900 };
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByText('7 – 13 Dec 2026 · Week 50').first().waitFor();
+  await until(() => page.locator('.cv.refreshing').count(), 1, 'refreshing');
+  assert.equal(await page.locator('app-shift-element').count(), before, 'the shown week stays');
+  assert.equal(await page.locator('app-region-state .loading').count(), 0, 'no skeleton');
+  assert.equal(await page.locator('.cv').getAttribute('aria-busy'), 'true');
+  assert.equal(await page.locator('app-calendar-region').getAttribute('inert'), '');
+  assert.ok(Number(await page.locator('app-calendar-region').evaluate((node) => getComputedStyle(node).opacity)) < 1, 'dimmed');
+  const request = control.requests.length;
+  await shiftEl(page, NIGHT).click({ force: true, trial: false }).catch(() => undefined);
+  assert.equal(query(page).shift, undefined, 'a shift of the kept week cannot be selected');
+  assert.equal(await page.getByRole('button', { name: 'Next week' }).isDisabled(), false, 'navigation stays operable');
+  assert.ok(control.requests.length >= request);
+  await until(() => page.locator('.cv.refreshing').count(), 0, 'refreshing ends');
+  assert.equal(await page.locator('.cv').getAttribute('aria-busy'), null);
+  assert.equal(await page.locator('app-calendar-region').getAttribute('inert'), null);
+  assert.equal(await page.locator('app-shift-element').count(), 0, 'the new week replaces it');
+});
+await at(['AC-372'], 'a failing next week replaces the kept week at once', {}, async (page, control) => {
+  control.answer.shifts = 503;
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByRole('alert').filter({ hasText: 'The weekly shift plan did not load' }).waitFor();
+  assert.equal(await page.locator('app-shift-element').count(), 0);
+  assert.equal(await page.locator('.cv.refreshing').count(), 0);
+});
+await at(['AC-374'], 'the order statement of a team hours group stands at the right edge of its heading', {}, async (page) => {
+  await page.locator('app-team-hours .group .head').first().waitFor();
+  const head = await box(page.locator('app-team-hours .group .head').first()), order = await box(page.locator('app-team-hours .group .order').first());
+  assert.ok(head.right - order.right <= 6, `order statement at the right edge (${head.right - order.right}px)`);
 });
 await raw(['AC-44', 'AC-45', 'AC-231', 'AC-232'], 'a department outside the permitted list is not available, with a way out', { target: { department: '9f000000-0000-4000-8000-000000000009' } }, async (page, control) => {
   const alert = page.getByRole('alert');
@@ -200,12 +249,14 @@ await at(['AC-160', 'AC-369', 'AC-186'], 'sticky headers, an edge shadow without
   await shiftEl(page, NIGHT).waitFor({ state: 'attached' });
   await until(() => scroller.evaluate((node) => node.scrollLeft), 0, 'Monday position');
 });
-await at(['AC-165', 'AC-290'], 'selection ring and state only on the selected shift', {}, async (page) => {
+await at(['AC-165', 'AC-290', 'AC-375'], 'selection on the cell\'s own border and state only on the selected shift', {}, async (page) => {
   assert.equal(await page.locator('[data-shift-id].sel, [data-shift-id][aria-pressed=true]').count(), 0);
   await shiftEl(page, NIGHT).click();
   await page.locator('#panel-title', { hasText: 'Night shift' }).waitFor();
   assert.equal(await shiftEl(page, NIGHT).getAttribute('aria-pressed'), 'true');
-  assert.notEqual(await shiftEl(page, NIGHT).evaluate((node) => getComputedStyle(node).boxShadow), 'none');
+  // AC-375: the cell's own border carries the selection and keeps its style; nothing is drawn over it.
+  const border = await shiftEl(page, NIGHT).evaluate((node) => { const s = getComputedStyle(node); return { width: s.borderTopWidth, style: s.borderTopStyle, color: s.borderTopColor, shadow: s.boxShadow }; });
+  assert.deepEqual(border, { width: '2px', style: 'dashed', color: 'rgb(23, 85, 173)', shadow: 'none' }, 'a selected gap element keeps its dashed border');
   assert.equal(await page.locator('[data-shift-id][aria-pressed=true]').count(), 1);
   assert.doesNotMatch(await content(shiftEl(page, NIGHT)), /Selected/);
   await page.getByRole('button', { name: 'Close shift details' }).click();
@@ -704,7 +755,7 @@ await check(['AC-147', 'AC-148'], 'context row and summary wrap in order without
   for (const size of [{ width: 1280, height: 800 }, { width: 890, height: 626 }, { width: 640, height: 400 }]) await scene(size, async (page) => {
     await loaded(page);
     assert.equal(await overflowX(page), 0);
-    const order = await page.evaluate(() => [...document.querySelectorAll('.cv-dept, .cv-week, app-week-summary, .teamhours')].map((node) => node.className || node.tagName.toLowerCase()));
+    const order = await page.evaluate(() => [...document.querySelectorAll('.cv-dept, .cv-week, app-week-summary, .teamhours')].map((node) => node.classList[0] || node.tagName.toLowerCase()));
     assert.ok(order.indexOf('cv-dept') < order.indexOf('cv-week'));
     await page.locator('.cv-dept mat-select').focus();
     const stops = [];
@@ -824,10 +875,13 @@ await raw(['AC-300', 'AC-228', 'AC-243', 'AC-101'], 'an unplanned phone week war
   await follows('app-phone-overview .warn');
   await warning.getByRole('button', { name: 'Previous week' }).click();
   await until(() => query(page).week, WEEK);
+  await page.locator('app-phone-overview .cards').waitFor();
   control.answer.shifts = 'hang';
   await page.getByRole('button', { name: 'Next week' }).click();
   await page.getByRole('button', { name: 'Next week' }).click();
-  await follows('app-phone-overview .loading');
+  // The cached week shows at once; the next one (not cached) is read, so that week stays on screen, dimmed.
+  await page.locator('.cv.refreshing').waitFor();
+  await follows('app-phone-overview .warn');
   control.answer.shifts = 503;
   await page.getByRole('button', { name: 'Next week' }).click();
   await page.getByRole('alert').waitFor();

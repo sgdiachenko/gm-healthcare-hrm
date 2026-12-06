@@ -3,7 +3,6 @@ import { CanActivateFn, Routes, Router } from '@angular/router';
 import { AuthSession } from './shared/api/auth-session';
 import { ReturnTarget } from './shared/api/return-target';
 import { SignIn } from './features/auth/sign-in';
-import { SessionLanding } from './features/auth/session-landing';
 import { Shell } from './shell/shell';
 
 /** Display navigation only: the server stays the authorization boundary (ADR-0006). */
@@ -22,7 +21,7 @@ export const signInGuard: CanActivateFn = async () => {
   const router = inject(Router);
   await auth.initialize();
   return auth.status() === 'authenticated' || auth.status() === 'signout-unconfirmed'
-    ? router.parseUrl('/home') : true;
+    ? router.parseUrl('/coverage') : true;
 };
 
 export const routes: Routes = [
@@ -33,10 +32,9 @@ export const routes: Routes = [
     canActivate: [authenticatedGuard],
     canActivateChild: [authenticatedGuard],
     children: [
-      { path: 'home', title: 'Home', component: SessionLanding },
       { path: 'coverage', title: 'Shift coverage', loadComponent: () => import('./features/coverage/coverage-page').then((m) => m.CoveragePage) },
-      { path: '', pathMatch: 'full', redirectTo: 'home' },
+      { path: '', pathMatch: 'full', redirectTo: 'coverage' },
     ],
   },
-  { path: '**', redirectTo: 'home' },
+  { path: '**', redirectTo: 'coverage' },
 ];

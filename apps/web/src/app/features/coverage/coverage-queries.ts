@@ -18,13 +18,20 @@ const NO_AUTOMATIC_RETRY = {
   refetchOnReconnect: (query: { state: { status: string } }) => query.state.status !== 'error',
 } as const;
 
+/**
+ * While the next department or week loads, the previous one of the same user stays available as placeholder data, so
+ * that the controller can keep it on screen. Another principal's data is never carried over (SPEC-04-AC-112, revision 12).
+ */
+export const keepOwnPrevious = (userId: string) => (previous: unknown, previousQuery: { queryKey: readonly unknown[] } | undefined) =>
+  previousQuery?.queryKey[1] === userId ? previous : undefined;
+
 export const coverageQueries = {
   departments: (api: CoverageApi, userId: string) =>
     queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.departments(userId), queryFn: () => api.departments() }),
   shifts: (api: CoverageApi, userId: string, departmentId: string, weekStart: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.shifts(userId, departmentId, weekStart), queryFn: () => api.shifts(departmentId, weekStart) }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.shifts(userId, departmentId, weekStart), queryFn: () => api.shifts(departmentId, weekStart), placeholderData: keepOwnPrevious(userId) as never }),
   workload: (api: CoverageApi, userId: string, departmentId: string, weekStart: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.workload(userId, departmentId, weekStart), queryFn: () => api.workload(departmentId, weekStart) }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.workload(userId, departmentId, weekStart), queryFn: () => api.workload(departmentId, weekStart), placeholderData: keepOwnPrevious(userId) as never }),
   candidates: (api: CoverageApi, userId: string, departmentId: string, shiftId: string, weekStart: string) =>
     queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.candidates(userId, departmentId, shiftId, weekStart), queryFn: () => api.candidates(departmentId, shiftId, weekStart) }),
   employees: (api: CoverageApi, userId: string, departmentId: string) =>

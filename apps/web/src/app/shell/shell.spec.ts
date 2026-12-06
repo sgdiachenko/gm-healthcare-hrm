@@ -53,7 +53,7 @@ describe('Shell', () => {
     const { el } = setup('authenticated');
     const brand = el.querySelector<HTMLAnchorElement>('.brand')!;
     expect(brand.getAttribute('aria-label')).toBe('GM HWM, home');
-    expect(brand.getAttribute('href')).toBe('/home');
+    expect(brand.getAttribute('href')).toBe('/coverage');
   });
 
   it('renders the route title as the single h1 and none when the route has no title (SPEC-03-AC-24, -25)', async () => {

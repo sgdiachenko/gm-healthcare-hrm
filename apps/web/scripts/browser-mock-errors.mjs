@@ -54,7 +54,7 @@ try {
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await page.getByText('Your security token expired.').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'server feedback must not move keyboard focus');
-  assert.equal(await page.getByRole('heading', { name: /Welcome/ }).count(), 0);
+  assert.equal(await page.locator('app-coverage-page').count(), 0);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await pendingLogin;
   assert.equal(await page.getByRole('button', { name: 'Signing in…' }).isDisabled(), true);
@@ -62,13 +62,13 @@ try {
   await page.getByLabel('Password', { exact: true }).press('Enter');
   assert.equal(pendingLoginCount, 1, 'pending sign-in must not send a second POST');
   releasePendingLogin();
-  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
+  await page.locator('header .who[aria-label^="Mara Klein (demo)"]').waitFor();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Could not confirm sign-out' }).waitFor();
   assert.equal(await page.getByText('Mara Klein (demo)').count(), 0);
   await page.goBack();
   await page.getByRole('heading', { name: 'Could not confirm sign-out' }).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/home', 'unconfirmed sign-out must keep the retry route visible');
+  assert.equal(new URL(page.url()).pathname, '/coverage', 'unconfirmed sign-out must keep the retry route visible');
   await page.getByRole('button', { name: 'Retry sign-out' }).click();
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
@@ -85,8 +85,8 @@ try {
     } else if (path.endsWith('/login')) await route.fulfill({ status: 503, json: { code: 'SERVICE_TEMPORARILY_UNAVAILABLE' } });
     else await route.abort();
   });
-  await faultPage.goto(process.env.HRM_LIVE_URL ?? 'http://127.0.0.1:4201/home');
-  await faultPage.getByRole('heading', { name: 'Connection unavailable' }).waitFor();
+  await faultPage.goto(process.env.HRM_LIVE_URL ?? 'http://127.0.0.1:4201/coverage');
+  await faultPage.getByText('Connection unavailable').waitFor();
   await faultPage.getByRole('button', { name: 'Retry' }).click();
   await faultPage.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   await faultPage.getByLabel('Username').fill('mara');

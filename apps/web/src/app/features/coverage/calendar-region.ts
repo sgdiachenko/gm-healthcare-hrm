@@ -5,7 +5,6 @@ import { calendarRequirement, gapJumps, PLAN_COPY } from './calendar-model';
 import { CoverageController } from './coverage-controller';
 import { DayView } from './day-view';
 import { timeStatement } from './format';
-import { queryRegion } from './region-view';
 import { visibleNameCount } from './shift-view';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
@@ -92,12 +91,12 @@ export class CalendarRegion {
   protected readonly view = computed(() => (this.vp.dayViewOffered() ? this.chosen() : 'week'));
   protected readonly nameCount = computed(() => visibleNameCount(this.vp.width(), this.vp.short()));
   protected readonly today = computed(() => berlinDate(new Date()));
-  protected readonly plan = computed(() => queryRegion(this.coverage.shifts));
-  protected readonly weekStart = this.coverage.week;
+  protected readonly plan = this.coverage.plan;
+  protected readonly weekStart = this.coverage.shownWeek;
   protected readonly over = this.coverage.over;
   protected readonly selectedId = computed(() => this.coverage.shift()?.id ?? null);
   /** In the Day view the statement stands in the Day card instead (AC-341). */
-  protected readonly statement = computed(() => (this.view() === 'week' && this.plan().data ? timeStatement(this.coverage.week()) : undefined));
+  protected readonly statement = computed(() => (this.view() === 'week' && this.plan().data ? timeStatement(this.coverage.shownWeek()) : undefined));
   protected readonly requirement = computed(() => calendarRequirement(this.plan().data ?? []));
   /** Jump controls only where the Week view is a choice beside the Day view (AC-184). */
   protected readonly jumps = computed(() => (this.vp.dayViewOffered() ? gapJumps(this.plan().data ?? []) : []));

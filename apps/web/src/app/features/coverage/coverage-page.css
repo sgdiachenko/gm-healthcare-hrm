@@ -8,7 +8,8 @@ body:has(app-coverage-page) { background: #f5f7fa; }
 .cv-btn:hover { background: #f3f6f9; }
 .cv-btn.icon { padding: 0; }
 .cv-context { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
-.cv-dept { position: relative; width: 220px; max-width: 100%; }
+.cv-dept { position: relative; width: 190px; max-width: 100%; }
+@media (min-width: 1024px) { .cv-dept { width: 220px; } }
 .cv-dept .lab { position: absolute; top: -9px; left: 9px; z-index: 1; padding: 0 4px; background: linear-gradient(#f5f7fa 50%, #fff 50%); font-size: 12px; line-height: 16px; color: var(--muted); }
 .cv-dept mat-select { display: flex; align-items: center; height: var(--ctl); border: 1px solid var(--field); border-radius: 6px; padding: 0; background: #fff; color: #172334; font: 500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; }
 .cv-dept mat-select:focus-visible { outline: 3px solid #167ac2; outline-offset: 1px; }
@@ -60,11 +61,10 @@ app-shift-details .body > app-data-region:has(+ .list) .bar:nth-child(n+4) { dis
 .cv.phone .cv-dept mat-select { border-color: var(--button); }
 .cv.phone .cv-week { width: 100%; }
 .cv.phone .cv-week .label { flex: 1; min-width: 0; }
-/* From 600 the calendar takes the height that is left; from 1024 the week controls stand at the right of the context row. */
-@media (min-width: 1024px) {
-  .cv .cv-context .cv-week { margin-left: auto; }
-}
+/* From 600 the week controls stand at the right of the context row, on the next row when they do not fit; the calendar takes the height that is left. */
+.cv-week.compact .label.range { min-width: 0; }
 @media (min-width: 600px) {
+  .cv .cv-context .cv-week { margin-left: auto; }
   .cv .cv-main { display: flex; flex-direction: column; min-height: calc(100dvh - 48px - 28px); }
   .cv .cv-main app-calendar-region { display: flex; flex-direction: column; flex: 1; }
 }
@@ -74,6 +74,8 @@ app-shift-details .body > app-data-region:has(+ .list) .bar:nth-child(n+4) { dis
   .cv.wide .cv-main app-calendar-region { min-height: 0; overflow: hidden; }
   .cv.wide .cv-panel { height: 100%; }
 }
+/* The previous department or week stays on screen, dimmed and inert, while the next one loads (SPEC-04 revision 12). */
+.cv.refreshing app-week-summary, .cv.refreshing app-calendar-region, .cv.refreshing .cv-panel { opacity: .55; }
 /* The figures stay on screen when the workload read fails, so its state is a compact banner under them. */
 .cv app-week-summary .alert { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 8px 10px; text-align: left; }
 .cv app-week-summary .alert .title { font-size: 14px; line-height: 20px; }

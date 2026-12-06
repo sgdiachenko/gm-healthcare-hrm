@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { CoverageController } from './coverage-controller';
 import { timeStatement } from './format';
 import { PHONE_CLOSING, PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
-import { queryRegion } from './region-view';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
 import { coverageOf } from './week-view';
@@ -87,10 +86,10 @@ export class PhoneOverview {
   protected readonly copy = PHONE_COPY;
   protected readonly closing = PHONE_CLOSING;
 
-  protected readonly plan = computed(() => queryRegion(this.coverage.shifts));
+  protected readonly plan = this.coverage.plan;
   protected readonly cards = computed(() => phoneCards(this.plan().data ?? [], this.coverage.over(), this.coverage.shift()?.id));
   protected readonly free = computed(() => coverageOf(this.plan().data ?? []).openPlaces);
-  protected readonly statement = computed(() => timeStatement(this.coverage.week()));
+  protected readonly statement = computed(() => timeStatement(this.coverage.shownWeek()));
   protected readonly overUnknown = computed(() => this.coverage.over() === undefined);
 
   /** Tapping the expanded shift collapses it and removes `shift` from the URL (AC-133). */

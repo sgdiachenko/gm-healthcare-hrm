@@ -24,7 +24,7 @@
           @if (auth.error() === 'credentials') { <p class="feedback error" role="alert">Username or password is incorrect.</p> }
           @if (auth.error() === 'csrf') { <p class="feedback error" role="alert">Your security token expired. It has been refreshed. Select Sign in to retry.</p> }
           @if (auth.error() === 'access') { <p class="feedback error" role="alert">Access denied.</p> }
-          <button class="primary-button" type="submit" [disabled]="auth.busy()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
+          <button class="primary-button" type="submit" [disabled]="auth.busy() || !valid()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
           @if (auth.busy()) { <p class="busy-text" role="status">Signing in. Please wait.</p> }
         </form>
       }

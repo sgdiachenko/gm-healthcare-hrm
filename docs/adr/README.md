@@ -33,3 +33,4 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 | [0007](0007-authenticated-app-shell.md) | Authenticated application shell | Accepted (two bullets superseded in part by 0009) |
 | [0008](0008-shift-coverage-read-side.md) | Shift coverage read side | Accepted |
 | [0009](0009-shell-and-sign-in-revisions.md) | Shell and sign-in revisions | Accepted |
+| [0010](0010-keep-the-last-read-week-on-screen.md) | Keep the last read week on screen while the next one loads | Proposed |

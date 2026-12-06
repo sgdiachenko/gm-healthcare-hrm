@@ -24,7 +24,6 @@ async function coverage({ width = 1280, height = 800, exampleSet = 'default', de
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.locator('main a[href^="/coverage"]').click();
   await page.locator('app-calendar-region, app-phone-overview, app-region-state').first().waitFor();
   if (department) await chooseDepartment(page, department);
   return { page, context };

@@ -98,6 +98,7 @@ export async function open(browser, base, { width = 1280, height = 800, set = ex
     } else if ((found = path.match(/^\/shifts\/([^/]+)\/candidates$/))) { operation = 'candidates'; body = candidatesFor(control.set, found[1]); }
     control.requests.push(operation ?? path);
     const replaced = control.answer[operation];
+    if (replaced && typeof replaced === 'object' && replaced.delay) await new Promise((resolve) => setTimeout(resolve, replaced.delay));
     if (replaced === 'hang') return undefined;
     if (replaced === 'abort') return route.abort();
     if (typeof replaced === 'number') return route.fulfill({ status: replaced, contentType: 'application/problem+json', json: { type: 'about:blank', title: 'internal detail that must not be shown', status: replaced, code: replaced === 404 ? 'NOT_FOUND' : 'SERVICE_TEMPORARILY_UNAVAILABLE', traceId: 'feedbeef0123456789abcdef01234567' } });

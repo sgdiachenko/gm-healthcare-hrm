@@ -60,8 +60,8 @@ export class WeekSummary {
 
   protected readonly compact = computed(() => this.vp.layout() !== 'wide' || this.vp.short());
   protected readonly figures = computed(() => summaryFigures({
-    shifts: { data: this.coverage.shifts.data(), pending: this.coverage.shifts.isPending() },
-    workload: { data: this.coverage.workload.data(), pending: this.coverage.workload.isPending(), incomplete: !!this.coverage.shifts.data() && !this.coverage.over() },
+    shifts: { data: this.coverage.shownShifts(), pending: !this.coverage.refreshing() && this.coverage.shifts.isPending() },
+    workload: { data: this.coverage.workload.data(), pending: !this.coverage.refreshing() && this.coverage.workload.isPending(), incomplete: !!this.coverage.shownShifts() && !this.coverage.over() },
   }));
   /** Only the states of the workload read; the figures stay on screen whatever happens to it. */
   protected readonly workload = computed(() => {

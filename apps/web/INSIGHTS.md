@@ -2,6 +2,12 @@
 
 Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL.md`.
 
+### 2026-12-06 — Placeholder data shows a cached week at once and mixes weeks unless the views read one frame
+- **Context:** the owner asked that the calendar stay on screen while the week or department changes.
+- **Finding:** `placeholderData` per query lets shifts of the new week meet the workload of the old one, and a week already in the cache answers at once, so the "kept" week can be the cached one, not the last one clicked. In the mock build the development server's `/@ng/` component requests also reach MSW and fail the suite unless passed through.
+- **Evidence:** `review-fixes.spec.ts` (refreshing tests); `acceptance.mjs` AC-300 phone case; `src/mock/bootstrap.ts`.
+- **Action:** read the frame (`shown*`) in views, fresh data in selection logic; start the mock and the live dev server one after the other.
+
 ### 2026-12-05 — Two effects that refetch the same query start two requests
 - **Context:** the AC-85 and AC-293 checks both refetch workload when one assigned person is missing.
 - **Finding:** `refetch()` cancels an in-flight fetch by default, and effects that fire at different times each start their own; also an effect that reads `shift()?.id` reruns for every new shift object, not only for a new ID.

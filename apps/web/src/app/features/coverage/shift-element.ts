@@ -43,7 +43,8 @@ import { Icon } from './ui/icon';
     .el { display: flex; flex-direction: column; flex: 1; gap: 1px; width: 100%; min-width: 0; padding: 3px 7px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; color: #172334; text-align: left; font-size: 12px; line-height: 16px; }
     .el:hover { background: #f6f8fb; }
     .el.gap { border-style: dashed; border-color: #b8762a; background: #fdf6ec; }
-    .el.sel { box-shadow: 0 0 0 2px #1755ad; border-color: #1755ad; }
+    /* The cell's own border changes colour and thickness (style kept), so a dashed gap stays dashed (SPEC-04 revision 12). */
+    .el.sel { border-width: 2px; border-color: #1755ad; padding: 2px 6px; }
     .head { display: grid; }
     .type { min-width: 0; white-space: nowrap; }
     .count { margin-top: 3px; font-size: 16px; line-height: 24px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }

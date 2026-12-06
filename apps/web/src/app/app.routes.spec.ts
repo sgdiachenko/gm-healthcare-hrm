@@ -1,5 +1,4 @@
 import { routes } from './app.routes';
-import { SessionLanding } from './features/auth/session-landing';
 import { SignIn } from './features/auth/sign-in';
 import { Shell } from './shell/shell';
 
@@ -10,9 +9,10 @@ describe('routes', () => {
     expect(layout).toBeDefined();
     expect(layout!.canActivate?.length).toBe(1);
     expect(layout!.canActivateChild?.length).toBe(1);
-    const home = layout!.children!.find((route) => route.path === 'home')!;
-    expect(home.component).toBe(SessionLanding);
-    expect(home.title).toBe('Home');
+    const coverage = layout!.children!.find((route) => route.path === 'coverage')!;
+    expect(coverage.title).toBe('Shift coverage');
+    expect(layout!.children!.some((route) => route.path === 'home')).toBe(false);
+    expect(layout!.children!.find((route) => route.path === '')).toMatchObject({ pathMatch: 'full', redirectTo: 'coverage' });
     for (const child of layout!.children!) expect(child.canActivate).toBeUndefined();
   });
 

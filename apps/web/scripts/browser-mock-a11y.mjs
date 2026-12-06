@@ -100,7 +100,8 @@ async function indicatorContrast(page, label) {
     const probe = new Function(`return (${probeSource})()`)();
     const check = (selector, property) => {
       const element = document.querySelector(selector);
-      if (!element || !element.getClientRects().length) return null;
+      // A disabled control is exempt from the non-text contrast requirement (WCAG 1.4.11).
+      if (!element || !element.getClientRects().length || element.disabled) return null;
       const color = probe.parse(getComputedStyle(element)[property]);
       const behind = probe.backdrop(element.parentElement);
       return { selector, property, ratio: color && behind ? Number(probe.ratio(color, behind).toFixed(2)) : null };
@@ -186,18 +187,16 @@ try {
     await focusAudit(page, `${label} sign-in`);
     await page.getByRole('button', { name: 'Show password' }).click();
     await axeContrast(page, `${label} password revealed`);
-    await page.getByLabel('Username').fill('');
+    await page.getByLabel('Username').fill('mara');
     await page.getByLabel('Password', { exact: true }).fill('');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByText('Enter your username.').waitFor();
-    await axeContrast(page, `${label} validation errors`);
-    await indicatorContrast(page, `${label} validation errors`);
+    assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true, `${label}: the incomplete form disables the button`);
+    await axeContrast(page, `${label} disabled submit`);
+    await indicatorContrast(page, `${label} disabled submit`);
     await page.getByLabel('Username').fill('mara');
     await page.getByLabel('Password', { exact: true }).fill('demo-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByRole('heading', { name: /Welcome/ }).waitFor();
-    await axeContrast(page, `${label} session landing`);
-    await focusAudit(page, `${label} session landing`);
+    await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+    await axeContrast(page, `${label} shift coverage`);
     await page.close();
   }
 
@@ -225,8 +224,8 @@ try {
     await page.getByRole('button', { name: 'Show password' }).click();
     await page.waitForFunction(() => document.querySelector('#password')?.type === 'text');
     await page.getByLabel('Password', { exact: true }).press('Enter');
-    await page.getByRole('heading', { name: /Welcome/ }).waitFor();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '200% zoom landing must not scroll horizontally');
+    await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), '200% zoom shift coverage must not scroll horizontally');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await signInReady(page);
     report.push({ state: '200% zoom', metrics, overflow });

@@ -1,6 +1,6 @@
 # Spec: Application shell and navigation (UI-SHELL-01)
 
-Spec ID: SPEC-03 · Status: approved (2026-12-02, by the product owner); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner; revision R3 on the owner's instruction of 2026-12-05 (AC-70 replaced by AC-75: the icon-only Sign out applies below 1024 CSS px, wherever AC-13 and AC-70 say 600) · Supersedes: none (the revisions of SPEC-02-AC-1 and SPEC-02-AC-31 are approved with CR-001, 2026-12-02, and are applied by this spec; see Open questions OQ-1)
+Spec ID: SPEC-03 · Status: approved (2026-12-02, by the product owner); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner; revision R3 on the owner's instruction of 2026-12-05 (AC-70 replaced by AC-75: the icon-only Sign out applies below 1024 CSS px, wherever AC-13 and AC-70 say 600); revision R4 on the owner's instruction of 2026-12-06 (the session landing is removed: AC-38 and AC-39 retired, AC-76 added) · Supersedes: none (the revisions of SPEC-02-AC-1 and SPEC-02-AC-31 are approved with CR-001, 2026-12-02, and are applied by this spec; see Open questions OQ-1)
 
 > Revision R1 (approved 2026-12-03 by the owner): removes the narrow-viewport advisory entirely, on every route, because shift coverage works fully from 600 CSS px and has a read-only overview below it (SPEC-04). It also limits the heading focus move (AC-26) to changes of path (AC-53), because shift coverage keeps its selection in query parameters. It goes with SPEC-02 revision R1 (retirement of SPEC-02-AC-12). Struck-through text is retired by R1; everything marked "R1" is part of the approved revision. The code removal belongs to the shift coverage slice.
 
@@ -237,3 +237,8 @@ Display name, roles, route titles and any API Problem text are untrusted; render
 | Phase 2 navigation | FR-007 (display only), AC-018 | none now; non-goal |
 
 **Self-check:** criteria are testable with an evidence mode and approved trace; no new business behaviour, no approved row altered; the SPEC-02-AC-1 and -31 revisions are approved together with CR-001 (2026-12-02) and are applied by this spec's implementation, not by editing SPEC-02; status approved 2026-12-02 by the owner. AC-001, AC-018, AC-020 and AC-022 were re-read verbatim from `feature-specification-v0.2.md`; AC-020 is not covered. Not checked: the prototype contents, current component code beyond the landing and routes.
+
+## Revision R4 (owner instruction, 2026-12-06)
+
+- ~~SPEC-03-AC-38~~ and ~~SPEC-03-AC-39~~ are retired (R4): there is no session landing, so no `Home` route title and no "Welcome" heading remain.
+- SPEC-03-AC-76 [ubiquitous, must, verify: unit; refines FR-007, AC-001] (R4) The shell shall have shift coverage as its only destination: the logo link ("GM HWM, home") shall point to `/coverage`, and the empty path and unknown paths shall redirect to it.

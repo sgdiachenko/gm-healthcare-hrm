@@ -101,6 +101,9 @@ Verify round: 2/2 · Review round: 3/3 · Extra instructions: single-agent, one 
 | 100 | Rebuilt demo: `test:browser-coverage-live`, `test:browser-live`; `eval:static` | 0 | browser-live / static | headless shell 1234, demo stack | 8/8 named live assertions |
 | 101 | Hosted CI on PR #14 at `b013737`: `contract`, `core-api`, `web`, `harness static` | success | as each job | GitHub Actions | the live scripts are not run in CI |
 | 102 | After the owner's decisions: `mvn clean verify` with the V005 and V006 digests (F13); `eval:static`; ADR link check by that suite | 0 | api-live / static | JDK 25.0.5.1, PostgreSQL 19, Node 24.15.0 | 81 tests |
+| 103 | Owner review changes of 2026-12-06 (SPEC-04 revision 12, SPEC-02 R3, SPEC-03 R4): `npm --prefix apps/web test` after removing `/home`, the disabled sign-in button, the kept week; first run after the home change | 1, then 0 | unit | Node 24.15.0 | 4 failed (team hours heading text, empty sign-in test), fixed; final 277 tests; 5 regression tests for the kept week pass |
+| 104 | Browser suites after the changes: first runs | 1 | browser-mock / browser-live | headless shell 1234, demo stack | real findings: a `<header>` count that assumed one per page, indicator contrast measured on a disabled button (exempt), the phone case assumed a loading skeleton, an uncached week shows at once so the kept frame was the cached one, MSW failed the dev server's `/@ng/` component requests, the two dev servers synced the generated client under each other. All fixed in the scripts or the mock bootstrap |
+| 105 | Final run: `lint`, `typecheck`, `build` (initial 572.53 kB; `coverage-page.css` 6.22 kB and `sign-in.css` 6.92 kB over the 6 kB warning), `build:mock`, contracts `run check`, `test:browser-mock`, `test:browser-mock-a11y`, `test:browser-coverage-mock`, `test:browser-mock-errors`, `test:browser-coverage`, `test:browser-coverage-live`, `test:browser-live` on the rebuilt demo, `eval:static` | 0 | static / contract / browser-mock / browser-live | headless shell 1234, demo stack | 79 + 5 + 7, 6 mock and 8 live named assertions; 57 axe scans |
 
 SPEC-04-AC-318–320 (non-blocking, `volume.mjs`, 200 employees, 21 shifts, Mac OS X aarch64, headless Chromium, intercepted answers): calendar and summary about 28 ms, candidates tab about 72 ms, one search keystroke about 17 ms. The first two are measured from the last response event to the rendered DOM, so they are indicative.
 
@@ -224,6 +227,10 @@ The visual gate still owes the owner's acceptance of SPEC-04-AC-247, NFR-6, SPEC
 - The SPEC-01 "Cross-module operations" wording is corrected in the next spec revision.
 - The Testcontainers figure for SPEC-04-AC-321 is accepted (non-blocking).
 - Still open: acceptance of SPEC-04-AC-247, NFR-6, SPEC-03-AC-63 and AC-37 (S16).
+
+## Owner review changes (2026-12-06)
+
+After the PR was marked ready the owner asked for six changes, decided in chat: sign-in submit by Enter with a disabled, greyed button while the form is invalid (SPEC-02 R3); the sort note of team hours at the right edge (AC-374); the selected cell keeps its own border style and changes only its colour and thickness (AC-375); the page no longer blanks when the week or department changes, the skeleton shows only on the first display (AC-370–AC-373, ADR-0010 `Proposed`); the `/home` page is removed and `/coverage` is the first screen (SPEC-02 R3, SPEC-03 R4, AC-37 retired); the week controls stand at the right below 1024 CSS px, "Today" instead of "Current week" (AC-376). No `spec-creator` or reviewer round ran for these changes: they are owner-requested and covered by the checks above, and an independent review is owed (the kept-week data flow is the part that warrants it). Mock evidence of the Enter key is the `browser-mock` smoke; the `sign-in.spec.ts` unit tests cover the disabled state.
 
 ## Review ledger
 

@@ -1,6 +1,6 @@
 # Spec: Shift coverage, read side
 
-Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month); revision 11 of 2026-12-05 on the owner's instruction (AC-161 replaced by AC-369, AC-76 amended) · Supersedes: none
+Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month); revision 11 of 2026-12-05 on the owner's instruction (AC-161 replaced by AC-369, AC-76 amended); revision 12 of 2026-12-06 on the owner's instruction after the review of PR #14 (AC-37 retired with the `/home` page; AC-102, AC-224, AC-290, AC-338 and AC-339 amended; AC-370–AC-376 added) · Supersedes: none
 Covers approved IDs: FR-002, FR-003, FR-004, FR-006, FR-007; BR-001–BR-011; AC-001 (department selection), AC-002, AC-003 (domain part), AC-004–AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views); OPT-FR-01 (synthetic seed target only; product scope v0.2.2, CR-002). BR and AC wording is the v0.2.3 baseline (`docs/product/v0.2.3/`: BR-007, BR-010 and AC-019 reworded by CR-003).
 
 ## Context and covered requirements
@@ -134,7 +134,7 @@ AC-003: the shared shift and interval values reject invalid input; live persiste
 ### Entry, selection and URL
 
 - SPEC-04-AC-36 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The application shall serve shift coverage at `/coverage` as a titled child of the shell layout route (SPEC-03-AC-1, -2).
-- SPEC-04-AC-37 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The `/home` landing shall contain a link to `/coverage`.
+- ~~SPEC-04-AC-37 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The `/home` landing shall contain a link to `/coverage`.~~ Retired (revision 12): the `/home` landing is removed; `/coverage` is the destination after sign-in (SPEC-02 R3).
 - SPEC-04-AC-38 Retired (revision 9): replaced by AC-367 and AC-368.
 - SPEC-04-AC-367 [state-driven, must, verify: browser-live; refines AC-001, FR-002] (Revision 9) WHILE `listDepartments` returns two or more departments, the department selection shall offer exactly those departments.
 - SPEC-04-AC-368 [state-driven, must, verify: browser-mock; refines AC-001, FR-002, FR-007] (Revision 9) WHILE `listDepartments` returns exactly one department, the department field shall show the label "Department" and that department's name as text in the place of the selector, with no select control, drop-down mark or Tab stop; before the answer and for an empty answer the disabled selector stays.
@@ -282,7 +282,7 @@ SPEC-04-AC-50–AC-53 (attribution and time) apply at all widths. SPEC-04-AC-54�
 
 ### Loading, empty, error and session states (all widths)
 
-- SPEC-04-AC-102 [state-driven, must, verify: browser-mock; refines AC-020] WHILE a departments, shifts, candidates, workload or directory query has no data and is pending, its region shall show a loading state instead of zero counts, an empty list, a search-without-results or no-data message (Definitions) or another selection's data.
+- SPEC-04-AC-102 [state-driven, must, verify: browser-mock; refines AC-020] WHILE a departments, shifts, candidates, workload or directory query has no data and is pending, its region shall show a loading state instead of zero counts, an empty list, a search-without-results or no-data message (Definitions) or another selection's data. (Revision 12: this applies while nothing of the page has been shown to the user yet; AC-370 governs afterwards.)
 - SPEC-04-AC-103 [unwanted behavior, must, verify: browser-mock; refines AC-020, BR-011] IF such a query fails (network, 500, 503) without data, THEN its region shall show an error state with a manual retry action instead of zero coverage, an empty list or zero hours.
 - SPEC-04-AC-104 [unwanted behavior, must, verify: browser-mock; refines AC-020] IF one query fails, THEN regions fed by successful queries shall keep their data.
 - SPEC-04-AC-105 [unwanted behavior, should, verify: browser-mock; refines AC-020, FR-007] IF the failure is a problem response with a `traceId`, THEN the error state shall show a support reference derived from it and no raw problem detail.
@@ -328,8 +328,8 @@ Frames are private canvas assets listed in `docs/design-frames.md` (not reposito
 #### Week selector and time statement
 
 - SPEC-04-AC-337 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the full version is shown, the week controls shall not stretch to the full width of their line.
-- SPEC-04-AC-338 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the full version is shown, the week controls shall share the line of the department selector where both fit and otherwise wrap to their own line, left-aligned.
-- SPEC-04-AC-339 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the full version shows a week within one calendar year, the week label shall keep the width of the longest same-year label of the interface language (English: 240 CSS px), so that the navigation buttons keep their positions between such weeks (a label spanning two years may be wider).
+- ~~SPEC-04-AC-338 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the full version is shown, the week controls shall share the line of the department selector where both fit and otherwise wrap to their own line, left-aligned.~~ Replaced by AC-376 (revision 12).
+- SPEC-04-AC-339 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the full version shows a week within one calendar year at 1024 CSS px or wider (revision 12), the week label shall keep the width of the longest same-year label of the interface language (English: 240 CSS px), so that the navigation buttons keep their positions between such weeks (a label spanning two years may be wider).
 - SPEC-04-AC-340 [ubiquitous, must, verify: browser-mock; refines FR-003, FR-007] The full-version current-week action shall show the text "Current week".
 - SPEC-04-AC-341 [ubiquitous, must, verify: browser-mock; refines AC-019, BR-010] Each of the full-version calendar header, the Day card and the phone free-slots block, where shown, shall state "Berlin time (CET)" or "Berlin time (CEST)", by the offset that applies, exactly once (clock-change week: AC-347).
 - SPEC-04-AC-347 [optional feature, must, verify: unit; refines AC-019, BR-010] WHERE the selected week contains a Berlin clock change, the statement of AC-341 shall name both offsets in order of occurrence, as "Berlin time (CEST, CET)" in autumn and "Berlin time (CET, CEST)" in spring.
@@ -440,7 +440,7 @@ No limit or rest value is written in client code (AC-68). An unknown reason code
 #### States and announcements
 
 - SPEC-04-AC-223 Retired (revision 3): layout rule dropped (loading: AC-102).
-- SPEC-04-AC-224 [state-driven, must, verify: browser-mock; refines AC-020, FR-003] WHILE week data is loading, department selection and week navigation shall stay operable.
+- SPEC-04-AC-224 [state-driven, must, verify: browser-mock; refines AC-020, FR-003] WHILE week data is loading, department selection and week navigation shall stay operable (revision 12: also while the previous week is kept, AC-370).
 - SPEC-04-AC-225 Retired (revision 3): dropped; selectors and week label stay visible (AC-224).
 - SPEC-04-AC-226 [optional feature, must, verify: browser-mock; refines FR-007] WHERE the user prefers reduced motion, skeletons and spinners shall not animate.
 - SPEC-04-AC-227 Retired (revision 3): replaced by AC-300.
@@ -531,7 +531,7 @@ No limit or rest value is written in client code (AC-68). An unknown reason code
 - SPEC-04-AC-287 [state-driven, must, verify: browser-mock; refines BR-007, FR-006] WHILE N is 0 and a shift has over-limit employees, its element shall show next to "a / r" a warning icon with their number, with "over limit" in its accessible text.
 - SPEC-04-AC-288 [ubiquitous, must, verify: unit; refines AC-002, BR-003] Over-limit marks shall not change a shift's headcounts, `staffingGap`, status text, border or coverage figures.
 - SPEC-04-AC-289 [state-driven, must, verify: browser-mock; refines AC-019, BR-010] WHILE a Week view shift ends on a later Berlin day than it starts, its element shall show "Ends d MMM" under the status.
-- SPEC-04-AC-290 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE a shift is selected, its element in the Week grid or Day list shall show a selection ring and expose the selected state programmatically, without a "Selected" text line.
+- SPEC-04-AC-290 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE a shift is selected, its element in the Week grid or Day list shall show the selection on its own border (AC-375; revision 12: no ring over the border) and expose the selected state programmatically, without a "Selected" text line.
 - SPEC-04-AC-291 [state-driven, must, verify: browser-mock; refines BR-007, FR-006] WHILE an Assigned or team hours entry has a negative balance now, it shall carry a warning icon next to the name in addition to the text of AC-264.
 - SPEC-04-AC-292 [unwanted behavior, must, verify: browser-mock; refines AC-020, BR-011] IF the workload data of the selected week is pending or failed without data, THEN the view shall show no over-limit mark on calendar or phone shifts and shall state that this information is not loaded (full version: the tile of AC-131; phone: a line with retry).
 - SPEC-04-AC-293 [unwanted behavior, must, verify: unit; refines AC-020, BR-011] IF after one refetch the workload response lacks an assigned employee of a week shift, THEN the client shall treat over-limit information as not loaded (AC-292).
@@ -580,6 +580,18 @@ No limit or rest value is written in client code (AC-68). An unknown reason code
 - SPEC-04-AC-359 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the German string set replaces the English main labels at 1280x800, 1024x768 and 360x800, the coverage views shall clip no text (truncations permitted by AC-308 and by SPEC-03-AC-15 and -72 excepted).
 - SPEC-04-AC-360 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] WHILE the German string set is applied at those sizes, neither the document nor the calendar region, side panel or phone list shall overflow horizontally.
 - SPEC-04-AC-361 [state-driven, must, verify: browser-mock; refines FR-003, AC-019] WHILE the German string set is applied at 1280x800 and 1024x768 with a shift ending on a later day selected, the side panel shall show the shift interval on one line.
+
+### Revision 12 (owner review of PR #14, 2026-12-06)
+
+The owner asked that the page not blank out and jump when the department or week changes, that the selection follow the cell's own border, that the sort note of team hours stand at the right edge, and that the week controls stand at the right below 1024 CSS px too. Decided with the owner in chat on 2026-12-06: the skeleton shows only before the first display; below 1024 the week controls stand at the right on one row where they fit ("Today" instead of "Current week").
+
+- SPEC-04-AC-370 [state-driven, must, verify: unit; refines FR-003, FR-007] (Revision 12) WHILE the department or week changes after a week has been shown to the same user, the summary, calendar and panel shall keep showing the last week whose shifts and workload were both read, with no loading placeholder, until both reads of the new selection have answered; the context row, week label and URL change at once. The data of another user is never kept (AC-112).
+- SPEC-04-AC-371 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] (Revision 12) WHILE the previous week is kept (AC-370), the views shall be dimmed and inert (no click, focus or key action reaches them), the page shall be marked busy for assistive technology, and no shift of the kept week shall be selectable.
+- SPEC-04-AC-372 [unwanted behavior, must, verify: unit; refines FR-003, BR-011] (Revision 12) IF a read of the new selection fails or answers 404, THEN the kept week shall be replaced at once by the failure state of AC-103 or the not-available state of AC-44.
+- SPEC-04-AC-373 [ubiquitous, must, verify: unit; refines FR-004, BR-011] (Revision 12) A URL-named shift shall be resolved only against the shifts of its own selected week, never against a kept week (AC-119, AC-120).
+- SPEC-04-AC-374 [ubiquitous, must, verify: browser-mock; refines FR-006, FR-007] (Revision 12) In team hours, the order statement of a group ("most loaded first") shall stand at the right edge of the group's heading row.
+- SPEC-04-AC-375 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] (Revision 12) WHILE a shift is selected, its calendar element shall show the selection by changing the colour and thickness of its own border, keeping the border style (a dashed gap element stays dashed), and shall draw no ring over it.
+- SPEC-04-AC-376 [state-driven, must, verify: browser-mock; refines FR-003, FR-007] (Revision 12) WHILE the full version is shown at 600–1023 CSS px, the week controls shall stand at the right edge of the context row, with the label "Today" instead of "Current week" and the label at its natural width; they shall share the row of the department selector where both fit and otherwise stand right-aligned on the next row. From 1024 CSS px they stand at the right edge of the context row as before.
 
 ## Edge cases
 

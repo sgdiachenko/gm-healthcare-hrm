@@ -3,11 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { QueryClient, injectQuery, skipToken } from '@tanstack/angular-query';
 import { AuthSession } from '../../shared/api/auth-session';
-import { CoverageApi } from '../../shared/api/coverage-api';
+import { CoverageApi, EmployeeSummary, ShiftSummary, WorkloadResponse } from '../../shared/api/coverage-api';
 import { ReadFailure } from '../../shared/api/read-failure';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { addDays, berlinWeekStart } from '../../shared/time/berlin';
 import { coverageKeys, coverageQueries } from './coverage-queries';
+import { RegionView, queryRegion, regionView } from './region-view';
 import { overLimitIds } from './workload-view';
 import { UrlSelection, selectedDepartment, selectedShift, selectedWeek } from './selection';
 
@@ -77,10 +78,37 @@ export class CoverageController {
       : { queryKey: coverageKeys.workload('', '', week), queryFn: skipToken };
   });
 
-  /** Over-limit employees of the selected week, or `undefined` while that is not known (SPEC-04-AC-292, -293). */
-  readonly over = computed(() => overLimitIds(this.workload.data(), this.shifts.data()));
+  /**
+   * The last week of a department that was fully read (shifts and workload together). While the next department or week
+   * loads, the views keep showing it, marked as refreshing, so that the page does not blank out (SPEC-04 revision 12).
+   * It is shown only to the user it was read for, and never once either read has failed.
+   */
+  private readonly frame = signal<{
+    readonly user: string; readonly departmentId: string | undefined; readonly departmentName: string | undefined; readonly week: string;
+    readonly shifts: ShiftSummary[]; readonly workload: WorkloadResponse;
+  } | undefined>(undefined);
+  readonly refreshing = computed(() => {
+    const frame = this.frame();
+    if (!frame || frame.user !== this.userId()) return false;
+    const [shifts, workload] = [this.shifts, this.workload];
+    return (shifts.isPlaceholderData() || workload.isPlaceholderData()) && !shifts.isError() && !workload.isError();
+  });
+  readonly shownShifts = computed(() => (this.refreshing() ? this.frame()?.shifts : this.shifts.data()));
+  readonly shownWorkload = computed(() => (this.refreshing() ? this.frame()?.workload : this.workload.data()));
+  readonly shownWeek = computed(() => (this.refreshing() ? this.frame()?.week ?? this.week() : this.week()));
+  readonly shownDepartmentName = computed(() => (this.refreshing() ? this.frame()?.departmentName : this.departmentName()));
+  /** The calendar and phone region: the frame while refreshing, else the shifts read with its own states. */
+  readonly plan = computed<RegionView<ShiftSummary[]>>(() => {
+    const frame = this.frame();
+    return this.refreshing() && frame ? regionView('ready', { data: frame.shifts }) : queryRegion(this.shifts);
+  });
 
-  readonly shiftSelection = computed(() => selectedShift(this.url(), this.shifts.data()));
+  /** Over-limit employees of the shown week, or `undefined` while that is not known (SPEC-04-AC-292, -293). */
+  readonly over = computed(() => overLimitIds(this.shownWorkload(), this.shownShifts()));
+
+  /** The shifts of the selected week itself: a URL-named shift is resolved only against these (AC-119, -120). */
+  private readonly ownShifts = computed(() => (this.shifts.isPlaceholderData() ? undefined : this.shifts.data()));
+  readonly shiftSelection = computed(() => selectedShift(this.url(), this.ownShifts()));
   readonly shift = computed(() => {
     const selection = this.shiftSelection();
     return selection.state === 'selected' ? selection.shift : undefined;
@@ -99,6 +127,14 @@ export class CoverageController {
     return userId && departmentId && this.teamHoursShown()
       ? coverageQueries.employees(this.api, userId, departmentId)
       : { queryKey: coverageKeys.employees('', ''), queryFn: skipToken };
+  });
+
+  /** The directory last read for a settled department, shown with the frame's workload while that is refreshing. */
+  private readonly employeesSeen = signal<{ readonly departmentId: string | undefined; readonly data: EmployeeSummary[] } | undefined>(undefined);
+  readonly shownEmployees = computed(() => {
+    if (!this.refreshing()) return this.employees.data();
+    const seen = this.employeesSeen();
+    return seen && seen.departmentId === this.frame()?.departmentId ? seen.data : undefined;
   });
 
   readonly page = computed<PageState>(() => {
@@ -122,7 +158,7 @@ export class CoverageController {
   private readonly departmentKey = computed(() => `${this.userId() ?? ''} ${this.departmentId() ?? ''}`);
 
   /** The loaded workload lacks someone assigned to a week shift: refetched once, then said to be not loaded (AC-293). */
-  private readonly workloadIncomplete = computed(() => !!this.workload.data() && !!this.shifts.data() && !this.over());
+  private readonly workloadIncomplete = computed(() => !this.refreshing() && !!this.shownWorkload() && !!this.shownShifts() && !this.over());
   private readonly workloadRetried = linkedSignal<string, boolean>({ source: () => `${this.departmentId() ?? ''} ${this.week()}`, computation: () => false });
   readonly workloadMissing = computed(() => this.workloadIncomplete() && this.workloadRetried() && !this.workload.isFetching());
 
@@ -160,8 +196,20 @@ export class CoverageController {
       untracked(() => this.refusedDirectories.update((refused) => new Set(refused).add(this.departmentKey())));
     });
     effect(() => {
-      const incomplete = this.workloadIncomplete(), loaded = !!this.workload.data() && !!this.shifts.data();
-      if (!loaded || this.workload.isFetching() || this.shifts.isFetching()) return;
+      const user = this.userId(), [shifts, workload] = [this.shifts, this.workload];
+      const [shiftData, workloadData] = [shifts.data(), workload.data()];
+      if (!user) { untracked(() => this.frame.set(undefined)); return; }
+      if (!shiftData || !workloadData || shifts.isPlaceholderData() || workload.isPlaceholderData()) return;
+      untracked(() => this.frame.set({ user, departmentId: this.departmentId(), departmentName: this.departmentName(), week: this.week(), shifts: shiftData, workload: workloadData }));
+    });
+    effect(() => {
+      const employees = this.employees, data = employees.data();
+      if (!data || employees.isPlaceholderData() || this.refreshing()) return;
+      untracked(() => this.employeesSeen.set({ departmentId: this.departmentId(), data }));
+    });
+    effect(() => {
+      const incomplete = this.workloadIncomplete(), loaded = !!this.shownWorkload() && !!this.shownShifts();
+      if (this.refreshing() || !loaded || this.workload.isFetching() || this.shifts.isFetching()) return;
       untracked(() => {
         if (incomplete) this.refetchWorkloadOnce();
         else this.workloadRetried.set(false);

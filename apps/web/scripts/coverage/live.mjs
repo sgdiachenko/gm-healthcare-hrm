@@ -40,7 +40,7 @@ const nightLink = coverageUrl(base, { shift: NIGHT });
 /** Ends the server session from a second tab, so the first one learns of it only through a real 401. */
 async function endSession(context) {
   const other = await context.newPage();
-  await other.goto(new URL('home', base).href);
+  await other.goto(new URL('coverage', base).href);
   await other.getByRole('button', { name: 'Sign out' }).click();
   await signInHeading(other).waitFor();
   await other.close();
@@ -102,17 +102,17 @@ await check(['AC-42', 'AC-41', 'SPEC-02-AC-40'], 'the URL carries department, we
   await calendar(page);
   await page.locator('app-shift-details').getByRole('tab', { name: 'Assigned (2)' }).waitFor();
   assert.deepEqual(params(page), selected, 'reload');
-  // Selection changes replace the history entry (AC-122), so history returns to the page from another route.
-  await page.locator('header a[href="/home"]').first().click();
-  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
-  await page.goBack();
+  // Selection changes replace the history entry (AC-122): one Back from the page leaves /coverage.
+  await page.goto('about:blank');
+  await page.goto(nightLink);
   await page.locator('app-shift-details').getByRole('tab', { name: 'Assigned (2)' }).waitFor();
-  assert.deepEqual(params(page), selected, 'history back');
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByText('Week 50').first().waitFor();
+  await page.goBack();
+  assert.equal(page.url(), 'about:blank', 'one Back leaves /coverage after selection changes');
   await page.goForward();
-  await page.getByRole('heading', { name: 'Welcome, Mara Klein (demo)' }).waitFor();
-  await page.goBack();
-  await page.locator('app-shift-details').getByRole('tab', { name: 'Assigned (2)' }).waitFor();
-  assert.deepEqual(params(page), selected, 'history back after forward');
+  await page.getByText('Week 50').first().waitFor();
+  assert.deepEqual(params(page), { department: ICU, week: NEXT_WEEK }, 'forward restores the replaced entry');
   const shared = await context.newPage();
   await shared.goto(nightLink);
   await shared.locator('app-shift-details').getByRole('tab', { name: 'Assigned (2)' }).waitFor();

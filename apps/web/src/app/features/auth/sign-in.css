@@ -23,3 +23,5 @@
 /* Short height in the two-column layout (SPEC-02-AC-50). */
 @media(min-width:600px) and (max-height:699.98px) and (orientation:landscape),(min-width:1024px) and (max-height:699.98px){.brand-art{inset:17% 0 26%}.brand-copy p,.brand-foot{display:none}.form-panel{padding-top:18px;padding-bottom:18px}.form-head{margin-bottom:19px}.demo-note{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.brand-art,.brand-art img{animation:none!important;transition:none!important}}
+
+.primary-button:disabled,.primary-button:disabled:hover{background:#c9d1db;color:#566273;cursor:not-allowed}

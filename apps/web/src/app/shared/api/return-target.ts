@@ -26,7 +26,7 @@ export class ReturnTarget {
 
   /** The destination after sign-in. The retained value is used once. */
   consume(): string {
-    const destination = (this.target && internalTarget(this.target, this.declaredPaths())) ?? '/home';
+    const destination = (this.target && internalTarget(this.target, this.declaredPaths())) ?? '/coverage';
     this.target = null;
     return destination;
   }

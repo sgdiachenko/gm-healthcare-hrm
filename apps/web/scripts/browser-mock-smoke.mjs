@@ -13,7 +13,8 @@ try {
   const browserErrors = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') browserErrors.push(message.text());
+    // The mock answers a selection without an example with a 404 (AC-116); the browser logs that resource error.
+    if (message.type() === 'error' && !/status of 404/.test(message.text())) browserErrors.push(message.text());
   });
   await page.goto(process.env.HRM_MOCK_URL ?? 'http://127.0.0.1:4200/');
   try {
@@ -53,17 +54,21 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Show password');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByText('Enter your username.').waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('type')), 'submit', 'validation should not move focus');
+  // SPEC-02-AC-55, AC-56: an empty form cannot be submitted; the button is disabled and looks it.
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true, 'an empty form disables the button');
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor), 'rgb(201, 209, 219)', 'and greys it');
+  await page.getByLabel('Username').fill('mara');
+  await page.getByLabel('Password', { exact: true }).press('Enter');
+  assert.equal(new URL(page.url()).pathname, '/sign-in', 'Enter on an invalid form sends nothing');
+  await page.getByLabel('Username').fill('');
   await page.getByLabel('Username').fill('x'.repeat(101));
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true);
   try { await page.getByText('Username must be 100 characters or fewer.').waitFor({ timeout: 5000 }); }
   catch (error) { console.error('Validation page:', await page.locator('body').innerText()); throw error; }
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('x'.repeat(201));
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Sign in', exact: true }).isDisabled(), true);
   await page.getByText('Password must be 200 characters or fewer.').waitFor();
   await page.getByRole('button', { name: 'Show password' }).click();
   await page.waitForFunction(() => document.querySelector('#password')?.type === 'text');
@@ -72,12 +77,13 @@ try {
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.getByRole('heading', { name: /Welcome/ }).waitFor();
+  await page.locator('header h1', { hasText: 'Shift coverage' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/coverage', 'sign-in lands on shift coverage');
   await page.locator('header app-mock-pill .pill').waitFor();
-  assert.equal((await page.locator('header h1').innerText()).trim(), 'Home');
-  assert.equal(await page.title(), 'Home - GM HWM');
+  assert.equal((await page.locator('header h1').innerText()).trim(), 'Shift coverage');
+  assert.equal(await page.title(), 'Shift coverage - GM HWM');
   // SPEC-03 shell acceptance (browser-mock, presentation only).
-  assert.equal(await page.locator('header').count(), 1, 'one banner');
+  assert.equal(await page.getByRole('banner').count(), 1, 'one banner');
   assert.equal(await page.locator('main').count(), 1, 'one main');
   assert.equal(await page.locator('nav').count(), 0, 'no navigation until a second destination exists');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'page-title', 'focus moves to the page heading after navigation');
@@ -163,7 +169,7 @@ try {
   assert.equal(await reduced.locator('.brand-art').evaluate((element) => getComputedStyle(element).animationName), 'none');
   await reduced.close();
   assert.deepEqual(browserErrors, []);
-  console.log('Browser mock sign-in, validation, visibility, Enter, landing, logout and portrait layouts passed; MSW returned X-HRM-Data-Source: mock.');
+  console.log('Browser mock sign-in, disabled button, visibility, Enter, shift coverage landing, logout and portrait layouts passed; MSW returned X-HRM-Data-Source: mock.');
 } finally {
   await browser.close();
 }

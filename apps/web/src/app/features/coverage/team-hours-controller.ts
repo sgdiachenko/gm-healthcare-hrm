@@ -16,24 +16,24 @@ export class TeamHoursController {
   private readonly panel = inject(PanelState);
   private readonly open = inject(TeamHoursState);
 
-  readonly departmentName = this.coverage.departmentName;
-  readonly week = computed(() => isoWeek(this.coverage.week()));
+  readonly departmentName = this.coverage.shownDepartmentName;
+  readonly week = computed(() => isoWeek(this.coverage.shownWeek()));
   readonly query = this.panel.query.asReadonly();
   readonly searching = computed(() => queryOf(this.panel.query()) !== '');
 
   private readonly groups = computed(() => {
-    const workload = this.coverage.workload.data(), employees = this.coverage.employees.data();
+    const workload = this.coverage.shownWorkload(), employees = this.coverage.shownEmployees();
     return workload && employees ? teamHours(workload, employees) : undefined;
   });
-  readonly totals = computed(() => { const groups = this.groups(); return groups && teamTotals(this.coverage.workload.data(), groups); });
+  readonly totals = computed(() => { const groups = this.groups(); return groups && teamTotals(this.coverage.shownWorkload(), groups); });
 
   private refetchedOnce = false;
   readonly region = computed(() => {
     const { workload, employees } = this.coverage;
     const failed = (query: typeof workload | typeof employees) => query.isError() && !query.data();
     const status = teamStatus({
-      failed: failed(workload) || failed(employees), loaded: !!workload.data() && !!employees.data(), matched: !!this.groups(),
-      fetching: workload.isFetching() || employees.isFetching(), refetched: this.refetchedOnce,
+      failed: failed(workload) || failed(employees), loaded: !!this.coverage.shownWorkload() && !!this.coverage.shownEmployees(), matched: !!this.groups(),
+      fetching: !this.coverage.refreshing() && (workload.isFetching() || employees.isFetching()), refetched: this.refetchedOnce,
     });
     return regionView(status, { stale: workload.isRefetchError() || employees.isRefetchError(), error: workload.error() ?? employees.error() });
   });
@@ -47,7 +47,7 @@ export class TeamHoursController {
   constructor() {
     // Different employee sets: one refetch, then the data-changed state (AC-85).
     effect(() => {
-      const mismatch = !!this.coverage.workload.data() && !!this.coverage.employees.data() && !this.groups();
+      const mismatch = !this.coverage.refreshing() && !!this.coverage.shownWorkload() && !!this.coverage.shownEmployees() && !this.groups();
       const fetching = this.coverage.workload.isFetching() || this.coverage.employees.isFetching();
       untracked(() => {
         if (!mismatch) this.refetchedOnce = false;
