@@ -29,11 +29,11 @@ export const coverageQueries = {
   departments: (api: CoverageApi, userId: string) =>
     queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.departments(userId), queryFn: () => api.departments() }),
   shifts: (api: CoverageApi, userId: string, departmentId: string, weekStart: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.shifts(userId, departmentId, weekStart), queryFn: () => api.shifts(departmentId, weekStart), placeholderData: keepOwnPrevious(userId) as never }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.shifts(userId, departmentId, weekStart), queryFn: ({ signal }) => api.shifts(departmentId, weekStart, signal), placeholderData: keepOwnPrevious(userId) as never }),
   workload: (api: CoverageApi, userId: string, departmentId: string, weekStart: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.workload(userId, departmentId, weekStart), queryFn: () => api.workload(departmentId, weekStart), placeholderData: keepOwnPrevious(userId) as never }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.workload(userId, departmentId, weekStart), queryFn: ({ signal }) => api.workload(departmentId, weekStart, signal), placeholderData: keepOwnPrevious(userId) as never }),
   candidates: (api: CoverageApi, userId: string, departmentId: string, shiftId: string, weekStart: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.candidates(userId, departmentId, shiftId, weekStart), queryFn: () => api.candidates(departmentId, shiftId, weekStart) }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.candidates(userId, departmentId, shiftId, weekStart), queryFn: ({ signal }) => api.candidates(departmentId, shiftId, weekStart, signal) }),
   employees: (api: CoverageApi, userId: string, departmentId: string) =>
-    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.employees(userId, departmentId), queryFn: () => api.employees(departmentId) }),
+    queryOptions({ ...NO_AUTOMATIC_RETRY, queryKey: coverageKeys.employees(userId, departmentId), queryFn: ({ signal }) => api.employees(departmentId, signal) }),
 };

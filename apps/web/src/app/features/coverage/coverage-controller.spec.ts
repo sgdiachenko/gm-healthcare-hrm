@@ -53,7 +53,7 @@ describe('coverage controller', () => {
     const navigate = vi.spyOn(Router.prototype, 'navigate');
     const { query, until } = await open('/coverage');
     await until(() => expect(query()).toEqual({ department: CARDIOLOGY, week: WEEK }));
-    expect(api.shifts).toHaveBeenCalledWith(CARDIOLOGY, WEEK);
+    expect(api.shifts).toHaveBeenCalledWith(CARDIOLOGY, WEEK, expect.any(AbortSignal));
     expect(navigate.mock.calls.every(([, extras]) => extras?.replaceUrl)).toBe(true);
     navigate.mockRestore();
   });
@@ -115,7 +115,7 @@ describe('coverage controller', () => {
     expect(controller.page()).toBe('ready');
     expect(api.candidates).not.toHaveBeenCalled();
     release(icuShifts);
-    await until(() => expect(api.candidates).toHaveBeenCalledWith(ICU, NIGHT, WEEK));
+    await until(() => expect(api.candidates).toHaveBeenCalledWith(ICU, NIGHT, WEEK, expect.any(AbortSignal)));
   });
 
   it('keeps an unresolved shift while the week failed (AC-121)', async () => {

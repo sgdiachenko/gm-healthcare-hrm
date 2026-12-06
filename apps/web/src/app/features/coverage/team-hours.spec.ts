@@ -201,7 +201,7 @@ describe('team hours and name search (S12)', () => {
     await narrow.until(() => expect(narrow.controller.shifts.data()).toBeDefined());
     expect(api.employees).not.toHaveBeenCalled();
     (narrow.q('.teamhours') as HTMLButtonElement).click();
-    await narrow.until(() => expect(api.employees).toHaveBeenCalledWith(ICU));
+    await narrow.until(() => expect(api.employees).toHaveBeenCalledWith(ICU, expect.any(AbortSignal)));
   });
 
   it('offers a name search only inside the panel and drawer lists (AC-278)', async () => {

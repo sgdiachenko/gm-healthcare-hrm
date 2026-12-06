@@ -54,4 +54,21 @@ describe('coverage reads (SPEC-04-AC-107, -116)', () => {
     expect(failed).toEqual({ failure: expect.objectContaining({ kind: 'unavailable' }) });
     expect(JSON.stringify(failed)).not.toContain('secret detail');
   });
+
+  it('cancels the HTTP request when the signal aborts, and rejects (SPEC-04-AC-379)', async () => {
+    const controller = new AbortController();
+    const outcome = api.shifts(ICU, WEEK, controller.signal).then(() => 'answered', () => 'rejected');
+    const request = http.expectOne(() => true);
+    controller.abort();
+    expect(request.request).toBeDefined();
+    expect(request.cancelled).toBe(true);
+    expect(await outcome).toBe('rejected');
+  });
+
+  it('sends no request for a signal that is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(await api.shifts(ICU, WEEK, controller.signal).then(() => 'answered', () => 'rejected')).toBe('rejected');
+    http.expectNone(() => true);
+  });
 });

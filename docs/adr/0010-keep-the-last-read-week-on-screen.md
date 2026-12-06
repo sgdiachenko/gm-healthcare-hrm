@@ -14,6 +14,7 @@ Changing the week or department emptied the calendar, summary and panel into gre
 - Everything that decides on the selection itself reads the fresh data only: URL shift resolution, version checks, the automatic refetches (AC-85, AC-293).
 - While a frame is shown for a new selection, the calendar is covered by a semi-transparent layer with a spinner, the summary and panel are dimmed, and all are inert and `aria-busy`, so nothing of the kept week can be selected.
 - Placeholder data is read only inside the frame (`ownShifts`, `ownWorkload`): when one of the two reads fails, the frame ends and the views show only data of the selected week or their own loading and failure states.
+- Reads of a selection that was left are cancelled (the query function passes the abort signal to the HTTP request), and a week that was left before it was shown is dropped from the cache; a week that was shown stays cached (AC-379).
 - A week that is already cached shows at once, with its own background refetch; the kept frame is then that week.
 
 ## Consequences

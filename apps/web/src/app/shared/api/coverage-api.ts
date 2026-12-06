@@ -25,35 +25,35 @@ export class CoverageApi {
   }
 
   /** The shifts that start in the week; a shift of another department rejects the whole response (AC-50, AC-107). */
-  async shifts(departmentId: string, weekStart: string): Promise<ShiftSummary[]> {
-    const shifts = await this.read<ShiftSummary[]>(this.client.listDepartmentShifts(departmentId, { weekStart }), ListDepartmentShifts200Response);
+  async shifts(departmentId: string, weekStart: string, signal?: AbortSignal): Promise<ShiftSummary[]> {
+    const shifts = await this.read<ShiftSummary[]>(this.client.listDepartmentShifts(departmentId, { weekStart }), ListDepartmentShifts200Response, signal);
     require(shifts.every((shift) => shift.departmentId === departmentId));
     return shifts.filter((shift) => berlinWeekStart(shift.startsAt) === weekStart);
   }
 
-  async workload(departmentId: string, weekStart: string): Promise<WorkloadResponse> {
-    const workload = await this.read<WorkloadResponse>(this.client.getDepartmentWorkload(departmentId, { weekStart }), GetDepartmentWorkload200Response);
+  async workload(departmentId: string, weekStart: string, signal?: AbortSignal): Promise<WorkloadResponse> {
+    const workload = await this.read<WorkloadResponse>(this.client.getDepartmentWorkload(departmentId, { weekStart }), GetDepartmentWorkload200Response, signal);
     require(workload.weekStart === weekStart);
     return workload;
   }
 
-  async candidates(departmentId: string, shiftId: string, weekStart: string): Promise<CandidateResponse> {
-    const response = await this.read<CandidateResponse>(this.client.getShiftCandidates(shiftId), GetShiftCandidates200Response);
+  async candidates(departmentId: string, shiftId: string, weekStart: string, signal?: AbortSignal): Promise<CandidateResponse> {
+    const response = await this.read<CandidateResponse>(this.client.getShiftCandidates(shiftId), GetShiftCandidates200Response, signal);
     require(response.shiftId === shiftId && response.candidates.every((candidate) =>
       candidate.employee.departmentId === departmentId && candidate.workloadByWeek.every((week) => week.weekStart === weekStart)));
     return response;
   }
 
-  async employees(departmentId: string): Promise<EmployeeSummary[]> {
-    const employees = await this.read<EmployeeSummary[]>(this.client.listDepartmentEmployees(departmentId), ListDepartmentEmployees200Response);
+  async employees(departmentId: string, signal?: AbortSignal): Promise<EmployeeSummary[]> {
+    const employees = await this.read<EmployeeSummary[]>(this.client.listDepartmentEmployees(departmentId), ListDepartmentEmployees200Response, signal);
     require(employees.every((employee) => employee.departmentId === departmentId));
     return employees;
   }
 
-  private async read<T>(request: Observable<unknown>, schema: Schema): Promise<T> {
+  private async read<T>(request: Observable<unknown>, schema: Schema, signal?: AbortSignal): Promise<T> {
     let body: unknown;
     try {
-      body = await firstValueFrom(request);
+      body = await firstValueFrom(abortable(request, signal));
     } catch (error) {
       throw toReadFailure(error);
     }
@@ -61,6 +61,21 @@ export class CoverageApi {
     require(parsed.success);
     return parsed.data as T;
   }
+}
+
+/**
+ * The request, cancelled at the network when the signal aborts: a read of a selection the user has already left is not
+ * finished and not kept (SPEC-04-AC-379).
+ */
+function abortable<T>(request: Observable<T>, signal: AbortSignal | undefined): Observable<T> {
+  if (!signal) return request;
+  return new Observable<T>((subscriber) => {
+    const abort = () => subscriber.error(new DOMException('The read was cancelled.', 'AbortError'));
+    if (signal.aborted) { abort(); return undefined; }
+    const subscription = request.subscribe(subscriber);
+    signal.addEventListener('abort', abort, { once: true });
+    return () => { signal.removeEventListener('abort', abort); subscription.unsubscribe(); };
+  });
 }
 
 function require(condition: boolean): asserts condition {

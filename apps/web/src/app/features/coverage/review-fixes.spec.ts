@@ -1,8 +1,10 @@
 /* Regression tests of the S18 review findings. */
 import { ReadFailure } from '../../shared/api/read-failure';
 import { NIGHT, icuShifts, icuWorkload } from '../../shared/api/examples.testing';
-import { keepOwnPrevious } from './coverage-queries';
-import { ICU, WEEK, fakeApi, mount, ready } from './page-harness.testing';
+import { TestBed } from '@angular/core/testing';
+import { QueryClient } from '@tanstack/angular-query';
+import { coverageKeys, keepOwnPrevious } from './coverage-queries';
+import { ICU, USER, WEEK, fakeApi, mount, ready } from './page-harness.testing';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const url = `/coverage?department=${ICU}&week=${WEEK}&shift=${NIGHT}`;
@@ -239,6 +241,30 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
       m.controller.nextWeek();
       await m.until(() => expect(m.controller.refreshing()).toBe(true));
       await m.until(() => expect(m.q('.cv-week')!.contains(document.activeElement)).toBe(true));
+    });
+  });
+
+  describe('reads the user has left (SPEC-04-AC-379)', () => {
+    it('cancels the read of a week left before it was shown, drops it from the cache and keeps the week that was shown', async () => {
+      const api = fakeApi();
+      const signals = new Map<string, AbortSignal | undefined>();
+      api.shifts.mockImplementation((_d, week, signal?: AbortSignal) => {
+        signals.set(week, signal);
+        return week === WEEK ? Promise.resolve(icuShifts) : new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(new Error('cancelled'))));
+      });
+      const m = await mount({ api });
+      await ready(m);
+      await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+      m.controller.nextWeek();
+      await m.until(() => expect(signals.has('2026-12-07')).toBe(true));
+      m.controller.nextWeek();
+      await m.until(() => expect(signals.has('2026-12-14')).toBe(true));
+      await m.until(() => expect(signals.get('2026-12-07')?.aborted).toBe(true));
+      const cache = TestBed.inject(QueryClient).getQueryCache();
+      const has = (week: string) => !!cache.find({ queryKey: coverageKeys.shifts(USER, ICU, week), exact: true });
+      await m.until(() => expect(has('2026-12-07')).toBe(false));
+      expect(has(WEEK), 'the week that was shown stays cached').toBe(true);
+      expect(signals.get(WEEK)?.aborted).toBe(false);
     });
   });
 });

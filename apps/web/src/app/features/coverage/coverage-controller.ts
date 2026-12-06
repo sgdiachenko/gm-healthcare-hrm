@@ -202,7 +202,30 @@ export class CoverageController {
   /** The shift the loaded week confirmed last, so that its disappearance clears the selection (AC-80). */
   private confirmed: string | null = null;
 
+  /** The weeks the user has been shown (shifts and workload together). Others are not kept in the cache (AC-379). */
+  private readonly seenWeeks = new Set<string>();
+  private readonly weekSelection = computed(() => {
+    const user = this.userId(), departmentId = this.departmentId();
+    return user && departmentId ? { user, departmentId, week: this.week(), id: `${user} ${departmentId} ${this.week()}` } : undefined;
+  });
+
   constructor() {
+    // Leaving a week that was never shown: its reads are cancelled (the signal) and what already came is dropped.
+    let left: ReturnType<typeof this.weekSelection> | undefined;
+    effect(() => {
+      const current = this.weekSelection();
+      untracked(() => {
+        const previous = left;
+        left = current;
+        if (!previous || previous.id === current?.id || this.seenWeeks.has(previous.id)) return;
+        // After the observers have moved to the new key, so that no observer is left on a removed query.
+        setTimeout(() => {
+          if (this.weekSelection()?.id === previous.id) return;
+          this.queryClient.removeQueries({ queryKey: coverageKeys.shifts(previous.user, previous.departmentId, previous.week), exact: true });
+          this.queryClient.removeQueries({ queryKey: coverageKeys.workload(previous.user, previous.departmentId, previous.week), exact: true });
+        }, 0);
+      });
+    });
     let visibleSince = 0;
     effect((onCleanup) => {
       const refreshing = this.refreshing();
@@ -226,7 +249,10 @@ export class CoverageController {
       const [shiftData, workloadData] = [shifts.data(), workload.data()];
       if (!user) { untracked(() => { this.frame.set(undefined); this.employeesSeen.set(undefined); }); return; }
       if (!shiftData || !workloadData || shifts.isPlaceholderData() || workload.isPlaceholderData()) return;
-      untracked(() => this.frame.set({ user, departmentId: this.departmentId(), departmentName: this.departmentName(), week: this.week(), shifts: shiftData, workload: workloadData }));
+      untracked(() => {
+        this.frame.set({ user, departmentId: this.departmentId(), departmentName: this.departmentName(), week: this.week(), shifts: shiftData, workload: workloadData });
+        this.seenWeeks.add(`${user} ${this.departmentId()} ${this.week()}`);
+      });
     });
     effect(() => {
       const employees = this.employees, data = employees.data(), user = this.userId();

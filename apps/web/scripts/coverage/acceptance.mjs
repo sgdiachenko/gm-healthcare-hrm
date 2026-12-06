@@ -147,6 +147,22 @@ await at(['AC-372'], 'a failing next week replaces the kept week at once', {}, a
   assert.equal(await page.locator('app-shift-element').count(), 0);
   assert.equal(await page.locator('.cv.refreshing').count(), 0);
 });
+await at(['AC-379'], 'leaving a week before it was shown cancels its reads and keeps nothing of it; a shown week stays cached', {}, async (page, control) => {
+  control.answer.shifts = { delay: 900 };
+  control.answer.workload = { delay: 900 };
+  const cancelled = [];
+  page.on('requestfailed', (request) => { const url = new URL(request.url()); if (url.pathname.endsWith('/shifts')) cancelled.push(url.searchParams.get('weekStart')); });
+  const seen = [];
+  page.on('request', (request) => { const url = new URL(request.url()); if (url.pathname.endsWith('/shifts')) seen.push(url.searchParams.get('weekStart')); });
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await until(() => seen.includes(NEXT_WEEK), true, 'the next week is asked for');
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await until(() => cancelled.includes(NEXT_WEEK), true, 'the read of the week that was left is cancelled');
+  const asked = seen.filter((week) => week === NEXT_WEEK).length;
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await until(() => seen.filter((week) => week === NEXT_WEEK).length > asked, true, 'the left week is asked for again, as nothing of it was kept');
+  assert.equal(cancelled.includes(WEEK), false, 'the week that was shown is not cancelled');
+});
 await check(['AC-377'], 'a long name in team hours is truncated on one line, hours stay beside it, the full name shows in a tooltip at once', async () => {
   const long = 'Maximiliane Schulte-Bergmannshoff-Wolkenstein-Rodenstein';
   const set = exampleSet();
@@ -199,8 +215,7 @@ await check(['AC-377', 'AC-378'], 'a long name in the Assigned and Candidates en
       assert.equal(await overflowX(page), 0);
       const hours = entry.locator('.hours');
       if (await hours.count()) {
-        const [line, balance] = [await box(hours), await box(hours.locator('> span').last())];
-        assert.ok(line.right - balance.right <= 2, `${tab}: the balance stands at the right edge of the hours line (${line.right - balance.right}px)`);
+        await until(async () => { const [line, balance] = [await box(hours), await box(hours.locator('> span').last())]; return line.right - balance.right <= 2; }, true, `${tab}: the balance stands at the right edge of the hours line`);
       }
       await name.hover();
       await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });
