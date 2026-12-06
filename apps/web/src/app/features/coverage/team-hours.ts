@@ -34,7 +34,7 @@ import { NoMatch } from './ui/no-match';
             @for (section of team.sections(); track section.group) {
               <section class="group">
                 <h3><button type="button" class="head" [attr.aria-expanded]="section.open" [attr.aria-controls]="'tg-' + section.group" (click)="team.toggle(section)">
-                  <app-icon [name]="section.open ? 'down' : 'right'" /><span>{{ section.heading }}</span>&ngsp;<span class="order"><app-icon name="sort" [size]="14" />{{ section.order }}</span></button></h3>
+                  <app-icon [name]="section.open ? 'down' : 'right'" /><span>{{ section.heading }}</span>&ngsp;<span class="order">{{ section.order }}<app-icon name="sort" [size]="14" /></span></button></h3>
                 @if (section.open) {
                   <div [id]="'tg-' + section.group" class="list">
                     @if (section.rows.length === 0) { <p class="empty">{{ section.emptyText }}</p> }

@@ -187,12 +187,12 @@ await check(['AC-377'], 'a long name in the Assigned and Candidates entries is t
       assert.deepEqual(style, { overflow: 'ellipsis', white: 'nowrap', truncated: true }, tab);
       assert.equal(await text(name), long, `${tab}: the full name stays in the text`);
       const entry = panel.locator('app-person-entry').filter({ has: page.locator('.txt', { hasText: 'Maximiliane' }) }).first();
-      const [nameBox, metaBox] = [await box(name), await box(entry.locator('.meta'))];
-      assert.ok(metaBox.y < nameBox.y + nameBox.height && metaBox.x >= nameBox.right - 1, `${tab}: the role stays on the name line`);
-      if (await entry.locator('.badge').count()) {
-        const badge = await box(entry.locator('.badge'));
-        assert.ok(badge.y < nameBox.y + nameBox.height, `${tab}: the reason badge stays on the name line`);
-      }
+      // The list can still settle after the data arrives, so the line is measured until it holds.
+      await until(async () => {
+        const [nameBox, metaBox] = [await box(name), await box(entry.locator('.meta'))];
+        const badge = (await entry.locator('.badge').count()) ? await box(entry.locator('.badge')) : null;
+        return metaBox.y < nameBox.y + nameBox.height && metaBox.x >= nameBox.right - 1 && (!badge || badge.y < nameBox.y + nameBox.height);
+      }, true, `${tab}: role and reason badge stay on the name line`);
       assert.equal(await overflowX(page), 0);
       await name.hover();
       await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });
@@ -205,6 +205,8 @@ await check(['AC-377'], 'a long name in the Assigned and Candidates entries is t
 await at(['AC-374'], 'the order statement of a team hours group stands at the right edge of its heading', {}, async (page) => {
   await page.locator('app-team-hours .group .head').first().waitFor();
   assert.equal(await page.locator('app-team-hours .group .order app-icon[data-name=sort]').count(), 2, 'a sort icon before each order statement');
+  const icons = await page.locator('app-team-hours .group .order app-icon').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().right)));
+  assert.equal(new Set(icons).size, 1, 'the sort icons stand at the same right edge');
   const head = await box(page.locator('app-team-hours .group .head').first()), order = await box(page.locator('app-team-hours .group .order').first());
   assert.ok(head.right - order.right <= 6, `order statement at the right edge (${head.right - order.right}px)`);
 });
