@@ -23,8 +23,8 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 | CR | Title | Impacted IDs | Status | Snapshot |
 | --- | --- | --- | --- | --- |
 | CR-001 | Mode disclosure required only for Mock | AC-022, FR-007 | Verified 2026-12-03 (PR #10) | v0.2.1 |
-| CR-002 | Demo seed scale of the ICU department | OPT-FR-01 (synthetic target) | Approved | v0.2.2 |
-| CR-003 | A shift and all its hours belong to the week it starts in | BR-007, BR-010, AC-019 | Approved | v0.2.3 |
+| CR-002 | Demo seed scale of the ICU department | OPT-FR-01 (synthetic target) | Verified 2026-12-06 (PR #14) | v0.2.2 |
+| CR-003 | A shift and all its hours belong to the week it starts in | BR-007, BR-010, AC-019 | Verified, read side 2026-12-06 (PR #14); write side and optimization open | v0.2.3 |
 | CR-004 | Shift planning: shift templates and required staff per day | new FR, BR-002 | Draft | - |
 
 ## Entries
@@ -45,7 +45,7 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Current behavior (approved IDs and text): product scope v0.2, Schedule Optimization scope — "One authorized department and one Berlin calendar week per job; synthetic seed target 20 employees, 3 departments, 7 days." The same target is in API design v0.2 section 10 (OPT-FR-01) and `docs/kickoff.md`; SPEC-01-AC-91 requires the seed to contain 3 departments and 20 employees, and SPEC-01 NFR-2 bounds an apply to at most 20 employees on that seed.
 - Proposed behavior: synthetic seed target of 3 departments and 7 days with an ICU department of 96 employees (the original eight included) and the other departments unchanged (108 employees in total); ICU shifts other than the fixture night shift require 24–36 staff. The business-rules fixture is unchanged: ICU night shift 30 Nov 2026 22:00, 3 required, 2 assigned, six stated candidate outcomes, Anna 24 → 32 planned hours.
 - Impacted FR / BR / AC and contract operations: OPT-FR-01 scope text (target only); SPEC-01-AC-91, SPEC-01 NFR-2 and the seed rules (SPEC-01-AC-283); SPEC-04-AC-315; no contract operation or schema. Not measured: optimization solve time and result quality at this size.
-- Decision: approved (2026-12-03, by the product owner in the shift coverage working session)
+- Decision: approved (2026-12-03, by the product owner in the shift coverage working session). Verified 2026-12-06 after PR #14 merged: the demo seed (Flyway V005 and V006, pinned by digest tests) carries the ICU department at the approved scale, the coverage read and its browser checks run against it, and CI was green on the PR. Optimization solve time and quality at this size are still not measured; they belong to the Timefold slice.
 - Notion page and revision: private draft page "CR-002 — Demo seed scale of the ICU department" (https://app.notion.com/p/42bf4f9ac80e8181b3e1e346e33b67e6), marked approved 2026-12-03.
 - New snapshot: `docs/product/v0.2.2/product-scope-v0.2.2.md` · Spec: `specs/2026-12-03-shift-coverage-read.md` (SPEC-04, OQ-23)
 
@@ -56,7 +56,7 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Proposed behavior: a shift belongs to the Berlin week (Monday to Monday) in which it starts, in the calendar, coverage and gaps, planned hours, the weekly limit and optimization. Its full elapsed duration, DST included, counts in that week. Rest and overlap rules still apply across the week boundary.
 - Impacted FR / BR / AC and contract operations: BR-007, BR-010, AC-019; API design wording on weekly coverage ("shifts intersecting period"); SPEC-01 optimization target membership; SPEC-04 and contract examples that show hours in two weeks. No server workload computation exists yet.
 - Trade-off: after a Sunday night shift an employee can be planned up to the full limit from Monday although some of that night's hours fall into that calendar week. The demo does not claim legal compliance; no German rule fixing the week was found in a web search (not legal advice).
-- Decision: approved (2026-12-04, by the product owner, together with the shift coverage design)
+- Decision: approved (2026-12-04, by the product owner, together with the shift coverage design). Verified for the read side 2026-12-06 after PR #14 merged: coverage, gaps and planned hours assign a shift to the week it starts in, covered by core-api tests on real PostgreSQL (including the adjacent week) and by contract and browser checks. Still open: the weekly limit on writes (SPEC-05) and optimization target membership; this entry becomes fully Verified when those land.
 - Notion page and revision: private draft page "CR-003 — A shift and all its hours belong to the week it starts in" (https://app.notion.com/p/42cf4f9ac80e8148b3e7d552ea917f7b)
 - Addendum: 2026-12-04, the product owner also approved rewording the "Planned workload limit" policy row, which had been missed.
 - New snapshot: `docs/product/v0.2.3/` · Spec: `specs/2026-12-03-shift-coverage-read.md` (SPEC-04, revision pending)
