@@ -165,3 +165,29 @@ Verbatim hand-backs of the independent verifier and reviewers.
 > **New F11 (WARNING, breaks a `must` AC):** `TransactionManagerConfiguration.java:21`, `application.yaml:33`; SPEC-01-AC-457, NFR-8, AC-397. `AbstractPlatformTransactionManager` names its logger from `getClass()`, so the `org.springframework.orm.jpa.JpaTransactionManager: OFF` entry no longer applies to the anonymous subclass; a failed commit followed by a failed rollback would log the throwable with exception messages. Fix: set the inherited `logger` to `LogFactory.getLog(JpaTransactionManager.class)`; prove it with a test.
 > No loss of isolation, read-only, MANDATORY, nested, rollback-only, lock timeout or write-path behaviour found. **SUGGESTION F12:** Boot's `TransactionManagerCustomizers` are no longer applied; none are configured today.
 > GAP: nothing executed; jars not inspected; a commit failure of a read transaction on a lost connection is not probed; the test checks only that the marker is absent from the logs, not AC-397's one event with no throwable.
+
+## architecture-reviewer · owner-change review · 2026-12-06
+
+> Scope: a static read of the code after the owner's changes (head f3cd757); nothing was run.
+>
+> **F1 · CRITICAL** · `coverage-controller.ts:101-102, 108, 115` (and `:215-221`) · ADR-0010, AC-49, AC-370. `refreshing` is false whenever either new read has failed; `shownShifts` and `shownWorkload` then fall back to the raw `query.data()`, which in TanStack v5 is the previous week (status `success`, `isPlaceholderData() = true`). The user moves to the next week and the workload read fails while shifts is still pending: nothing is inert or dimmed, the old week's shifts show under the new week label, and the shift buttons are clickable. The reverse case leaks the old workload. Fix: private `ownShifts` and `ownWorkload` that return `undefined` for placeholder data, used outside the frame; the same guard for `plan`. Test: shifts pending, workload rejected.
+>
+> **F2 · WARNING** · `week-summary.ts:64, 69, 71`. `WeekSummary` still reads `coverage.workload.data()` directly while shifts come from the frame; the figures can mix weeks, and lines 69 and 71 have the F1 leak. Fix: `shownWorkload()` and placeholder-aware accessors.
+>
+> **F3 · WARNING** · `coverage-page.ts:64, 74-77`. The phone overview is never covered or inert; `toggle()` calls `selectShift` without a `refreshing` guard, so a tap on a kept card writes the old week's shift id under the new week's URL and the page shows "Not available". Fix: `inert` on `app-phone-overview`, a guard in `toggle`, a layer on the phone.
+>
+> **F4 · WARNING** · `calendar-region.ts:58-59` with `coverage-page.ts:71`. The `role="status"` layer is inside the inert host, so it is not announced; `aria-busy="true"` sits on the whole `.cv` wrapper, which holds the week and department controls. Fix: a persistent status element outside the inert regions; `aria-busy` on the inert regions.
+>
+> **F5 · WARNING** · `coverage-page.ts:67/71/79`. A focused element inside a region that turns inert loses focus to `body`; nothing restores it. Fix: move focus to the week controls when `refreshing` starts and the focus is inside an inert region.
+>
+> **F6 · WARNING** · `coverage-controller.ts:138-143, 222-226`. `employeesSeen` has no user key and is not cleared when the user goes away; it leaks if the principal changes without the page being destroyed. Fix: store the user, compare it, clear it with the frame.
+>
+> **F7 · SUGGESTION** · `coverage-controller.ts:199-210`. `visibleSince` is only set when the 250 ms timer fires; a refresh that starts while the layer is visible hides it at once, so the 0.4 s minimum is not honoured. A paused (offline) query stays a placeholder indefinitely, with no retry.
+>
+> **F8 · SUGGESTION** · `sign-in.ts:44-50, 32-35`. After a successful login the model's password is cleared but the DOM input only on the next render; a poll tick in that window copies the old password back. Fix: stop the watcher after a successful submit.
+>
+> **F9 · SUGGESTION** · `sign-in.ts:53-58`. A held Enter (`event.repeat`) or an IME confirmation (`event.isComposing`) is not filtered; after a credentials error a held key re-posts the login on every repeat.
+>
+> **F10 · SUGGESTION** · `app.routes.ts:36, 39`. The routes look correct; unknown paths redirect to `/coverage`. The specs that navigate to `/home` hold only if they use their own route tables (confirm with a run).
+>
+> Unread: `person-entry.ts`, `team-hours.ts`, the template and CSS of `calendar-region.ts`, `summary-model.ts` beyond a grep, the spec files, `auth-session.ts`, `region-view.ts`, `selection.ts`; the evidence checks #103–#112 and the AC-370–377 and AC-55–59 text. TanStack's placeholder semantics were taken from the v5 documentation.

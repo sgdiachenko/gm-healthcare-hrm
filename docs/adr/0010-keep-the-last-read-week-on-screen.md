@@ -1,6 +1,6 @@
 # 0010. Keep the last read week on screen while the next one loads
 
-Status: Proposed · Date: 2026-12-06 · Deciders: owner
+Status: Accepted · Date: 2026-12-06 · Deciders: owner
 Requirements: FR-003, FR-007; SPEC-04 revision 12 (AC-370–AC-373) · Sources: owner review of PR #14, 2026-12-06; [ADR-0008](0008-shift-coverage-read-side.md) decision 6
 
 ## Context
@@ -13,6 +13,7 @@ Changing the week or department emptied the calendar, summary and panel into gre
 - The controller holds one **frame**: the last week whose shifts and workload were both read. While either new read is still a placeholder, the views read the frame (`shownShifts`, `shownWorkload`, `shownWeek`, `shownEmployees`), so shifts and workload of one week never mix. A failed read of the new selection ends the frame at once.
 - Everything that decides on the selection itself reads the fresh data only: URL shift resolution, version checks, the automatic refetches (AC-85, AC-293).
 - While a frame is shown for a new selection, the calendar is covered by a semi-transparent layer with a spinner, the summary and panel are dimmed, and all are inert and `aria-busy`, so nothing of the kept week can be selected.
+- Placeholder data is read only inside the frame (`ownShifts`, `ownWorkload`): when one of the two reads fails, the frame ends and the views show only data of the selected week or their own loading and failure states.
 - A week that is already cached shows at once, with its own background refetch; the kept frame is then that week.
 
 ## Consequences

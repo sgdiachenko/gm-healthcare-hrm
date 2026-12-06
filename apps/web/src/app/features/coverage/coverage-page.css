@@ -74,6 +74,8 @@ app-shift-details .body > app-data-region:has(+ .list) .bar:nth-child(n+4) { dis
   .cv.wide .cv-main app-calendar-region { min-height: 0; overflow: hidden; }
   .cv.wide .cv-panel { height: 100%; }
 }
+/* The page status text for assistive technology only (SPEC-04-AC-371). */
+.cv-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The previous department or week stays on screen, dimmed and inert, while the next one loads (SPEC-04 revision 12). */
 .cv.refreshing app-week-summary, .cv.refreshing .cv-panel { opacity: .55; }
 /* The figures stay on screen when the workload read fails, so its state is a compact banner under them. */

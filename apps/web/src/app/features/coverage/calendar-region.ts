@@ -8,6 +8,7 @@ import { timeStatement } from './format';
 import { visibleNameCount } from './shift-view';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
+import { RefreshLayer } from './ui/refresh-layer';
 import { WeekGrid } from './week-grid';
 
 /**
@@ -17,7 +18,7 @@ import { WeekGrid } from './week-grid';
 @Component({
   selector: 'app-calendar-region',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataRegion, DayView, Icon, RegionContent, WeekGrid],
+  imports: [DataRegion, DayView, Icon, RefreshLayer, RegionContent, WeekGrid],
   template: `
     @if (dayViewOffered()) {
       <div class="toolbar">
@@ -55,16 +56,10 @@ import { WeekGrid } from './week-grid';
         </app-data-region>
       </div>
     </section>
-    @if (refreshingVisible()) {
-      <div class="loader" role="status"><span class="spin" aria-hidden="true"></span><span class="sr">Loading the new week</span></div>
-    }`,
+    @if (refreshingVisible()) { <app-refresh-layer /> }`,
   styles: `
     :host { position: relative; display: block; min-height: 0; }
-    /* A semi-transparent layer with a spinner over the kept week while the next one is read (SPEC-04-AC-371). */
-    .loader { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border-radius: 8px; background: rgba(245, 247, 250, .62); }
-    .spin { width: 40px; height: 40px; border: 4px solid #c9d5e6; border-top-color: #175bb8; border-radius: 50%; }
-    @media (prefers-reduced-motion: no-preference) { .spin { animation: turn .9s linear infinite; } }
-    @keyframes turn { to { transform: rotate(360deg); } }
+
     .cal { display: flex; flex-direction: column; min-height: 0; flex: 1; border: 1px solid var(--line, #e1e6ee); border-radius: 8px; background: #fff; overflow: hidden; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 14px; border-bottom: 1px solid var(--line, #e1e6ee); }
     h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }

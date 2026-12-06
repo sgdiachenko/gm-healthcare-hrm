@@ -97,12 +97,14 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     await m.until(() => expect(m.controller.refreshing()).toBe(true));
     expect(m.all('app-shift-element')).toHaveLength(before);
     expect(m.q('.cv')!.classList.contains('refreshing'), 'nothing shows before a quarter of a second').toBe(false);
-    expect(m.q('app-calendar-region .loader')).toBeNull();
+    expect(m.q('app-calendar-region app-refresh-layer')).toBeNull();
     await m.until(() => expect(m.q('.cv')!.classList.contains('refreshing')).toBe(true));
-    expect(m.q('.cv')!.getAttribute('aria-busy')).toBe('true');
+    expect(m.q('app-calendar-region')!.getAttribute('aria-busy')).toBe('true');
+    expect(m.q('.cv')!.hasAttribute('aria-busy')).toBe(false);
     expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(true);
-    expect(text(m.q('app-calendar-region .loader[role=status]'))).toBe('Loading the new week');
-    expect(m.q('app-calendar-region .loader .spin')).not.toBeNull();
+    expect(m.q('app-calendar-region app-refresh-layer .spin')).not.toBeNull();
+    expect(text(m.q('.cv-status'))).toBe('Loading the new week');
+    expect(m.q('.cv-status')!.closest('[inert]'), 'the announcement is outside every inert region').toBeNull();
     expect(m.q('.cv-week .label')!.textContent).toContain('7');
     expect(m.all('app-region-state .loading')).toHaveLength(0);
     release();
@@ -120,7 +122,7 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     await ready(m);
     await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
     const seen: boolean[] = [];
-    const watch = setInterval(() => seen.push(!!m.q('app-calendar-region .loader')), 10);
+    const watch = setInterval(() => seen.push(!!m.q('app-calendar-region app-refresh-layer')), 10);
     m.controller.nextWeek();
     await m.until(() => expect(m.all('app-shift-element')).toHaveLength(0));
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -167,5 +169,76 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     expect(keep('data', { queryKey: ['coverage', 'u1', 'listDepartmentShifts', 'd', 'w'] })).toBe('data');
     expect(keep('data', { queryKey: ['coverage', 'u2', 'listDepartmentShifts', 'd', 'w'] })).toBeUndefined();
     expect(keep('data', undefined)).toBeUndefined();
+  });
+
+  describe('placeholder data never shows outside the kept frame (review of 2026-12-06, F1–F6)', () => {
+    const never = new Promise<never>(() => undefined);
+
+    async function nextWeekWith(options: { shifts: 'pending' | 'fail'; workload: 'pending' | 'fail' | 'ok'; width?: number }) {
+      const api = fakeApi();
+      const original = api.workload.getMockImplementation()!;
+      api.shifts.mockImplementation((_d, week) => (week === WEEK ? Promise.resolve(icuShifts) : options.shifts === 'pending' ? never : Promise.reject(new ReadFailure('unavailable'))));
+      api.workload.mockImplementation((department, week) => (week === WEEK || options.workload === 'ok' ? original(department, week) : options.workload === 'pending' ? never : Promise.reject(new ReadFailure('unavailable'))));
+      const m = await mount({ api, width: options.width });
+      await ready(m);
+      await m.until(() => expect(m.controller.shownShifts()?.length).toBeGreaterThan(0));
+      m.controller.nextWeek();
+      return m;
+    }
+
+    it('shows no old shifts when the new workload fails while the new shifts are pending (F1)', async () => {
+      const m = await nextWeekWith({ shifts: 'pending', workload: 'fail' });
+      await m.until(() => expect(m.controller.workload.isError()).toBe(true));
+      expect(m.controller.refreshing()).toBe(false);
+      expect(m.controller.shownShifts()).toBeUndefined();
+      expect(m.controller.plan().status).toBe('loading');
+      expect(m.all('app-shift-element')).toHaveLength(0);
+    });
+
+    it('shows no old workload when the new shifts fail while the new workload is pending (F1)', async () => {
+      const m = await nextWeekWith({ shifts: 'fail', workload: 'pending' });
+      await m.until(() => expect(m.controller.shifts.isError()).toBe(true));
+      expect(m.controller.shownWorkload()).toBeUndefined();
+      expect(m.controller.over()).toBeUndefined();
+    });
+
+    it('keeps the summary on one week when the new workload answers before the new shifts (F2)', async () => {
+      const m = await nextWeekWith({ shifts: 'pending', workload: 'ok' });
+      const summary = () => text(m.q('app-week-summary'));
+      await m.until(() => expect(m.controller.refreshing()).toBe(true));
+      await m.until(() => expect(m.controller.workload.isPlaceholderData()).toBe(false));
+      expect(m.controller.shownWorkload()?.weekStart).toBe(WEEK);
+      expect(m.controller.shownShifts()).toBe(icuShifts);
+      expect(summary(), 'the new week workload (no hours) must not meet the old week shifts').toContain('2,032 h');
+    });
+
+    it('makes the phone overview inert and ignores a tap on a kept card (F3)', async () => {
+      const m = await nextWeekWith({ shifts: 'pending', workload: 'pending', width: 390 });
+      await m.until(() => expect(m.controller.refreshing()).toBe(true));
+      expect(m.q('app-phone-overview')!.hasAttribute('inert')).toBe(true);
+      expect(m.q('app-phone-overview')!.getAttribute('aria-busy')).toBe('true');
+      (m.q('app-phone-overview .head') as HTMLElement).click();
+      expect(m.query()['shift']).toBeUndefined();
+      await m.until(() => expect(m.q('app-phone-overview app-refresh-layer')).not.toBeNull());
+    });
+
+    it('announces the loading from outside the inert regions (F4)', async () => {
+      const m = await nextWeekWith({ shifts: 'pending', workload: 'pending' });
+      await m.until(() => expect(text(m.q('.cv-status'))).toBe('Loading the new week'));
+      expect(m.q('.cv-status')!.closest('[inert]')).toBeNull();
+      expect(m.q('.cv')!.hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('moves focus to the week controls when the region that holds it turns inert (F5)', async () => {
+      const api = fakeApi();
+      api.shifts.mockImplementation((_d, week) => (week === WEEK ? Promise.resolve(icuShifts) : never));
+      const m = await mount({ api });
+      await ready(m);
+      await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+      (m.q('app-shift-element button') as HTMLElement).focus();
+      m.controller.nextWeek();
+      await m.until(() => expect(m.controller.refreshing()).toBe(true));
+      await m.until(() => expect(m.q('.cv-week')!.contains(document.activeElement)).toBe(true));
+    });
   });
 });

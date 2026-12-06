@@ -4,6 +4,7 @@ import { timeStatement } from './format';
 import { PHONE_CLOSING, PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
+import { RefreshLayer } from './ui/refresh-layer';
 import { coverageOf } from './week-view';
 
 /**
@@ -14,7 +15,7 @@ import { coverageOf } from './week-view';
 @Component({
   selector: 'app-phone-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataRegion, Icon, RegionContent],
+  imports: [DataRegion, Icon, RefreshLayer, RegionContent],
   template: `
     <section aria-labelledby="ph-title">
       <h2 id="ph-title" #heading tabindex="-1" class="sr">Shifts of the week</h2>
@@ -51,9 +52,10 @@ import { coverageOf } from './week-view';
         </ng-template>
       </app-data-region>
       <p class="note">{{ closing }}</p>
-    </section>`,
+    </section>
+    @if (refreshingVisible()) { <app-refresh-layer /> }`,
   styles: `
-    :host { display: block; font-size: 14px; line-height: 20px; }
+    :host { position: relative; display: block; font-size: 14px; line-height: 20px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .free { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 12px 0; padding: 10px 12px; border: 1px solid #e1e6ee; border-radius: 8px; background: #fff; font-size: 16px; line-height: 24px; }
     .time { font-size: 12px; line-height: 16px; color: #526176; }
@@ -90,10 +92,14 @@ export class PhoneOverview {
   protected readonly cards = computed(() => phoneCards(this.plan().data ?? [], this.coverage.over(), this.coverage.shift()?.id));
   protected readonly free = computed(() => coverageOf(this.plan().data ?? []).openPlaces);
   protected readonly statement = computed(() => timeStatement(this.coverage.shownWeek()));
+  protected readonly refreshingVisible = this.coverage.refreshingVisible;
   protected readonly overUnknown = computed(() => this.coverage.over() === undefined);
 
   /** Tapping the expanded shift collapses it and removes `shift` from the URL (AC-133). */
-  protected toggle(card: PhoneCard): void { this.coverage.selectShift(card.open ? null : card.id); }
+  protected toggle(card: PhoneCard): void {
+    if (this.coverage.refreshing()) return;
+    this.coverage.selectShift(card.open ? null : card.id);
+  }
   protected previousWeek(): void { this.coverage.previousWeek(); }
   protected retry(): void { void this.coverage.shifts.refetch(); }
   protected reloadWorkload(): void { void this.coverage.workload.refetch(); }

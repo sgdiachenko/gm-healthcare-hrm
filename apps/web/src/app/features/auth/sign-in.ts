@@ -42,6 +42,8 @@ export class SignIn implements OnDestroy {
 
   /** Takes over what a field holds when the form model is still empty for it. */
   private syncFilledFields(): void {
+    // Not while a login runs or after it has succeeded: the model's cleared password must not be copied back.
+    if (this.auth.busy() || this.auth.status() === 'authenticated') return;
     const username = this.host.nativeElement.querySelector<HTMLInputElement>('#username');
     const password = this.host.nativeElement.querySelector<HTMLInputElement>('#password');
     const current = this.model();
@@ -53,6 +55,8 @@ export class SignIn implements OnDestroy {
   protected enter(event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     event.preventDefault();
+    // A held key repeats and an IME confirms with Enter: neither is a submit.
+    if ((event as KeyboardEvent).repeat || (event as KeyboardEvent).isComposing) return;
     this.syncFilledFields();
     void this.submit(event);
   }

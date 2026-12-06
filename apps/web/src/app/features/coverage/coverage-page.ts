@@ -28,7 +28,9 @@ import { AuthSession } from '../../shared/api/auth-session';
   imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
   styleUrl: './coverage-page.css',
   template: `
-    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshingVisible()" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
+    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshingVisible()">
+      <!-- Outside every inert region, so that it is announced (SPEC-04-AC-371). -->
+      <p class="cv-status" role="status">{{ coverage.refreshingVisible() ? 'Loading the new week' : '' }}</p>
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
         @if (signOutUnconfirmed()) { }
         @else if (sessionFailed()) { <app-region-state class="cv-state" kind="alert" title="Connection unavailable" explanation="Your session status could not be confirmed." (action)="retrySession()" /> }
@@ -61,14 +63,14 @@ import { AuthSession } from '../../shared/api/auth-session';
             <app-region-state class="cv-state" kind="alert" title="Not available" [neutral]="true" explanation="This department or shift is not available." [actionLabel]="departments().length ? 'Open the first available department' : ''" (action)="openFirst()" />
           }
           @case ('ready') {
-            @if (vp.phone()) { <app-phone-overview /> }
+            @if (vp.phone()) { <app-phone-overview [attr.inert]="coverage.refreshing() ? '' : null" [attr.aria-busy]="coverage.refreshing() ? 'true' : null" /> }
             @else {
               @if (readOnly()) { <p class="cv-note"><app-icon name="lock" /> {{ departmentName() }} is view only.</p> }
-              <div class="cv-sum" [class.strip]="vp.drawer()" [attr.inert]="coverage.refreshing() ? '' : null">
+              <div class="cv-sum" [class.strip]="vp.drawer()" [attr.inert]="coverage.refreshing() ? '' : null" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
                 <app-week-summary />
                 @if (vp.drawer()) { <button type="button" class="cv-btn teamhours" #teamButton (click)="openTeam(teamButton)"><app-icon name="users" /> Team hours</button> }
               </div>
-              <app-calendar-region (picked)="pickShift($event)" [attr.inert]="coverage.refreshing() ? '' : null" />
+              <app-calendar-region (picked)="pickShift($event)" [attr.inert]="coverage.refreshing() ? '' : null" [attr.aria-busy]="coverage.refreshing() ? 'true' : null" />
             }
           }
         }
@@ -76,7 +78,7 @@ import { AuthSession } from '../../shared/api/auth-session';
         @if (vp.phone() && page() !== 'ready') { <p class="cv-closing">{{ phoneClosing }}</p> }
       </div>
       @if (vp.layout() === 'wide' && page() === 'ready') {
-        <aside class="cv-panel" [attr.aria-label]="hasShift() ? 'Shift details' : 'Team hours'" [attr.inert]="coverage.refreshing() ? '' : null">
+        <aside class="cv-panel" [attr.aria-label]="hasShift() ? 'Shift details' : 'Team hours'" [attr.inert]="coverage.refreshing() ? '' : null" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
           @if (hasShift()) { <app-shift-details (closed)="closeDetails()" /> } @else { <app-team-hours /> }
         </aside>
       }
@@ -141,6 +143,17 @@ export class CoveragePage {
       document.body.style.overflow = open ? 'hidden' : '';
     });
     effect(() => { const id = this.coverage.shift()?.id; if (id) this.lastShift = id; });
+    // A region that becomes inert drops the focus inside it; the week controls are where the user is changing the week.
+    effect(() => {
+      if (!this.coverage.refreshing()) return;
+      untracked(() => {
+        const active = document.activeElement;
+        const regions = this.host.nativeElement.querySelectorAll('.cv-sum, app-calendar-region, .cv-panel, app-phone-overview');
+        if (active && [...regions].some((region) => region.contains(active))) {
+          afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.cv-week button')?.focus(), { injector: this.injector });
+        }
+      });
+    });
     // Leaving the route with the drawer open (browser Back) must not keep the page locked.
     inject(DestroyRef).onDestroy(() => { document.body.style.overflow = ''; });
   }

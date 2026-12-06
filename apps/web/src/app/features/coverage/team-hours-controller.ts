@@ -30,7 +30,7 @@ export class TeamHoursController {
   private refetchedOnce = false;
   readonly region = computed(() => {
     const { workload, employees } = this.coverage;
-    const failed = (query: typeof workload | typeof employees) => query.isError() && !query.data();
+    const failed = (query: typeof workload | typeof employees) => query.isError() && !(query === workload ? this.coverage.shownWorkload() : this.coverage.shownEmployees());
     const status = teamStatus({
       failed: failed(workload) || failed(employees), loaded: !!this.coverage.shownWorkload() && !!this.coverage.shownEmployees(), matched: !!this.groups(),
       fetching: !this.coverage.refreshing() && (workload.isFetching() || employees.isFetching()), refetched: this.refetchedOnce,

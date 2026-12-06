@@ -60,15 +60,15 @@ export class WeekSummary {
 
   protected readonly compact = computed(() => this.vp.layout() !== 'wide' || this.vp.short());
   protected readonly figures = computed(() => summaryFigures({
-    shifts: { data: this.coverage.shownShifts(), pending: !this.coverage.refreshing() && this.coverage.shifts.isPending() },
-    workload: { data: this.coverage.workload.data(), pending: !this.coverage.refreshing() && this.coverage.workload.isPending(), incomplete: !!this.coverage.shownShifts() && !this.coverage.over() },
+    shifts: { data: this.coverage.shownShifts(), pending: !this.coverage.refreshing() && (this.coverage.shifts.isPending() || this.coverage.shifts.isPlaceholderData()) },
+    workload: { data: this.coverage.shownWorkload(), pending: !this.coverage.refreshing() && (this.coverage.workload.isPending() || this.coverage.workload.isPlaceholderData()), incomplete: !!this.coverage.shownShifts() && !this.coverage.over() },
   }));
   /** Only the states of the workload read; the figures stay on screen whatever happens to it. */
   protected readonly workload = computed(() => {
     const query = this.coverage.workload;
-    return regionView((query.isError() && !query.data()) || this.coverage.workloadMissing() ? 'error' : 'ready', { stale: query.isRefetchError(), error: query.error() });
+    return regionView((query.isError() && !this.coverage.shownWorkload()) || this.coverage.workloadMissing() ? 'error' : 'ready', { stale: query.isRefetchError(), error: query.error() });
   });
-  protected readonly shiftFiguresMissing = computed(() => this.coverage.shifts.isError() && !this.coverage.shifts.data() && !!this.coverage.workload.data());
+  protected readonly shiftFiguresMissing = computed(() => this.coverage.shifts.isError() && !this.coverage.shownShifts() && !!this.coverage.shownWorkload());
 
   protected retry(): void { void this.coverage.workload.refetch(); }
 }

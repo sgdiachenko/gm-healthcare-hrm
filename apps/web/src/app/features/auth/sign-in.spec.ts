@@ -74,6 +74,19 @@ describe('SignIn submit state (SPEC-02 R3)', () => {
     expect(login).toHaveBeenCalledTimes(1);
   });
 
+  it('does not sign in again for a held Enter or an IME confirmation (SPEC-02-AC-57)', async () => {
+    const { auth, el, type } = render();
+    const login = vi.spyOn(auth, 'login').mockResolvedValue(false);
+    await type('#username', 'mara');
+    await type('#password', 'demo-pass-2026');
+    const password = el.querySelector<HTMLInputElement>('#password')!;
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }));
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }));
+    expect(login).not.toHaveBeenCalled();
+    password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+
   it('sends no login request for an invalid form, also by the form submit that Enter causes', async () => {
     const { auth, el, type } = render();
     const login = vi.spyOn(auth, 'login').mockResolvedValue(false);
