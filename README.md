@@ -47,13 +47,17 @@ The harness gives each feature a structured path from requirements and an approv
 
 The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend applies each user's permitted departments to the shift coverage reads; authorization for assignment and optimization writes will come with those operations.
 
-<img src="https://github.com/user-attachments/assets/f813c76e-eaae-46f6-876f-7b9d9e16c8c2" alt="Desktop sign-in screen in live API mode" width="600"> <img src="https://github.com/user-attachments/assets/e29d3969-c99c-47da-bd0a-237e026c4a3b" alt="Mobile sign-in screen in live API mode" width="200">
+<img src="https://github.com/user-attachments/assets/6fdd3e17-8ff1-48ba-980f-f982e78418b4" alt="Desktop sign-in screen; the Sign in button stays grey until both fields are filled" width="600"> <img src="https://github.com/user-attachments/assets/9c12bb86-c0f9-4820-ad0a-f9332f25094c" alt="Mobile sign-in screen" width="200">
 
 ### Shift coverage (read only)
 
 Open **Shift coverage** after signing in. A week shows each shift with its assigned and required staff and the gaps. Selecting a shift shows who is assigned, every candidate of the department with exclusion reasons and planned hours, and the team's hours for the week. Phones show an overview without candidates. A user sees only permitted departments; the server applies the scope and calculates eligibility, limits and rest. The limits are synthetic demo values, not legal compliance.
 
-The demo opens the week of 30 November 2026. As `mara`, the ICU night shift of that day has 2 of 3 places filled.
+The demo opens the week of 30 November 2026. As `mara`, the ICU night shift of that day has 2 of 3 places filled. While the next week loads, the shown week stays on screen under a spinner.
+
+<img src="https://github.com/user-attachments/assets/4bc93e6a-cfc7-4083-a4c4-a59526bdce06" alt="Desktop shift coverage: week plan with the ICU night shift selected and its eligible candidates in the side panel" width="720">
+
+<img src="https://github.com/user-attachments/assets/ddb71d18-5de2-413b-b6c2-2c896e034495" alt="Tablet shift coverage: Day view with the open gaps of the week" width="320"> <img src="https://github.com/user-attachments/assets/84a6684b-4f04-4d21-b12e-3c499ae57a02" alt="Phone shift coverage: read-only list of the week's shifts" width="200">
 
 ### Contract and synthetic demo data
 

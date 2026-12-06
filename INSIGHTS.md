@@ -14,6 +14,12 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **Evidence:** file, command or test that shows it
 - **Action:** what to do or avoid next time
 
+### 2026-12-06 — Uploading to a GitHub comment from automation: capture the file input before it opens a dialog
+- **Context:** README screenshots had to be attached to issue #13 through the logged-in browser.
+- **Finding:** the comment box has no `input[type=file]` in the DOM; the "add files" button creates one and calls `click()` (a native dialog the automation cannot use). Overriding `HTMLInputElement.prototype.click` to append that input to `document.body` makes it findable, and `file_upload` then works, once per input (click the button again for the next batch). The URLs appear in the textarea as `<img>` tags, and they return 200 anonymously only after the comment is posted.
+- **Evidence:** issue #13, five uploads of 2026-12-06; `curl -L` on the five URLs returned 200 `image/png` with the file sizes.
+- **Action:** hook `click` first, then the button, then `find` the file input; post the comment; check the URLs anonymously before editing the README.
+
 ### 2026-12-04 — GitHub attachments for README images need a created issue
 - **Context:** README images were moved out of Git to `github.com/user-attachments` URLs.
 - **Finding:** files dragged into an unsubmitted new-issue draft got URLs that returned 404 without login; after the issue was created the same URLs returned 200.
