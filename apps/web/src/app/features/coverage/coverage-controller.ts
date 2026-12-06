@@ -93,6 +93,11 @@ export class CoverageController {
     const [shifts, workload] = [this.shifts, this.workload];
     return (shifts.isPlaceholderData() || workload.isPlaceholderData()) && !shifts.isError() && !workload.isError();
   });
+  /**
+   * Whether the kept week is shown as loading (dimmed, with the spinner layer). A read that answers within a quarter of
+   * a second shows nothing, and a layer that has appeared stays for at least 0.4 s, so quick answers do not flash.
+   */
+  readonly refreshingVisible = signal(false);
   readonly shownShifts = computed(() => (this.refreshing() ? this.frame()?.shifts : this.shifts.data()));
   readonly shownWorkload = computed(() => (this.refreshing() ? this.frame()?.workload : this.workload.data()));
   readonly shownWeek = computed(() => (this.refreshing() ? this.frame()?.week ?? this.week() : this.week()));
@@ -191,6 +196,18 @@ export class CoverageController {
   private confirmed: string | null = null;
 
   constructor() {
+    let visibleSince = 0;
+    effect((onCleanup) => {
+      const refreshing = this.refreshing();
+      const visible = untracked(this.refreshingVisible);
+      if (refreshing && !visible) {
+        const timer = setTimeout(() => { visibleSince = Date.now(); this.refreshingVisible.set(true); }, 250);
+        onCleanup(() => clearTimeout(timer));
+      } else if (!refreshing && visible) {
+        const timer = setTimeout(() => this.refreshingVisible.set(false), Math.max(0, 400 - (Date.now() - visibleSince)));
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
     effect(() => {
       if (kindOf(this.employees.error()) !== 'not-found') return;
       untracked(() => this.refusedDirectories.update((refused) => new Set(refused).add(this.departmentKey())));

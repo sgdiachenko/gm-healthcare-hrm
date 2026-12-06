@@ -28,7 +28,7 @@ import { AuthSession } from '../../shared/api/auth-session';
   imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
   styleUrl: './coverage-page.css',
   template: `
-    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshing()" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
+    <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshingVisible()" [attr.aria-busy]="coverage.refreshing() ? 'true' : null">
       <div class="cv-main" [attr.inert]="drawerOpen() ? '' : null">
         @if (signOutUnconfirmed()) { }
         @else if (sessionFailed()) { <app-region-state class="cv-state" kind="alert" title="Connection unavailable" explanation="Your session status could not be confirmed." (action)="retrySession()" /> }

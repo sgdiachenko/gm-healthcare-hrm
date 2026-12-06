@@ -80,3 +80,5 @@ app-shift-details .body > app-data-region:has(+ .list) .bar:nth-child(n+4) { dis
 .cv app-week-summary .alert { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 8px 10px; text-align: left; }
 .cv app-week-summary .alert .title { font-size: 14px; line-height: 20px; }
 .cv app-week-summary .alert .cv-btn { margin-left: auto; order: 1; }
+/* The name tooltip (SPEC-04-AC-377) follows the page type: 12/16 in the interface font, wide enough for a long name. */
+.mat-mdc-tooltip .mdc-tooltip__surface { max-width: 320px; font: 500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; }

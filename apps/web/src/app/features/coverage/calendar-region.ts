@@ -55,7 +55,7 @@ import { WeekGrid } from './week-grid';
         </app-data-region>
       </div>
     </section>
-    @if (refreshing()) {
+    @if (refreshingVisible()) {
       <div class="loader" role="status"><span class="spin" aria-hidden="true"></span><span class="sr">Loading the new week</span></div>
     }`,
   styles: `
@@ -102,7 +102,7 @@ export class CalendarRegion {
   protected readonly plan = this.coverage.plan;
   protected readonly weekStart = this.coverage.shownWeek;
   protected readonly over = this.coverage.over;
-  protected readonly refreshing = this.coverage.refreshing;
+  protected readonly refreshingVisible = this.coverage.refreshingVisible;
   protected readonly selectedId = computed(() => this.coverage.shift()?.id ?? null);
   /** In the Day view the statement stands in the Day card instead (AC-341). */
   protected readonly statement = computed(() => (this.view() === 'week' && this.plan().data ? timeStatement(this.coverage.shownWeek()) : undefined));

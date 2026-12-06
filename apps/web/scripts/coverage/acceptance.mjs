@@ -112,7 +112,9 @@ await at(['AC-370', 'AC-371', 'AC-224'], 'the shown week stays, dimmed and inert
   control.answer.shifts = { delay: 900 };
   await page.getByRole('button', { name: 'Next week' }).click();
   await page.getByText('7 – 13 Dec 2026 · Week 50').first().waitFor();
-  await until(() => page.locator('.cv.refreshing').count(), 1, 'refreshing');
+  assert.equal(await page.locator('.cv').getAttribute('aria-busy'), 'true', 'busy at once');
+  assert.equal(await page.locator('app-calendar-region').getAttribute('inert'), '', 'inert at once');
+  await until(() => page.locator('.cv.refreshing').count(), 1, 'the layer shows after a quarter of a second');
   assert.equal(await page.locator('app-shift-element').count(), before, 'the shown week stays');
   assert.equal(await page.locator('app-region-state .loading').count(), 0, 'no skeleton');
   assert.equal(await page.locator('.cv').getAttribute('aria-busy'), 'true');
@@ -141,6 +143,32 @@ await at(['AC-372'], 'a failing next week replaces the kept week at once', {}, a
   await page.getByRole('alert').filter({ hasText: 'The weekly shift plan did not load' }).waitFor();
   assert.equal(await page.locator('app-shift-element').count(), 0);
   assert.equal(await page.locator('.cv.refreshing').count(), 0);
+});
+await check(['AC-377'], 'a long name in team hours is truncated on one line, hours stay beside it, the full name shows in a tooltip at once', async () => {
+  const long = 'Maximiliane Schulte-Bergmannshoff-Wolkenstein-Rodenstein';
+  const set = exampleSet();
+  set.employees = set.employees.map((employee, index) => (index === 0 ? { ...employee, displayName: long } : employee));
+  await scene({ width: 1280, height: 800, set }, async (page) => {
+    await loaded(page);
+    const row = page.locator('app-team-hours .entry').filter({ hasText: 'Maximiliane' }).first();
+    await row.waitFor();
+    const name = row.locator('.txt');
+    const style = await name.evaluate((node) => { const s = getComputedStyle(node); return { overflow: s.textOverflow, white: s.whiteSpace, truncated: node.scrollWidth > node.clientWidth }; });
+    assert.deepEqual(style, { overflow: 'ellipsis', white: 'nowrap', truncated: true });
+    assert.equal(await text(name), long, 'the full name stays in the text');
+    const [n, hours] = [await box(name), await box(row.locator('.hrs'))];
+    assert.ok(hours.y < n.y + n.height && hours.x >= n.right - 1, 'the hours stay on the name line');
+    assert.equal(await overflowX(page), 0);
+    await name.hover();
+    await page.locator('.mat-mdc-tooltip').waitFor({ timeout: 1500 });
+    assert.equal(await text(page.locator('.mat-mdc-tooltip')), long);
+    await page.mouse.move(5, 400);
+    await page.locator('.mat-mdc-tooltip').waitFor({ state: 'detached', timeout: 3000 });
+    const short = page.locator('app-team-hours .entry .txt').filter({ hasText: /^(?!Maximiliane)/ }).first();
+    await short.hover();
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.mat-mdc-tooltip').count(), 0, 'no tooltip for a name that fits');
+  });
 });
 await at(['AC-374'], 'the order statement of a team hours group stands at the right edge of its heading', {}, async (page) => {
   await page.locator('app-team-hours .group .head').first().waitFor();

@@ -96,7 +96,9 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     m.controller.nextWeek();
     await m.until(() => expect(m.controller.refreshing()).toBe(true));
     expect(m.all('app-shift-element')).toHaveLength(before);
-    expect(m.q('.cv')!.classList.contains('refreshing')).toBe(true);
+    expect(m.q('.cv')!.classList.contains('refreshing'), 'nothing shows before a quarter of a second').toBe(false);
+    expect(m.q('app-calendar-region .loader')).toBeNull();
+    await m.until(() => expect(m.q('.cv')!.classList.contains('refreshing')).toBe(true));
     expect(m.q('.cv')!.getAttribute('aria-busy')).toBe('true');
     expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(true);
     expect(text(m.q('app-calendar-region .loader[role=status]'))).toBe('Loading the new week');
@@ -105,10 +107,26 @@ describe('the previous week stays on screen while the next one loads (SPEC-04 re
     expect(m.all('app-region-state .loading')).toHaveLength(0);
     release();
     await m.until(() => expect(m.controller.refreshing()).toBe(false));
-    expect(m.q('.cv')!.classList.contains('refreshing')).toBe(false);
+    await m.until(() => expect(m.q('.cv')!.classList.contains('refreshing')).toBe(false));
     expect(m.q('app-calendar-region')!.hasAttribute('inert')).toBe(false);
     expect(m.q('app-calendar-region .loader')).toBeNull();
     expect(m.all('app-shift-element')).toHaveLength(0);
+  });
+
+  it('does not flash the layer for an answer that comes within a quarter of a second', async () => {
+    const api = fakeApi();
+    api.shifts.mockImplementation((_d, week) => (week === WEEK ? Promise.resolve(icuShifts) : new Promise((resolve) => setTimeout(() => resolve([]), 60))));
+    const m = await mount({ api });
+    await ready(m);
+    await m.until(() => expect(m.all('app-shift-element').length).toBeGreaterThan(0));
+    const seen: boolean[] = [];
+    const watch = setInterval(() => seen.push(!!m.q('app-calendar-region .loader')), 10);
+    m.controller.nextWeek();
+    await m.until(() => expect(m.all('app-shift-element')).toHaveLength(0));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    clearInterval(watch);
+    expect(seen.some(Boolean)).toBe(false);
+    expect(m.controller.refreshingVisible()).toBe(false);
   });
 
   it('shows the skeleton only before anything has been shown', async () => {

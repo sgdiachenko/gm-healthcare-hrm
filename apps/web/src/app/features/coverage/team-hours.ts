@@ -3,6 +3,7 @@ import { TeamHoursController } from './team-hours-controller';
 import { TEAM_COPY } from './team-hours-model';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from './ui/icon';
+import { NameTip } from './ui/name-tip';
 import { NameSearch } from './ui/name-search';
 import { NoMatch } from './ui/no-match';
 
@@ -14,7 +15,7 @@ import { NoMatch } from './ui/no-match';
   selector: 'app-team-hours',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [TeamHoursController],
-  imports: [DataRegion, Icon, NameSearch, NoMatch, RegionContent],
+  imports: [DataRegion, Icon, NameSearch, NameTip, NoMatch, RegionContent],
   template: `
     <header class="top">
       <div class="titles">
@@ -39,7 +40,7 @@ import { NoMatch } from './ui/no-match';
                     @if (section.rows.length === 0) { <p class="empty">{{ section.emptyText }}</p> }
                     @for (row of section.rows; track row.id) {
                       <div class="entry" [class.over]="row.over">
-                        <span class="nm">@if (row.over) { <app-icon name="warning" /> }{{ row.name }}</span>
+                        <span class="nm">@if (row.over) { <app-icon name="warning" /> }<span class="txt" [appNameTip]="row.name">{{ row.name }}</span></span>
                         <span class="hrs"><span>{{ row.planned }}<span class="sr"> planned</span></span>&ngsp;<span>{{ row.balance }}</span></span>
                         <span class="bar" aria-hidden="true"><i [style.width.%]="row.fill"></i></span>
                       </div>
@@ -69,11 +70,12 @@ import { NoMatch } from './ui/no-match';
     .order { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: right; }
     .list { display: grid; }
     .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 11px 0 10px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
-    .nm { display: flex; align-items: baseline; gap: 4px; min-width: 0; font-weight: 700; }
+    .nm { display: flex; align-items: baseline; flex: 1 1 0; gap: 4px; min-width: 0; font-weight: 700; }
+    .nm .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nm app-icon { align-self: center; }
     .entry.over .nm app-icon { color: #b42318; }
     .entry.over .hrs > span:last-child { color: #b42318; font-weight: 600; }
-    .hrs { position: relative; display: flex; gap: 8px; margin-left: auto; font-size: 12px; line-height: 16px; color: #526176; font-variant-numeric: tabular-nums; }
+    .hrs { position: relative; display: flex; flex: none; gap: 8px; margin-left: auto; white-space: nowrap; font-size: 12px; line-height: 16px; color: #526176; font-variant-numeric: tabular-nums; }
     .bar { display: block; flex-basis: 100%; height: 4px; border-radius: 2px; background: #e1e6ee; overflow: hidden; }
     .bar i { display: block; height: 100%; background: #7c95b8; }
     .entry.over .bar i { background: #b42318; }
