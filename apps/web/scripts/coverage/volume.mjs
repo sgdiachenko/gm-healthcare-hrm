@@ -67,7 +67,7 @@ const GERMAN = [
   [/^Coverage$/, 'Besetzung'], [/^assigned \/ required$/, 'zugewiesen / benötigt'], [/^Staffing gaps$/, 'Offene Stellen'], [/^in (\d+) of (\d+) shifts$/, 'in $1 von $2 Schichten'],
   [/^Planned workload$/, 'Geplante Arbeitszeit'], [/^planned, not worked$/, 'geplant, nicht geleistet'], [/^Staff above the weekly limit$/, 'Über der 40-Std.-Grenze'], [/^over 40 h per week$/, 'pro Berliner Kalenderwoche'],
   [/^Weekly shift plan$/, 'Wöchentlicher Schichtplan'], [/^Early$/, 'Frühschicht'], [/^Late$/, 'Spätschicht'], [/^Night$/, 'Nachtschicht'], [/^Covered$/, 'Besetzt'], [/^Gap (\d+)$/, 'Unterbesetzt 12'], [/^No shift$/, 'Keine Schicht'],
-  [/^Team hours$/, 'Teamstunden'], [/^This week \(\d+\) · most loaded first$/, 'Diese Woche (83) · höchste Auslastung zuerst'], [/^No hours this week \(\d+\) · A–Z$/, 'Keine Stunden diese Woche (13) · A–Z'],
+  [/^Team hours$/, 'Teamstunden'], [/^This week \(\d+\) most loaded first$/, 'Diese Woche (83) höchste Auslastung zuerst'], [/^No hours this week \(\d+\) A–Z$/, 'Keine Stunden diese Woche (13) A–Z'],
   [/^Assigned \(\d+\)$/, 'Zugewiesen (24)'], [/^Candidates \(\d+\)$/, 'Verfügbare Personen (32)'], [/^Search .* by name$/, 'Nach Namen suchen'], [/^View candidates$/, 'Verfügbare Personen anzeigen'], [/^(\d+) free slots?$/, '24 freie Plätze'],
   [/^Berlin time \(CET\)$/, 'Berliner Zeit (MEZ)'], [/^Shift coverage$/, 'Schichtbesetzung'], [/^Night shift · Monday$/, 'Nachtschicht · Montag'], [/^30 Nov 22:00 – 1 Dec 06:00 CET · 8 h$/, '30. Nov. 22:00 – 1. Dez. 06:00 MEZ · 8 Std.'],
   [/^For schedule work, use a tablet or a computer\.$/, 'Für die Planung nutzen Sie ein Tablet oder einen Computer.'],

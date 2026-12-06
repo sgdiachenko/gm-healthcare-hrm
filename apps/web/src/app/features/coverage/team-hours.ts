@@ -34,7 +34,7 @@ import { NoMatch } from './ui/no-match';
             @for (section of team.sections(); track section.group) {
               <section class="group">
                 <h3><button type="button" class="head" [attr.aria-expanded]="section.open" [attr.aria-controls]="'tg-' + section.group" (click)="team.toggle(section)">
-                  <app-icon [name]="section.open ? 'down' : 'right'" /><span>{{ section.heading }}</span>&ngsp;<span class="order">{{ section.order }}</span></button></h3>
+                  <app-icon [name]="section.open ? 'down' : 'right'" /><span>{{ section.heading }}</span>&ngsp;<span class="order"><app-icon name="sort" [size]="14" />{{ section.order }}</span></button></h3>
                 @if (section.open) {
                   <div [id]="'tg-' + section.group" class="list">
                     @if (section.rows.length === 0) { <p class="empty">{{ section.emptyText }}</p> }
@@ -67,7 +67,7 @@ import { NoMatch } from './ui/no-match';
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
     .group h3 { position: sticky; top: 0; z-index: 1; margin: 0; background: #fff; font-size: 12px; line-height: 16px; font-weight: 600; }
     .head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--ctl, 32px); border: 0; border-bottom: 1px solid #e1e6ee; padding: 0 2px; background: #fff; color: #526176; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; text-align: left; }
-    .order { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: right; }
+    .order { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: right; }
     .list { display: grid; }
     .entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding: 11px 0 10px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .nm { display: flex; align-items: baseline; flex: 1 1 0; gap: 4px; min-width: 0; font-weight: 700; }

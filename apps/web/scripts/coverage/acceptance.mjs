@@ -204,6 +204,7 @@ await check(['AC-377'], 'a long name in the Assigned and Candidates entries is t
 });
 await at(['AC-374'], 'the order statement of a team hours group stands at the right edge of its heading', {}, async (page) => {
   await page.locator('app-team-hours .group .head').first().waitFor();
+  assert.equal(await page.locator('app-team-hours .group .order app-icon[data-name=sort]').count(), 2, 'a sort icon before each order statement');
   const head = await box(page.locator('app-team-hours .group .head').first()), order = await box(page.locator('app-team-hours .group .order').first());
   assert.ok(head.right - order.right <= 6, `order statement at the right edge (${head.right - order.right}px)`);
 });
@@ -788,7 +789,7 @@ await at(['AC-82', 'AC-84', 'AC-217', 'AC-267', 'AC-328', 'AC-330', 'AC-335', 'A
   assert.match(header, new RegExp(`Team hours Week 49 Intensive Care Unit · [\\d,]+ h planned, not worked · ${withHours} with hours, ${without} without`, 'i'));
   assert.doesNotMatch(header, /first|A–Z/);
   const heads = team.locator('.group .head');
-  assert.deepEqual(await heads.allTextContents().then((all) => all.map((h) => h.replace(/\s+/g, ' ').trim())), [`This week (${withHours}) · most loaded first`, `No hours this week (${without}) · A–Z`]);
+  assert.deepEqual(await heads.allTextContents().then((all) => all.map((h) => h.replace(/\s+/g, ' ').trim())), [`This week (${withHours}) most loaded first`, `No hours this week (${without}) A–Z`]);
   assert.equal(await heads.first().getAttribute('aria-expanded'), 'true');
   assert.match(await text(team.locator('.entry').first()), /\S+ \S+ .* of 40 h planned .* (left|over limit) now/);
   assert.equal(await team.locator('.entry').first().locator('.bar').count(), 1);

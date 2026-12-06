@@ -60,7 +60,7 @@ export function teamSections(groups: TeamHoursGroups, query: string): TeamSectio
     return {
       group, rows,
       heading: week ? `This week (${rows.length})` : `No hours this week (${rows.length})`,
-      order: week ? '· most loaded first' : '· A–Z',
+      order: week ? 'most loaded first' : 'A–Z',
       emptyText: searching ? 'No matches in this group' : week ? 'Nobody has hours this week' : 'Everyone has hours this week',
     };
   };

@@ -43,7 +43,7 @@ describe('team hours and name search (S12)', () => {
     expect(text(m.q('app-team-hours h2'))).toBe('Team hours Week 49');
     const sub = m.all('app-team-hours .sub').map(text);
     expect(sub).toEqual(['Intensive Care Unit · 66 h planned, not worked · 3 with hours, 3 without']);
-    expect(m.all('app-team-hours .head').map(text)).toEqual(['This week (3) · most loaded first', 'No hours this week (3) · A–Z']);
+    expect(m.all('app-team-hours .head').map(text)).toEqual(['This week (3) most loaded first', 'No hours this week (3) A–Z']);
     expect(names(m)).toEqual(['Marie Krüger', 'Özlem Kaya', 'Ben Adler', 'Hannah König', 'Anna Becker', 'Carl Dietz']);
     const first = m.all('app-team-hours .entry')[0]!;
     expect(text(first)).toContain('36 h of 35 h planned');
@@ -129,7 +129,7 @@ describe('team hours and name search (S12)', () => {
     search(m, ' OZLEM ');
     await m.until(() => expect(text(m.q('app-team-hours app-name-search .count'))).toBe('1 of 6 matches'));
     expect(names(m)).toEqual(['Özlem Kaya']);
-    expect(m.all('app-team-hours .head').map(text)).toEqual(['This week (1) · most loaded first', 'No hours this week (0) · A–Z']);
+    expect(m.all('app-team-hours .head').map(text)).toEqual(['This week (1) most loaded first', 'No hours this week (0) A–Z']);
     expect(text(m.all('app-team-hours .list')[1])).toBe('No matches in this group');
     search(m, 'krueger');
     await m.until(() => expect(text(m.q('app-team-hours .nomatch'))).toContain('No one matches “krueger”'));
@@ -163,7 +163,7 @@ describe('team hours and name search (S12)', () => {
 
   it('keeps empty groups with their sentences (AC-349, AC-350, AC-273)', async () => {
     const nobody = await team({}, teamApi({ t1: 0, t2: 0, t3: 0, t4: 0, t5: 0, t6: 0 }));
-    expect(m0(nobody)).toEqual(['This week (0) · most loaded first', 'No hours this week (6) · A–Z']);
+    expect(m0(nobody)).toEqual(['This week (0) most loaded first', 'No hours this week (6) A–Z']);
     expect(text(nobody.all('app-team-hours .list')[0])).toBe('Nobody has hours this week');
   });
 

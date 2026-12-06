@@ -12,6 +12,7 @@ const PATHS = {
   search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm5 11.5L20 20',
   users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a5 5 0 0 0-3-4.6',
   dash: 'M6 12h12',
+  sort: 'M4 6h16M4 12h11M4 18h6',
 } as const;
 export type IconName = keyof typeof PATHS;
 
