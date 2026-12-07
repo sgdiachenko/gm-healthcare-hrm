@@ -7,7 +7,7 @@
 - `docs/adr/0002-transactional-scheduling-consistency.md` and `docs/adr/0008-shift-coverage-read-side.md` — write consistency and the read side it builds on.
 - `docs/plans/2026-12-04-shift-coverage-read.evidence.md` — log, review ledger and owed checks.
 - Seed rule: V005 must be on `main` before any runtime writer of assignments or proposals.
-- Required in SPEC-05 before its first write: `AccessFilter` must match the decoded path (shift coverage ledger F11); the next SPEC-01 revision corrects "Cross-module operations" to `REPEATABLE READ` for coverage reads.
+- `AccessFilter` matches the decoded path (shift coverage ledger F11, fixed before SPEC-05). The next SPEC-01 revision corrects "Cross-module operations" to `REPEATABLE READ` for coverage reads.
 - Cost rules: give agents section and ID anchors, not whole documents; repeat review rounds only for CRITICAL/WARNING (`/hrm-delivery` Phase 5).
 
 ## Goal and delivery order

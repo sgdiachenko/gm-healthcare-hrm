@@ -28,6 +28,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `shared/persistence/SqlValues.uuids`.
 - **Action:** pass SQL arrays through `SqlValues.uuids`.
 
+### 2026-12-07 — A filter that tests `getRequestURI()` misses percent-encoded paths that Spring MVC still routes
+- **Context:** shift coverage ledger F11, `AccessFilter` before SPEC-05's first write.
+- **Finding:** `getRequestURI()` is the raw path, while MVC's `PathPattern` routing compares decoded segments, and `StrictHttpFirewall` rejects only encoded `/`, `\`, `.`, `%` and NUL, not `%61`. `/%61pi/v1/...` therefore skipped the filter and reached the controller.
+- **Evidence:** `AuthFlowTest.liveAccessFilterMatchesPercentEncodedPathsAfterDecoding` answered 500 instead of 401 before the fix and passes with `PathPatternRequestMatcher.pathPattern(...)` in `access/web/AccessFilter.java`.
+- **Action:** match request paths in filters with `PathPatternRequestMatcher`, never with string tests on the raw URI.
+
 ## Recurring Errors & Fixes
 
 ### 2026-12-04 — Local `java` and `mvn` are not on PATH
@@ -35,6 +41,7 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Finding:** a Temurin 25.0.5.1 JDK and Maven 3.9.11 sit in `/private/tmp` (`jdk-25.0.5.1+2`, `apache-maven-3.9.11`, repository `/private/tmp/hrm-m2`). A reboot may remove them.
 - **Evidence:** `JAVA_HOME=/private/tmp/jdk-25.0.5.1+2/Contents/Home /private/tmp/apache-maven-3.9.11/bin/mvn -Dmaven.repo.local=/private/tmp/hrm-m2 -f services/core-api/pom.xml verify`, exit 0.
 - **Action:** look there before recording `mvn verify` as skipped.
+- **Correction 2026-12-07:** macOS cleanup removed both the JDK and Maven from `/private/tmp`. They were downloaded again into `~/.cache/hrm-tools/` (`jdk-25.0.5.1+2`, `apache-maven-3.9.11`), with the Adoptium SHA-256 and Apache SHA-512 checked, and the default `~/.m2` repository is used. Evidence: `JAVA_HOME=~/.cache/hrm-tools/jdk-25.0.5.1+2/Contents/Home ~/.cache/hrm-tools/apache-maven-3.9.11/bin/mvn -f services/core-api/pom.xml test -Dtest=AuthFlowTest`, exit 0.
 
 ### 2026-12-05 — A gutted tool directory under `/private/tmp`
 - **Context:** `mvn verify` on the owner's machine.

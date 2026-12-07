@@ -84,6 +84,8 @@ class AuthFlowTest {
 
     private URI api(String path) { return URI.create("http://127.0.0.1:" + port + "/api/v1/" + path); }
 
+    private URI raw(String path) { return URI.create("http://127.0.0.1:" + port + path); }
+
     private record LiveClient(HttpClient http, CookieManager cookies) {
         String csrf() {
             return cookies.getCookieStore().getCookies().stream()
@@ -213,6 +215,37 @@ class AuthFlowTest {
         assertProblem(csrfDenied, 403, "CSRF_INVALID");
         assertThat(csrfDenied.headers().allValues("Set-Cookie"))
                 .allMatch(value -> value.startsWith("XSRF-TOKEN="));
+    }
+
+    /** Shift coverage ledger F11: the filter matches the decoded path that Spring MVC routes. */
+    @Test
+    void liveAccessFilterMatchesPercentEncodedPathsAfterDecoding() throws Exception {
+        String icu = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+        String encodedPrefix = "/%61pi/v1/probe/departments/" + icu;
+        String encodedVersion = "/api/%761/probe/departments/" + icu;
+        for (String path : List.of(encodedPrefix, encodedVersion)) {
+            HttpResponse<String> anonymous = HttpClient.newHttpClient().send(HttpRequest.newBuilder(raw(path))
+                    .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertProblem(anonymous, 401, "AUTHENTICATION_REQUIRED");
+        }
+        LiveClient staffing = loginAs("mara");
+        HttpResponse<String> allowed = staffing.http().send(HttpRequest.newBuilder(raw(encodedPrefix))
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(allowed.statusCode()).isEqualTo(200);
+        LiveClient manager = loginAs("timo");
+        HttpResponse<String> roleDenied = manager.http().send(HttpRequest.newBuilder(raw(encodedPrefix))
+                .header("X-XSRF-TOKEN", manager.csrf()).POST(HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertProblem(roleDenied, 403, "ACCESS_DENIED");
+        HttpResponse<String> encodedPublic = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(raw("/api/v1/auth/%63srf")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(encodedPublic.statusCode()).isEqualTo(204);
+        for (String path : List.of("/api/v1", "/api/v1/auth/csrf/")) {
+            HttpResponse<String> edge = HttpClient.newHttpClient().send(HttpRequest.newBuilder(raw(path))
+                    .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertProblem(edge, 401, "AUTHENTICATION_REQUIRED");
+        }
     }
 
     @Test
