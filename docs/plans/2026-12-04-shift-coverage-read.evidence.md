@@ -259,7 +259,7 @@ Owner remarks of 2026-12-06 after trying the build: "Блимання випра
 | F8 | code-review 3 | WARNING | `coverage-page.ts` | "Open the first available department" reused the cached 404 | fixed, `review-fixes.spec.ts`; closed in review round 2 | 2 |
 | F9 | plan-verifier round 2 | partial | `acceptance.mjs` | NFR-4: department select and week buttons not operated by keyboard | fixed, check #94 | 1 |
 | F10 | plan-verifier round 2 | partial | `TemporaryFailureSetTest.java` | SPEC-01-AC-390: the full temporary-failure test set | fixed in round 2: SQLSTATEs thrown beneath the pool found a 500 on a lost connection; fixed in `TransactionManagerConfiguration` (checks #95, #96) | 2 |
-| F11 | security F2 | SUGGESTION | `AccessFilter.java:32` | a percent-encoded path would skip the filter (answers 500, no data) | deferred (owner): required in SPEC-05 before its first write | 1 |
+| F11 | security F2 | SUGGESTION | `AccessFilter.java:32` | a percent-encoded path would skip the filter (answers 500, no data) | deferred (owner): required in SPEC-05 before its first write; fixed 2026-12-07 on `fix/access-filter-decoded-path`: path patterns match the decoded path, api-live `AuthFlowTest.liveAccessFilterMatchesPercentEncodedPathsAfterDecoding` failed first (500 instead of 401) | 1 |
 | F12 | domain-transaction F3 | SUGGESTION | `ReadVolumeTest.java` | statement counts do not vary the shift count | deferred (owner) | 1 |
 | F13 | domain-transaction F4 | SUGGESTION | `SeedSteppingTest.java` | pin V005 and V006 digests once final | fixed: digests pinned in `SeedSteppingTest` (owner, check #102) | 3 |
 | F14 | domain-transaction F5 | SUGGESTION | `SeedSteppingTest.java` | compare Emergency rows, not only their count | deferred (owner) | 1 |
