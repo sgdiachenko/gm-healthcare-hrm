@@ -61,6 +61,12 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 - **Evidence:** task notifications in session 1767a56e (2026-11-29/30); `docs/plans/2026-11-29-contract-openapi.evidence.md` review ledger F1–F92.
 - **Action:** all agents now default to `model: sonnet` (pass `model: opus` on a single launch only when the owner asks). Give reviewers narrow SPEC ranges; repeat review rounds only for WARNING/CRITICAL; batch SUGGESTIONs into one main-session pass. New agent definitions load only in a new session.
 
+### 2026-12-09 — Capturing canvas boards locally: render the board body and inline the logo blob
+- **Context:** the 16 SPEC-05 frames were captured as PNG assets after the design freeze (`docs/design-frames.md`).
+- **Finding:** a board `.dc.html` renders only inside the canvas: its styles sit in `<helmet>`, its body between `</helmet>` and `</x-dc>`, and the logo is `<img src="/_blob/ba9473819ff2038fa9f6f00ecd4cef4c">`, which resolves only on the canvas, so a local render shows an empty logo box. Rendering helmet plus body with Playwright `page.setContent` at the board's `$preview` size, with `{{…}}` holes replaced and the logo (read with `read_asset`) inlined as a data URI, gives 1× captures like the SPEC-04 frozen assets. The repo's Playwright expected Chromium headless shell revision 1255, which was not installed on this machine; launching with `executablePath` of the installed revision 1234 worked.
+- **Evidence:** asset `0e0c5efda9411482fb893ede6d0e03a6` (`confirm-1280-review.png`) next to `95ee3c6e8fd69863766ad28d409183a6` (`coverage-1280-candidates.png`); on 2026-12-09 `~/Library/Caches/ms-playwright` held headless shell 1200, 1228 and 1234, and `chromium.launch()` failed naming 1255.
+- **Action:** for frame captures, extract helmet and body, inline every `/_blob/` image, render at 1× and upload with `upload_asset`; run `npx playwright install chromium` in `apps/web` or pass `executablePath` of an installed headless shell. Keep the render scripts outside the repository (no screenshots in the repo).
+
 ## Recurring Errors & Fixes
 
 ### 2026-11-28 — Agent worktrees start from `main`, not from the current branch
@@ -78,5 +84,6 @@ New entries use this shape (entries before 2026-11-29 use the earlier one-line f
 ## Session Notes
 
 - **2026-11-29** · foundation slice 1 closed as PR #2 (SPEC-01 rev 3.4, ADR-0001/0002 accepted); first `/workflow-retro` (`docs/retros/2026-11-29-foundation-data-model.md`) changed doc-writer isolation, spec-creator turns, reviewer delta rules and `/hrm-delivery` review coverage, raw reports and close steps.
+- **2026-12-09** · SPEC-05 design frozen after five review rounds: 16 frames captured as canvas assets (`docs/design-frames.md`), decisions on the canvas (UX decisions page, SPEC-05 row 4, Components → Feedback), CR-006 drafted; spec pass 2 next.
 
 ## Open Questions

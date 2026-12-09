@@ -107,3 +107,28 @@ Removed from the canvas on 2026-12-04 and kept as assets (board sources, not ima
 | `sc03-state-success.dc.html` | `31a042fad37de3f18aef75552f5b3b51` | `38eb9f64ca56` |
 | `sc03-state-conflict.dc.html` | `78fafdf42f9aa80db33181b7849405c0` | `5c095c9cbd95` |
 | `sc03-state-unknown.dc.html` | `9380e3a53f6ff43d67e819f25994730e` | `893e2abcb6ce` |
+
+## Assignment confirmation design frames (SPEC-05, frozen 2026-12-09)
+
+Boards `confirm-*.dc.html` on the canvas page "SPEC-05 · Confirmation": the 14 frames of the SPEC-05 frame list and two added in review, `confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`. Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
+
+Recaptured 2026-12-09 after the owner's pass 2 decisions (SPEC-05 OQ-11 and FD-1): `confirm-1280-conflict-reason` and `confirm-1280-conflict-ineligible` gained the "Employee" fact row, and the ineligible message names the person instead of a pronoun. The earlier captures (`962d36b824feea81a9db1fb13d0fe289`, `adf6be2b6431e9f58ef5fe5d7039e467`) stay on the canvas and are superseded.
+
+| Name | Asset id | sha256 (first 12) |
+| --- | --- | --- |
+| `confirm-1280-panel-preview.png` | `ff4b46b613fb83a24f72166ba45b47c9` | `50036405451b` |
+| `confirm-1280-review.png` | `0e0c5efda9411482fb893ede6d0e03a6` | `edc5dee5df4d` |
+| `confirm-1280-review-zero-balance.png` | `3acf4e0d430e8276a0f1f0c11625e4b0` | `156876af55af` |
+| `confirm-1280-sending.png` | `72c6e9acb1bbfc69d61f1dd3c4e36b7c` | `459b4232af2e` |
+| `confirm-1280-success.png` | `b7d4794eef6baedc1a772bcb20025978` | `356591fd4e0f` |
+| `confirm-1280-conflict-changed.png` | `1041f0cb85d9c2c6484cbfdb1c09ba2d` | `6dd715dc62c3` |
+| `confirm-1280-conflict-reason.png` | `cc028206d7cedc026d5886ee83d43c62` | `62c76f089c19` |
+| `confirm-1280-conflict-ineligible.png` | `e5229ec57f3159681fc83a8eb3b5f639` | `7124493540a1` |
+| `confirm-1280-unknown-checking.png` | `a181fbe5cb3d403158e1d23c2f2e008b` | `29edc7369d74` |
+| `confirm-1280-unknown-notfound.png` | `66e5a54564b4b9097d0b2e1e3c86b982` | `6d332da139c0` |
+| `confirm-1280-failure-support-ref.png` | `8c6c8b630a5fba7242403a5371982cf0` | `56498f19b29a` |
+| `confirm-1280-failure-no-access.png` | `160b138cc0a276a9dcd104b20b9c96d3` | `ea705149e629` |
+| `confirm-1024-review.png` | `5ca29ab06167a9d1aa57cf611af7aed3` | `17c8e2674426` |
+| `confirm-768-review.png` | `c8c3f9932938fb51a44e48f475124ea2` | `aeb0267cea90` |
+| `confirm-768-conflict-changed.png` | `6619ac96dfc49d50e644b72f330b4a59` | `1abada783325` |
+| `confirm-640-review-long-names.png` | `6201633b134126d2c3539e2eb0c501b2` | `762c60febbcc` |
