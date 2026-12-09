@@ -20,7 +20,7 @@ The first scheduling screen only reads: a department week with shifts, planned w
 ## Consequences
 
 - The application defines its own JPA transaction manager: a rollback that fails on a lost connection keeps the first failure, so a read answers 503 and not 500 (SPEC-01 DM-22, AC-390).
-- No invalidation, optimistic state, SignalStore, user sorting or `@boundary` in this slice. Invalidation after a write is decided with the confirmation slice.
+- No invalidation, optimistic state, SignalStore, user sorting or `@boundary` in this slice. Invalidation after a write is decided with the confirmation slice. *Status note (2026-12-09): settled by [ADR-0011](0011-post-write-cache-update.md) (Proposed).*
 - `V005` rewrites rows of one populated department-week, a named exception to the seed rule. It is safe only while no runtime writer of assignments or proposals exists, so it must reach `main` before one does (SPEC-01 revision 3.9).
 - Once applied, a seed is immutable: a dataset change that alters it needs a new migration.
 - Reads are not paginated; the measured targets are non-blocking (SPEC-04-AC-318–321).
@@ -31,7 +31,7 @@ The first scheduling screen only reads: a department week with shifts, planned w
 
 - **`READ COMMITTED` reads.** A commit between two statements gave a body with a new version and a partial assigned list (recorded failing run, SPEC-04-AC-12).
 - **Hand-written examples and seed.** Two hand-maintained copies of 96 employees would drift.
-- **A stateless mock.** It would show one selection's data under another selection.
+- **A stateless mock.** It would show one selection's data under another selection. *(Note 2026-12-09: the mock gained one write-outcome rule for the confirmation slice, see ADR-0004 and ADR-0011; reads are still matched by department, week and shift.)*
 - **Selection in a store or component state.** Reload, deep links and sign-in return would lose it.
 - **FullCalendar.** A new dependency for a seven-column grid with custom cells and keyboard rules.
 

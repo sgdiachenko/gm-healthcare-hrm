@@ -3,9 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { setupServer } from 'msw/node';
 import * as Z from '../generated/zod/hrm-api.zod.ts';
-import { createHandlers, listScenarios, resetMockSequences, type Scenario } from '../mock/handlers.ts';
-import { MOCK_DATA_SOURCE, MOCK_MISS, MOCK_MISS_HEADER, NETWORK_ERROR, type MockConfig } from '../mock/config.ts';
-import { MATCHERS, type ExampleSet } from '../mock/matches.ts';
+import { createHandlers, listScenarios, resetMockSequences, resetMockState, type Scenario } from '../mock/handlers.ts';
+import { MOCK_DATA_SOURCE, MOCK_MISS, MOCK_MISS_HEADER, NETWORK_ERROR, NEVER_ANSWERS, type MockConfig } from '../mock/config.ts';
+import { MATCHERS } from '../mock/matches.ts';
 import { compile, deref, loadSpec, makeAjv, responses, type Spec } from './support/checks.ts';
 
 /* Contract mode, mock only: the mock answers exactly what the contract documents. Says nothing about the live API. */
@@ -173,8 +173,9 @@ describe('D5: coverage reads are matched by department, week and shift (SPEC-04-
 
   it('every matcher entry answers with an example about the requested resource', async () => {
     for (const [operationId, matcher] of Object.entries(MATCHERS)) {
-      for (const set of Object.keys(matcher.entries) as ExampleSet[]) {
-        for (const [lookup, key] of Object.entries(matcher.entries[set])) {
+      const tables = [...Object.values(matcher.entries), ...Object.values(matcher.afterWrite ?? {})];
+      for (const table of tables) {
+        for (const [lookup, key] of Object.entries(table)) {
           const body = scenarios.find((s) => s.operationId === operationId && s.key === key)!.body as any;
           const [id, week] = lookup.split(' ');
           if (operationId === 'getShiftCandidates') expect(body.shiftId).toBe(id);
@@ -253,5 +254,115 @@ describe.each(scenarios.map((s) => [`${s.operationId} ${s.key}`, s] as const))('
     const body = await res.json();
     const validate = compile(ajv, schemaFor(s));
     expect(validate(body), ajv.errorsText(validate.errors)).toBe(true);
+  });
+});
+
+describe('CC-1: the matched reads follow the last confirmation (SPEC-05-AC-70)', () => {
+  const ICU = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const ANNA = 'a1000000-0000-4000-8000-000000000001';
+  const shiftId = (suffix: string) => `5e000000-0000-4000-8000-${suffix.padStart(12, '0')}`;
+  const read = async (path: string) => ((await fetch(`${ORIGIN}/api/v1${path}`)).json()) as Promise<any>;
+  const week = () => read(`/departments/${ICU}/shifts?weekStart=2026-11-30`);
+  const workload = async () => (await read(`/departments/${ICU}/workload?weekStart=2026-11-30`)).employees.find((e: any) => e.employeeId === ANNA).plannedMinutes;
+  const night = async () => (await week()).find((s: any) => s.id === shiftId('1'));
+  const anna = async (shift = '1') => (await read(`/shifts/${shiftId(shift)}/candidates`)).candidates.find((c: any) => c.employee.id === ANNA);
+  const post = (body: unknown = { assignmentId: '7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10', employeeId: ANNA, expectedShiftVersion: '3' }) =>
+    fetch(`${ORIGIN}/api/v1/shifts/${shiftId('1')}/assignments`, { method: 'POST', body: JSON.stringify(body) });
+  const use = (config: Partial<MockConfig> = {}) => server.use(...createHandlers({ dataSource: MOCK_DATA_SOURCE, ...config }));
+
+  it('serves the before-state until a confirmation, then the after-state of all three reads (201)', async () => {
+    use();
+    expect(await night()).toMatchObject({ assignedHeadcount: 2, staffingGap: 1, version: '3' });
+    expect(await workload()).toBe(1440);
+    expect((await anna()).eligible).toBe(true);
+    expect((await post()).status).toBe(201);
+    expect(await night()).toMatchObject({ assignedHeadcount: 3, staffingGap: 0, version: '4' });
+    expect((await night()).assignedEmployees.map((e: any) => e.id)).toContain(ANNA);
+    expect(await workload()).toBe(1920);
+    const after = await read(`/shifts/${shiftId('1')}/candidates`);
+    expect(after.shiftVersion).toBe('4');
+    expect(await anna()).toMatchObject({ eligible: false, reasonCodes: ['OVERLAP'] });
+  });
+
+  it('leaves other shifts, other weeks and the over-limit set as they were', async () => {
+    use();
+    const friday = await read(`/shifts/${shiftId('5')}/candidates`);
+    await post();
+    expect(await read(`/shifts/${shiftId('5')}/candidates`)).toEqual(friday);
+    expect((await read(`/departments/${ICU}/shifts?weekStart=2026-12-07`))).toEqual([]);
+    server.resetHandlers();
+    use({ exampleSet: 'overLimit' });
+    await post();
+    expect((await night())).toMatchObject({ assignedHeadcount: 2, version: '3' });
+  });
+
+  it.each([
+    ['409:shiftFull', { assignedHeadcount: 3, requiredHeadcount: 3, version: '4' }, { eligible: true }],
+    ['409:shiftVersionConflict', { assignedHeadcount: 2, requiredHeadcount: 4, staffingGap: 2, version: '4' }, { eligible: true }],
+    ['409:candidateIneligible', { assignedHeadcount: 2, requiredHeadcount: 3, version: '3' }, { eligible: false, reasonCodes: ['REST_VIOLATION'] }],
+  ] as const)('%s moves the reads to its follow-up state', async (scenario, shape, candidate) => {
+    use({ scenarios: { confirmAssignment: scenario } });
+    expect((await post()).status).toBe(409);
+    expect(await night()).toMatchObject(shape);
+    expect(await anna()).toMatchObject(candidate);
+    expect((await anna()).employee.id).toBe(ANNA);
+    expect((await read(`/shifts/${shiftId('1')}/candidates`)).shiftVersion).toBe((await night()).version);
+  });
+
+  it('keeps the state when a request decides nothing (400, 404, 409 ASSIGNMENT_ID_REUSED, a lost or unanswered request) and ignores request bodies', async () => {
+    use({ scenarios: { confirmAssignment: ['201:created', '400:validationFailedShiftId', '404:resourceNotFound', '409:assignmentIdReused', NETWORK_ERROR, NEVER_ANSWERS] } });
+    expect((await post({ anything: true })).status).toBe(201);
+    for (const status of [400, 404, 409]) {
+      expect((await post({})).status).toBe(status);
+      expect((await night()).version).toBe('4');
+    }
+    await expect(post()).rejects.toThrow();
+    await expect(fetch(`${ORIGIN}/api/v1/shifts/${shiftId('1')}/assignments`, { method: 'POST', body: '{}', signal: AbortSignal.timeout(100) })).rejects.toThrow();
+    expect((await night()).version).toBe('4');
+  });
+
+  it('resetMockState restores the before-state; resetMockSequences alone does not (negative control)', async () => {
+    use();
+    await post();
+    resetMockSequences();
+    expect((await night()).version).toBe('4');
+    resetMockState();
+    expect((await night()).version).toBe('3');
+    expect(await workload()).toBe(1440);
+  });
+
+  it('a configured scenario for a read wins over the after-state, and two handler sets do not share a state', async () => {
+    use({ scenarios: { listDepartmentShifts: '200:icuWeekBeforeConfirmation' } });
+    await post();
+    expect((await night()).version).toBe('3');
+    server.resetHandlers();
+    use();
+    expect((await night()).version).toBe('3');
+  });
+});
+
+describe('CC-2: a request that never gets a response (SPEC-05-AC-58)', () => {
+  const confirm = scenarios.find((s) => s.operationId === 'confirmAssignment')!;
+  const timed = async (config: Partial<MockConfig>) => {
+    server.use(...createHandlers({ dataSource: MOCK_DATA_SOURCE, ...config }));
+    const started = Date.now();
+    const outcome = await fetch(`${ORIGIN}/api/v1${confirm.path.replace(/\{[^}]+\}/g, SAMPLE_ID)}`, { method: 'POST', body: '{}', signal: AbortSignal.timeout(250) }).then(() => 'answered', (e: Error) => e.name);
+    return { outcome, elapsed: Date.now() - started };
+  };
+
+  it('stays pending until the client gives up, unlike network-error, which fails at once', async () => {
+    const never = await timed({ scenarios: { confirmAssignment: NEVER_ANSWERS } });
+    expect(never.outcome).toBe('TimeoutError');
+    expect(never.elapsed).toBeGreaterThanOrEqual(200);
+    const lost = await timed({ scenarios: { confirmAssignment: NETWORK_ERROR } });
+    expect(lost.outcome).not.toBe('TimeoutError');
+    expect(lost.elapsed).toBeLessThan(200);
+  });
+
+  it('works in a sequence: unanswered first, then the stored command is answered with the replay', async () => {
+    server.use(...createHandlers({ dataSource: MOCK_DATA_SOURCE, scenarios: { confirmAssignment: [NEVER_ANSWERS, '200:replay'] } }));
+    const url = `${ORIGIN}/api/v1${confirm.path.replace(/\{[^}]+\}/g, SAMPLE_ID)}`;
+    await expect(fetch(url, { method: 'POST', body: '{}', signal: AbortSignal.timeout(100) })).rejects.toThrow();
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(200);
   });
 });

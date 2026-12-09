@@ -23,6 +23,22 @@ export function confirmedShifts(shifts: readonly Shift[]): Shift[] {
   return shifts.map((s) => (s.id === CONFIRMATION.shiftId ? { ...s, version: CONFIRMATION.version, assigned: [...s.assigned, CONFIRMATION.displayName] } : s));
 }
 
+/** CC-1: the state after the server answered 409 to the confirmation of Anna on the fixture night (SPEC-05 plan D7). */
+export type FollowUp = 'shiftFull' | 'shiftChanged' | 'candidateIneligible';
+const FILLER = 'Ayla Lange';
+const EARLY_MONDAY = '5e000000-0000-4000-8000-000000000008';
+export function followUpShifts(kind: FollowUp, shifts: readonly Shift[]): Shift[] {
+  return shifts.map((s) => {
+    if (kind === 'shiftFull' && s.id === CONFIRMATION.shiftId) return { ...s, version: CONFIRMATION.version, assigned: [...s.assigned, FILLER] };
+    // Another manager raised the required headcount to 4: the version moves, Anna is still eligible and the shift still has gaps.
+    if (kind === 'shiftChanged' && s.id === CONFIRMATION.shiftId) return { ...s, version: CONFIRMATION.version, requiredHeadcount: s.requiredHeadcount + 1 };
+    // Anna was confirmed on the Monday early shift, which ends less than 11 h before the night starts: REST_VIOLATION.
+    // That shift was full, so its required headcount is one higher in this state. The night shift is unchanged, so the client's version still matches and the server rejects on eligibility.
+    if (kind === 'candidateIneligible' && s.id === EARLY_MONDAY) return { ...s, version: '3', requiredHeadcount: s.requiredHeadcount + 1, assigned: [...s.assigned, CONFIRMATION.displayName] };
+    return s;
+  });
+}
+
 function shiftList(shifts: readonly Shift[]) {
   return [...shifts]
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || byId(a.id, b.id))
@@ -66,10 +82,16 @@ const weekShift = (suffix: string): Shift => {
 };
 const weekCandidates = (shift: Shift, policy: Policy = POLICY) => candidates(shift, EMPLOYEES, (n) => assignmentsOf(WEEK_SHIFTS, n), policy);
 const example = (summary: string, value: unknown): ExampleObject => ({ summary, value });
+const candidatesOf = (shifts: readonly Shift[], id: string) => {
+  const found = shifts.find((x) => x.id === id);
+  if (!found) throw new Error(`No shift ${id}`);
+  return candidates(found, EMPLOYEES, (n) => assignmentsOf(shifts, n), POLICY);
+};
 
 /** Every generated component example, by component name (also the file name). */
 export function buildExamples(): Record<string, ExampleObject> {
   const after = confirmedShifts(WEEK_SHIFTS);
+  const NIGHT = CONFIRMATION.shiftId;
   return {
     EmployeesIcu: example('Synthetic ICU department of 96. Ordered by displayName (Unicode code points), then ID: Özlem sorts last although her ID sorts first', sortedEmployees(EMPLOYEES).map(summaryOf)),
     ShiftsIcuWeek: example(`ICU week ${WEEK} after Anna was confirmed on the night shift (fixture: coverage 3/3)`, shiftList(after)),
@@ -80,6 +102,16 @@ export function buildExamples(): Record<string, ExampleObject> {
     WorkloadIcuNextWeek: example(`Week ${NEXT_WEEK}: no planned minutes; the Sunday night shift counts in week ${WEEK} only`, workload(NEXT_WEEK, WEEK_SHIFTS, POLICY)),
     WorkloadIcuWeekOverLimit: example('Separate state: the assignments of ShiftsIcuWeekBeforeConfirmation with the weekly limit lowered to 2100 minutes', workload(WEEK, WEEK_SHIFTS, OVER_LIMIT_POLICY)),
     CandidatesIcuNight: example('Approved fixture: ICU night shift 30 Nov 2026 22:00–06:00 Berlin, before Anna is confirmed (David and Greta are the two confirmed staff)', weekCandidates(weekShift('1'))),
+    CandidatesIcuNightAfterConfirmation: example('State of ShiftsIcuWeek: the fixture night shift after Anna was confirmed (version 4, 3/3). Anna now holds the shift, so she is a candidate with OVERLAP and her projected minutes equal her current ones (SPEC-01-AC-477)', candidatesOf(after, NIGHT)),
+    ShiftsIcuWeekShiftFull: example('Follow-up of a 409 SHIFT_FULL: another manager confirmed Ayla Lange on the fixture night shift (version 4, 3/3); Anna is not assigned', shiftList(followUpShifts('shiftFull', WEEK_SHIFTS))),
+    WorkloadIcuWeekShiftFull: example('State of ShiftsIcuWeekShiftFull', workload(WEEK, followUpShifts('shiftFull', WEEK_SHIFTS), POLICY)),
+    CandidatesIcuNightShiftFull: example('State of ShiftsIcuWeekShiftFull: the fixture night shift is full (version 4); Anna is still eligible by the rules', candidatesOf(followUpShifts('shiftFull', WEEK_SHIFTS), NIGHT)),
+    ShiftsIcuWeekShiftChanged: example('Follow-up of a 409 SHIFT_VERSION_CONFLICT: another manager raised the required headcount of the fixture night shift to 4 (version 4, 2/4); Anna is still eligible', shiftList(followUpShifts('shiftChanged', WEEK_SHIFTS))),
+    WorkloadIcuWeekShiftChanged: example('State of ShiftsIcuWeekShiftChanged; planned minutes are those of ShiftsIcuWeekBeforeConfirmation', workload(WEEK, followUpShifts('shiftChanged', WEEK_SHIFTS), POLICY)),
+    CandidatesIcuNightShiftChanged: example('State of ShiftsIcuWeekShiftChanged: the fixture night shift (version 4, 2/4); Anna is still eligible', candidatesOf(followUpShifts('shiftChanged', WEEK_SHIFTS), NIGHT)),
+    ShiftsIcuWeekCandidateIneligible: example('Follow-up of a 409 CANDIDATE_INELIGIBLE: Anna was confirmed on the Monday early shift (version 3, 29/29); the fixture night shift is unchanged (version 3, 2/3)', shiftList(followUpShifts('candidateIneligible', WEEK_SHIFTS))),
+    WorkloadIcuWeekCandidateIneligible: example('State of ShiftsIcuWeekCandidateIneligible', workload(WEEK, followUpShifts('candidateIneligible', WEEK_SHIFTS), POLICY)),
+    CandidatesIcuNightCandidateIneligible: example('State of ShiftsIcuWeekCandidateIneligible: Anna is now ineligible for the fixture night shift (REST_VIOLATION)', candidatesOf(followUpShifts('candidateIneligible', WEEK_SHIFTS), NIGHT)),
     CandidatesIcuFridayEarly: example('Friday early shift with one free slot; state of ShiftsIcuWeekBeforeConfirmation', weekCandidates(weekShift('5'))),
     CandidatesWeekBoundary: example('Night shift crossing the Berlin week boundary (Sun 6 Dec 22:00 – Mon 7 Dec 06:00): all 480 minutes count in its start week; state of ShiftsIcuWeekBeforeConfirmation', weekCandidates(weekShift('7'))),
     CandidatesDstNight: example('Separate state, DST night 24 Oct 2026 22:00 CEST – 25 Oct 06:00 CET: 540 elapsed minutes; Greta at 1920 fails the limit only because the night lasts 9 hours (8 hours would reach exactly 2400)',

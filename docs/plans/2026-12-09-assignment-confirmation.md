@@ -1,6 +1,6 @@
 # Plan: Manual confirmation of one assignment (SPEC-05)
 
-Slug: `2026-12-09-assignment-confirmation` · Type: code · Status: approved by the owner 2026-12-09 (planner `implementation-planner` 2026-12-09; checked and edited by the main session, see "Not checked"); W0
+Slug: `2026-12-09-assignment-confirmation` · Type: code · Status: approved by the owner 2026-12-09 (planner `implementation-planner` 2026-12-09; checked and edited by the main session, see "Not checked"); W0, W1 done (2026-12-09)
 Baseline: `docs/product/v0.2.3/`, `docs/product/v0.2.2/` · API design sections: §11 first, then §4, §5
 Specs: SPEC-05 (approved 2026-12-09); SPEC-01 sections named under Steps; SPEC-04 AC-79, AC-105, AC-229
 Branch and PR: `spec/assignment-confirmation`, draft PR #17 (the spec and its implementation ship together, owner decision 2026-12-09)
@@ -48,7 +48,7 @@ Branch and PR: `spec/assignment-confirmation`, draft PR #17 (the spec and its im
     - the memory-only pending command (SPEC-05-AC-65);
     - the notification region as shared UI state.
   - Amend ADR-0008 consequence line 23 by reference to ADR-0011 (status note only).
-  - Amend ADR-0002 (Accepted) for D12: the "Failing-run rule" and the §6 probes name test bindings of ordinary ports instead of the `WritePathFaultInjection` seam. With it, SPEC-01 revision 3.11: the "Fault-injection seam" paragraph, NFR-4 wording and SPEC-01-AC-109 (production carries no fault-injection code at all). Switch and probe names stay as test vocabulary. The owner approves both texts.
+  - Amend ADR-0002 (Accepted) for D12: the "Failing-run rule" and the §6 probes name test bindings of ordinary ports instead of the `WritePathFaultInjection` seam. With it, SPEC-01 revision 3.11: the "Fault-injection seam" paragraph, NFR-4 wording and SPEC-01-AC-109, struck and replaced by AC-506 in revision 3.11 (production carries no fault-injection code at all). Switch and probe names stay as test vocabulary. The owner approves both texts.
   - No other ADR: the `audit` package is decided in ADR-0002 §7; the timeouts are spec constants; no dependency is added (`crypto.randomUUID` and `navigator.clipboard` are browser APIs).
 
 ## Owned paths
@@ -410,7 +410,7 @@ AC-46 is retired and excluded from every range.
 | SPEC-05-AC-24 to 26, 29 to 32; NFR-4 | S4 | `mvn ... verify`, log capture, lost-response run | api-live |
 | SPEC-05-AC-10, 11, 12, 15; NFR-1 | S5 | 20-iteration races; failing runs from Spring test bindings (D12) | api-live |
 | SPEC-01-AC-20, 24, 31, 83, 117, 118, 121, 128, 228, 232, 245, 246, 252, 274, 288, 405, 406, 422, 445 | S3 | `mvn ... verify`, statement capture | api-live (232: static) |
-| SPEC-01-AC-109 | S3 | grep: no fault-injection code under `src/main` | static |
+| SPEC-01-AC-506 (replaces AC-109) | S3 | grep: no fault-injection code under `src/main` | static |
 | SPEC-01-AC-185, 317, 383, 388, 389, 395–397, 455 | S4 | failure probes as test bindings, log and output capture | api-live |
 | SPEC-01-AC-130, 132, 134, 135, 178, 286, 313, 374 | S5 | races, failing runs, pause decorator, timeout probes | api-live |
 | SPEC-05-AC-45, 65, 152 (decision record) | S1 | targeted grep | static |

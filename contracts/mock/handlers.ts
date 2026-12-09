@@ -1,10 +1,10 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import spec from '../dist/openapi.json' with { type: 'json' };
 import {
-  DEFAULT_SCENARIOS, MOCK_DATA_SOURCE, MOCK_DATA_SOURCE_HEADER, NETWORK_ERROR,
+  DEFAULT_SCENARIOS, MOCK_DATA_SOURCE, MOCK_DATA_SOURCE_HEADER, NETWORK_ERROR, NEVER_ANSWERS,
   MOCK_MISS, MOCK_MISS_HEADER, type MockConfig, type ScenarioKey, type ScenarioSelection,
 } from './config.ts';
-import { MATCHERS, type Matcher } from './matches.ts';
+import { MATCHERS, type Matcher, type WriteOutcome } from './matches.ts';
 
 /**
  * Thin MSW handlers generated from the bundled contract (`npm run bundle`).
@@ -56,6 +56,32 @@ export function resetMockSequences(): void {
     else SEQUENCE_STATE.delete(ref); // the handler set was garbage-collected
   }
 }
+/** The write outcome of each handler set (CC-1), cleared by `resetMockState()`. */
+interface WriteState { outcome: WriteOutcome }
+const WRITE_STATE = new Set<WeakRef<WriteState>>();
+
+/**
+ * Restarts the stateful part of the mock: the scenario sequences and the write outcome, so the matched reads serve the
+ * before-state again. Call it between tests and, in the browser, between scripts.
+ */
+export function resetMockState(): void {
+  resetMockSequences();
+  for (const ref of WRITE_STATE) {
+    const state = ref.deref();
+    if (state) state.outcome = 'none';
+    else WRITE_STATE.delete(ref);
+  }
+}
+
+/** What an answered `confirmAssignment` means for the reads that follow (CC-1); `undefined` when it decides nothing (400, 401, 403, 404, 500, 503, 409 `ASSIGNMENT_ID_REUSED`). */
+function outcomeOf(scenario: Scenario | undefined): WriteOutcome | undefined {
+  if (!scenario) return undefined;
+  if (scenario.status === 200 || scenario.status === 201) return 'confirmed';
+  const code = (scenario.body as { code?: string } | undefined)?.code;
+  if (scenario.status !== 409) return undefined;
+  return code === 'SHIFT_FULL' ? 'shiftFull' : code === 'SHIFT_VERSION_CONFLICT' ? 'shiftChanged' : code === 'CANDIDATE_INELIGIBLE' ? 'candidateIneligible' : undefined;
+}
+
 const NOT_SIMULATED = new Set([MOCK_DATA_SOURCE_HEADER, 'Set-Cookie']);
 
 function deref<T extends { readonly $ref?: string }>(value: T, section: 'responses' | 'headers' | 'examples'): T {
@@ -129,8 +155,9 @@ function defaultSelection(candidates: readonly Scenario[]): ScenarioKey {
   return chosen.key;
 }
 
-function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response {
+function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response | Promise<Response> {
   if (key === NETWORK_ERROR) return HttpResponse.error();
+  if (key === NEVER_ANSWERS) return new Promise<Response>(() => undefined);
   const scenario = candidates.find((s) => s.key === key);
   if (!scenario) throw new Error(`Unknown scenario ${key}`);
   const headers = new Headers(scenario.headers);
@@ -140,13 +167,14 @@ function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response {
 }
 
 /** The answer of a matched read: the example listed for these parameters, otherwise a labelled 404 miss. */
-function match(matcher: Matcher, set: NonNullable<MockConfig['exampleSet']>, candidates: readonly Scenario[], request: Request, params: Readonly<Record<string, unknown>>): Response {
+function match(matcher: Matcher, set: NonNullable<MockConfig['exampleSet']>, outcome: WriteOutcome, candidates: readonly Scenario[], request: Request, params: Readonly<Record<string, unknown>>): Response | Promise<Response> {
   const lookup = matcher.key({ params: params as Record<string, string>, query: new URL(request.url).searchParams });
-  const key = lookup === undefined ? undefined : matcher.entries[set][lookup];
+  const followUp = lookup === undefined || set !== 'default' || outcome === 'none' ? undefined : matcher.afterWrite?.[outcome]?.[lookup];
+  const key = followUp ?? (lookup === undefined ? undefined : matcher.entries[set][lookup]);
   if (key !== undefined) return respond(key, candidates);
   const notFound = candidates.find((s) => s.status === 404);
   if (!notFound) throw new Error(`No 404 example for ${candidates[0]?.operationId ?? 'unknown operation'}`);
-  const response = respond(notFound.key, candidates);
+  const response = respond(notFound.key, candidates) as Response;
   response.headers.set(MOCK_MISS_HEADER, MOCK_MISS);
   return response;
 }
@@ -164,12 +192,14 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
 
   const origin = config.origin === undefined ? '*' : new URL(config.origin).origin;
   if (origin === 'null' || !/^https?:/.test(origin === '*' ? 'http:' : origin)) throw new Error(`Mock origin must be an http(s) URL, got "${String(config.origin)}"`);
+  const write: WriteState = { outcome: 'none' };
+  WRITE_STATE.add(new WeakRef(write));
   return [...byOperation.entries()].map(([operationId, candidates]) => {
     const selection = selections[operationId] ?? defaultSelection(candidates);
     const sequence: readonly ScenarioKey[] = typeof selection === 'string' ? [selection] : selection;
     if (sequence.length === 0) throw new Error(`Empty scenario sequence for ${operationId}`);
     for (const key of sequence) {
-      if (key !== NETWORK_ERROR && !candidates.some((s) => s.key === key)) throw new Error(`Unknown scenario ${key} for ${operationId}`);
+      if (key !== NETWORK_ERROR && key !== NEVER_ANSWERS && !candidates.some((s) => s.key === key)) throw new Error(`Unknown scenario ${key} for ${operationId}`);
     }
     const first = candidates[0];
     if (!first) throw new Error(`No scenarios for ${operationId}`);
@@ -179,7 +209,7 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
       for (const entries of Object.values(matcher.entries)) for (const key of Object.values(entries)) {
         if (!candidates.some((s) => s.key === key)) throw new Error(`Unknown matched scenario ${key} for ${operationId}`);
       }
-      return http[first.method](url, ({ request, params }) => match(matcher, config.exampleSet ?? 'default', candidates, request, params));
+      return http[first.method](url, ({ request, params }) => match(matcher, config.exampleSet ?? 'default', write.outcome, candidates, request, params));
     }
     const positions = new Map<string, number>();
     SEQUENCE_STATE.add(new WeakRef(positions));
@@ -187,7 +217,10 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
       const key = new URL(request.url).pathname;
       const call = positions.get(key) ?? 0;
       positions.set(key, call + 1);
-      return respond(sequence[Math.min(call, sequence.length - 1)] as ScenarioKey, candidates);
+      const chosen = sequence[Math.min(call, sequence.length - 1)] as ScenarioKey;
+      // CC-1: the answer of a confirmation decides what the matched reads serve next. A request that fails, is rejected, is lost or never answers decides nothing.
+      if (operationId === 'confirmAssignment') write.outcome = outcomeOf(candidates.find((s) => s.key === chosen)) ?? write.outcome;
+      return respond(chosen, candidates);
     });
   });
 }
