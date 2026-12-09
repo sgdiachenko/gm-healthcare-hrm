@@ -48,6 +48,10 @@ export class CoverageController {
   /** Set by the view: candidates are not read below the full version, team names only while team hours is shown. */
   readonly candidatesWanted = signal(true);
   readonly teamHoursShown = signal(false);
+  /** Set by the confirmation window: while it is open, it owns the reads and says what changed (SPEC-05-AC-73). */
+  readonly confirmOpen = signal(false);
+  /** A shift this client has just written, whose candidates still carry the version before the write (ADR-0011). */
+  private readonly written = signal<{ readonly shiftId: string; readonly from: string } | undefined>(undefined);
 
   readonly departments = injectQuery(() => {
     const userId = this.userId();
@@ -187,10 +191,16 @@ export class CoverageController {
   private readonly chosenCandidate = linkedSignal<string, string | null>({ source: this.selectionKey, computation: () => null });
 
   private readonly versionPhase = linkedSignal<string, VersionState>({ source: this.selectionKey, computation: () => 'ok' });
+  /** The candidates are those from before this client's own write; nobody can be chosen from them. */
+  readonly awaitingCandidates = computed(() => {
+    const written = this.written(), shift = this.shift(), candidates = this.candidates.data();
+    return !!written && shift?.id === written.shiftId && candidates?.shiftId === written.shiftId
+      && candidates.shiftVersion === written.from && shift.version === String(BigInt(written.from) + 1n);
+  });
   private readonly versionsDiffer = computed(() => {
     const shift = this.shift(), candidates = this.candidates.data();
     if (!shift || !candidates || candidates.shiftId !== shift.id) return false;
-    if (candidates.shiftVersion !== shift.version) return true;
+    if (candidates.shiftVersion !== shift.version) return !this.awaitingCandidates();
     // An assigned employee missing from the candidates is the same kind of inconsistency (AC-259).
     const known = new Set(candidates.candidates.map((candidate) => candidate.employee.id));
     return shift.assignedEmployees.some((employee) => !known.has(employee.id));
@@ -284,7 +294,7 @@ export class CoverageController {
     });
     // A version mismatch refetches both reads once; a mismatch that stays is a data change (AC-77, -78).
     effect(() => {
-      if (!this.versionsDiffer() || this.shifts.isFetching() || this.candidates.isFetching()) return;
+      if (this.confirmOpen() || !this.versionsDiffer() || this.shifts.isFetching() || this.candidates.isFetching()) return;
       untracked(() => {
         if (this.versionPhase() === 'ok') void this.reconcile();
       });
@@ -324,8 +334,14 @@ export class CoverageController {
     this.write({ department: this.url().department, week: this.week(), shift });
   }
 
+  /** A choice needs agreeing versions; clearing it is always possible. */
   selectCandidate(employeeId: string | null): void {
-    if (this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+    if (employeeId === null || this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+  }
+
+  /** Called before a committed assignment is written into the shift of version `from`. */
+  expectNewVersion(shiftId: string, from: string): void {
+    this.written.set({ shiftId, from });
   }
 
   /** Leaves the not-available state: the permitted list is read again and no cached refusal is reused. */

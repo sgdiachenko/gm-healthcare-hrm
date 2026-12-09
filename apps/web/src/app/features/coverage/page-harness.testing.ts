@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query';
 import { expect, vi } from 'vitest';
 import { AuthSession, authSessionKey } from '../../shared/api/auth-session';
-import type { CandidateResponse, ShiftSummary } from '../../shared/api/coverage-api';
+import type { AssignmentAnswer, AssignmentCommand, CandidateResponse, ShiftSummary } from '../../shared/api/coverage-api';
 import { CoverageApi } from '../../shared/api/coverage-api';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { Viewport } from '../../shared/layout/viewport';
@@ -30,6 +30,9 @@ export function fakeApi() {
       return { ...nightCandidates, shiftId, shiftVersion: version };
     }),
     employees: vi.fn(async () => icuEmployees),
+    confirmAssignment: vi.fn(async (shiftId: string, command: AssignmentCommand): Promise<AssignmentAnswer> =>
+      ({ status: 201, receipt: { assignmentId: command.assignmentId, shiftId, employeeId: command.employeeId, confirmedAt: '2026-11-29T10:00:00Z' } })),
+    assignment: vi.fn<(shiftId: string, assignmentId: string) => Promise<AssignmentAnswer>>(async () => ({ status: 404 })),
   };
 }
 export type FakeApi = ReturnType<typeof fakeApi>;

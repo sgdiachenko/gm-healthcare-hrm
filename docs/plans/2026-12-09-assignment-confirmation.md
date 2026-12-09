@@ -1,6 +1,6 @@
 # Plan: Manual confirmation of one assignment (SPEC-05)
 
-Slug: `2026-12-09-assignment-confirmation` · Type: code · Status: approved by the owner 2026-12-09 (planner `implementation-planner` 2026-12-09; checked and edited by the main session, see "Not checked"); W0, W1, W2 done (2026-12-09)
+Slug: `2026-12-09-assignment-confirmation` · Type: code · Status: approved by the owner 2026-12-09 (planner `implementation-planner` 2026-12-09; checked and edited by the main session, see "Not checked"); W0, W1, W2, W3 done (2026-12-09)
 Baseline: `docs/product/v0.2.3/`, `docs/product/v0.2.2/` · API design sections: §11 first, then §4, §5
 Specs: SPEC-05 (approved 2026-12-09); SPEC-01 sections named under Steps; SPEC-04 AC-79, AC-105, AC-229
 Branch and PR: `spec/assignment-confirmation`, draft PR #17 (the spec and its implementation ship together, owner decision 2026-12-09)

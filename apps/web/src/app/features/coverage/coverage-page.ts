@@ -2,6 +2,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
+import { ConfirmController } from './confirm/confirm-controller';
+import { ConfirmQueries } from './confirm/confirm-queries';
 import { CoverageController } from './coverage-controller';
 import { isoWeek, weekRange } from './format';
 import { PanelState } from './panel-state';
@@ -24,7 +26,7 @@ import { AuthSession } from '../../shared/api/auth-session';
   selector: 'app-coverage-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  providers: [CoverageController, PanelState],
+  providers: [CoverageController, PanelState, ConfirmController, ConfirmQueries],
   imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
   styleUrl: './coverage-page.css',
   template: `

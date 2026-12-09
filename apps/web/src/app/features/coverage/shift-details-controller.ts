@@ -22,7 +22,7 @@ export class ShiftDetailsController {
   readonly departmentName = this.coverage.departmentName;
   readonly readOnly = computed(() => !this.auth.principal()?.roles.includes('STAFFING_MANAGER'));
   /** A candidate can be chosen only by a manager, for a shift with a gap, on agreeing versions. */
-  readonly selectable = computed(() => !this.readOnly() && (this.shift()?.staffingGap ?? 0) > 0 && this.coverage.versionState() === 'ok');
+  readonly selectable = computed(() => !this.readOnly() && (this.shift()?.staffingGap ?? 0) > 0 && this.coverage.versionState() === 'ok' && !this.coverage.awaitingCandidates());
   readonly chosen = this.coverage.candidateId;
 
   readonly tab = this.panel.tab.asReadonly();
@@ -46,6 +46,8 @@ export class ShiftDetailsController {
   constructor() {
     effect(() => {
       const chosen = this.chosen(), data = this.data(), query = this.panel.query();
+      // The open confirmation window says what changed; this speaks only after it has closed (SPEC-05-AC-73).
+      if (this.coverage.confirmOpen()) return;
       if (chosen && choiceLost(chosen, data, query)) untracked(() => this.clearChoice('The selected candidate was cleared.'));
     });
     let announced: string | undefined;

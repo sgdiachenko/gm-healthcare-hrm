@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Icon } from './icon';
+import { SupportReference } from './support-reference';
 
 /**
  * Loading, failure and "possibly out of date" states of one region (SPEC-04-AC-102–106, AC-229, AC-231, AC-237).
@@ -8,7 +9,7 @@ import { Icon } from './icon';
 @Component({
   selector: 'app-region-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, SupportReference],
   template: `
     @switch (kind()) {
       @case ('loading') {
@@ -23,7 +24,7 @@ import { Icon } from './icon';
           <p class="title">{{ title() }}</p>
           @if (explanation()) { <p class="why">{{ explanation() }}</p> }
           @if (actionLabel()) { <button class="cv-btn cv-outline" type="button" (click)="action.emit()">{{ actionLabel() }}</button> }
-          @if (reference()) { <p class="ref">Support reference: {{ reference() }}</p> }</div>
+          @if (reference(); as traceId) { <app-support-reference [traceId]="traceId" /> }</div>
       }
     }`,
   styles: `
@@ -37,7 +38,7 @@ import { Icon } from './icon';
     .alert > app-icon { color: #7a4106; }
     .alert.neutral { border-color: #e1e6ee; background: #fff; }
     .title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 700; }
-    .why, .ref { margin: 0; font-size: 12px; line-height: 16px; color: #526176; overflow-wrap: anywhere; }
+    .why { margin: 0; font-size: 12px; line-height: 16px; color: #526176; overflow-wrap: anywhere; }
     .stale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid #b8762a; border-radius: 8px; background: #fdf6ec; color: #7a4106; font-size: 12px; line-height: 16px; }
     .stale .cv-btn { margin-left: auto; }
   `,
@@ -47,6 +48,7 @@ export class RegionState {
   readonly title = input('');
   readonly explanation = input('');
   readonly actionLabel = input('Retry');
+  /** The whole trace ID; the shared component shows its start and copies all of it (SPEC-05-AC-151). */
   readonly reference = input<string | undefined>(undefined);
   /** A state that is no failure (not available, nothing to show): a white card without the warning mark. */
   readonly neutral = input(false);

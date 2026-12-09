@@ -701,7 +701,7 @@ await check(['AC-103', 'AC-104', 'AC-105', 'AC-229', 'AC-230', 'AC-231'], 'each 
     if (operation === 'candidates') await page.locator('#tab-candidates').click();
     const alert = page.getByRole('alert').filter({ hasText: title });
     await alert.waitFor();
-    const parts = await alert.locator('p, button').allInnerTexts();
+    const parts = (await alert.locator('p, button.cv-btn, app-support-reference').allInnerTexts()).map((part) => part.replace(/\s+/g, ' ').trim());
     assert.equal(parts[0], title);
     assert.ok(parts[1].length > 10);
     assert.equal(parts[2], 'Retry');
@@ -879,7 +879,7 @@ await check(['AC-197'], 'single-line controls are 32 px from 600 and 40 below; c
     for (const node of await page.locator('app-day-view .day, app-day-view .gaps button, app-day-view .el').all()) assert.ok((await box(node)).height >= 31.5);
     await page.locator('#view-week').click(); await measure(page, ['.jump button'], 32, '768');
   });
-  await scene({ answer: { shifts: 503 }, target: {} }, async (page) => { await page.getByRole('alert').waitFor(); await measure(page, ['app-region-state button'], 32, 'retry'); });
+  await scene({ answer: { shifts: 503 }, target: {} }, async (page) => { await page.getByRole('alert').waitFor(); await measure(page, ['app-region-state .cv-btn'], 32, 'retry'); });
   await scene({ width: 390, height: 844 }, async (page) => {
     await loaded(page); await measure(page, ['.cv-dept mat-select', '.cv-week button'], 40, '390');
     for (const node of await page.locator('app-phone-overview .head').all()) assert.ok((await box(node)).height >= 40);

@@ -22,6 +22,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Works
 
+### 2026-12-09 — A client write into the cache must tell the version-mismatch reconciler to expect it
+- **Context:** SPEC-05-AC-152 writes the committed shift (version + 1) into the cache while the candidate response still carries the old version.
+- **Finding:** `CoverageController` treats that difference as a data change: it refetches (cancelling the post-write refetch) and, if the mismatch stays, replaces the candidates with "Shift candidates changed" instead of marking them out of date.
+- **Evidence:** `expectNewVersion` and `awaitingCandidates` in `coverage-controller.ts`; `confirm-controller.spec.ts` "after 201 closes" asserts `versionState()` stays `ok` while the refetch hangs.
+- **Action:** any new write into coverage data states which mismatch it expects, and keeps selection from the older response disabled.
+
 ### 2026-12-05 — Match frames from the board sources, not from the captures
 - **Context:** a first restyle judged from PNG frames still had wrong weights, shades and panel layout, and the owner saw it.
 - **Finding:** the canvas keeps every frame as `project/<name>.dc.html` with inline styles; opened with `file://` in Playwright it yields exact computed sizes, weights and colours, and a side-by-side picture with the app (logo blobs need a local substitute).
@@ -126,6 +132,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-09 — The auth boundary took every 403 as a session problem, writes included
+- **Context:** first write besides login and logout; a 403 `CSRF_INVALID` on it must show in the confirmation window.
+- **Finding:** `authBoundaryInterceptor` passed every 403 to `handleProtectedError`, which for any code other than `ACCESS_DENIED` sets the session status to `error` and takes the page down.
+- **Evidence:** `auth-session.ts` `handleProtectedError`; `auth-boundary-interceptor.spec.ts` "leaves a write refused with %s".
+- **Action:** only a refused GET reaches the session on 403; the code that sends a write handles its 403 (and calls `refreshCsrf()` on `CSRF_INVALID`). 401 stays global.
+
 ### 2026-12-05 — A scroll list inside a button needs absolute positioning and a keyboard path
 - **Context:** SPEC-04-AC-366, every assigned name inside a calendar shift element.
 - **Finding:** the list must not size the grid row: a relative wrapper with an absolutely positioned scroller does that. axe `scrollable-region-focusable` flags it because the button, not the list, is focusable; the wheel scrolls it in Chromium, Firefox and WebKit.
@@ -169,6 +181,8 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** compare state boards (`coverage-state-*`) in the same pass as the ready views.
 
 ## Session Notes
+
+- 2026-12-09 — SPEC-05 W3 (S6–S8): feedback components, confirmation logic and controller; unit 372, intercepted coverage scripts pass. Initial bundle 587.77 kB against the 590 kB warning (584.83 before), so S9–S11 have about 2 kB of room.
 
 - 2026-12-05 — Shift coverage W3 (S9–S13): regions, panel and drawer, team hours, phone overview; unit 247. The initial bundle grew from 496.74 kB to 527.08 kB while every coverage module stays in the lazy chunk (a stash build before and after confirmed it): the shared framework chunk grows with the Angular APIs the lazy route uses.
 

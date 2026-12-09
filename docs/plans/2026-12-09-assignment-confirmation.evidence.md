@@ -1,12 +1,13 @@
 # Evidence: Manual confirmation of one assignment (SPEC-05)
 
-Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: implement (W1, W2 done; next W3, S6 to S8, web)
+Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: implement (W1, W2, W3 done; next W4, S9 to S13, panel, window and browser)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 
 ## Environment
 
 - Claude Code (Sonnet 5.5) · macOS (Darwin 27.2.0)
 - Runtimes used in W1: Node 24.15.0 (contracts), Angular dev toolchain of `apps/web` (build only).
+- Runtimes used in W3: Node 24.15.0; headless Chromium shell 1234 from the Playwright cache through `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (the pinned 1255 build is not installed locally).
 - Runtimes used in W2: Temurin 25.0.5.1 and Maven 3.9.11 from `~/.cache/hrm-tools/`, Testcontainers `postgres:19.0-alpine3.23` (Docker running locally); no browser.
 
 ## Checks run
@@ -24,6 +25,12 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 | 8 | `node src/test/contract/validate-responses.mjs target/<file>` for `confirm-write-responses.json` (60 responses), `confirm-failure-responses.json` (28), `live-auth-responses.json`, `contract-spike-responses.json`, `coverage-read-responses.json` | 0 | api-live | Node 24.15.0 | after `npm --prefix contracts run bundle`; new capture file names, to go into the profile at S15 |
 | 9 | `node scripts/check-uuids.mjs` | 0 | static | Node 24.15.0 | 1694 UUID literals, negative control passed |
 | 10 | `docker compose config --quiet`, `docker compose --profile demo config --quiet` | 0, 0 | static | Docker | |
+| 11 | `npm --prefix apps/web test -- --watch=false` (W3) | 0 | unit | Node 24.15.0 | 29 files, 372 tests. Earlier runs: 1 existing test expected the old support reference markup; 1 new controller test lacked a tick between session end and sign-in |
+| 12 | `npm --prefix apps/web run typecheck`; `run lint` | 0, 0 | static | Node 24.15.0 | |
+| 13 | `npm --prefix apps/web run build`; `run build:mock` | 0, 0 | static | Node 24.15.0 | initial 587.77 kB (584.83 before; warning at 590); coverage chunk 328.88 kB (312.73). Both style budget warnings (`sign-in.css`, `coverage-page.css`) exist on the previous commit too |
+| 14 | `npm --prefix apps/web run test:browser-coverage` with `start` on 4201 | 0 | browser-mock (intercepted) | headless Chromium 1234 | 82/82, 5/5, 7/7. First run 79/82: AC-229 and AC-197 selectors updated for the support reference component (its copy button is 24 px by SPEC-05-AC-119); AC-377 failed once, then passed on the previous commit, three times alone with the change and in the full rerun |
+| 15 | `npm --prefix apps/web run test:browser-mock-errors` | 0 | browser-mock (intercepted) | headless Chromium 1234 | |
+| 16 | `grep -rnE 'WebSocket\|EventSource' apps/web/src --exclude-dir=generated` | no match | static | | SPEC-05-AC-74 |
 
 ### NFR-1 races (SPEC-05-AC-10, 11, 12, 15; image `postgres:19.0-alpine3.23`; 20 iterations per run, fresh data, barrier release, lock wait 2 s, 15 s iteration timeout)
 
@@ -68,6 +75,19 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | SPEC-01-AC-130, 132, 134, 135, 178 | met | api-live | race table; the failing runs are test bindings, `src/main` has none |
 | SPEC-01-AC-288 (JVM zone variation on the write path) | not run | api-live | `TimeZoneIndependenceTest` covers reads only; the write path uses `Instant` and `BerlinWeek` only. Owed to S16 |
 | SPEC-01-AC-232 | met | static | `ArchitectureTest`: the boundary class and its methods carry no `@Transactional` |
+| SPEC-05-AC-36, 41, 44, 47, 49, 54, 55, 58, 62, 63, 65, 73, 99, 101, 102, 131, 134, 137, 145, 152; NFR-2 | met (logic; not yet reachable in the UI) | unit | `confirm-logic.spec.ts`, `confirm-controller.spec.ts`, `coverage-api.spec.ts` (check #11) |
+| SPEC-05-AC-120, 121, 126, 132, 133; NFR-6 | met | unit | `ui/feedback.spec.ts`, fake clock |
+| SPEC-05-AC-67, 142 | partial | unit | the string table is checked for the listed words, codes and IDs; verbatim text is spot-checked; rendered states come in S9 to S11 |
+| SPEC-05-AC-103, 148 | partial | unit | which rows are tagged and the cleared choice are tested; tag style and focus return come in S10, S11 |
+| SPEC-05-AC-74 | met | static | check #16 |
+| SPEC-05-AC-42, 43, 45, 50, 51, 53, 59, 60, 64, 66, 72, 146 (logic); AC-107 to 109, 119, 124, 128 to 130, 135, 136, 144, 149 to 151 (components) | partial | unit | owed: browser proof in S12 |
+
+## Deviations (W3)
+
+- `shared/api/auth-boundary-interceptor.ts`: a 403 on a write no longer reaches the session (SPEC-05-AC-56); the plan allowed only a clear hook in `shared/api`. `auth-session.ts` got that hook (`onPrincipalDiscard`) and `refreshCsrf()`.
+- `shared/api/read-failure.ts` keeps the whole `traceId` and the status, so the shared support reference can copy it (SPEC-05-AC-151).
+- `coverage-page.ts` already provides `ConfirmController` and `ConfirmQueries`. S10 must inject the controller (the check of a kept command after sign-in, AC-65, runs when it is created) and mount `app-notification-region`.
+- Left to S10: closing below 600 px (AC-40), the navigation block and leave prompt (AC-43), focus handling.
 
 ## Contract governance report (S2)
 
@@ -94,3 +114,4 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | F1 | main session, W2 | WARNING | `specs/2026-12-07-assignment-confirmation.md` SPEC-05-AC-3 vs `contracts/openapi.yaml` `DataSource` header | AC-3 says every live response carries `X-HRM-Data-Source: live`; the contract says the header is sent only by the mock and never by the live API, and `validate-responses.mjs` fails a live response that has it. The implementation follows the contract. The spec text owner decided 2026-12-09: correct the spec text to the contract | closed (SPEC-05-AC-3 reworded) | W2 |
 | F2 | main session, W2 | WARNING | SPEC-05-AC-19, `ConfirmationTest.authenticationCsrfRoleAndScopeAreCheckedInOrder` | A literal dot-segment path (`/x/../...`, `/./`) is refused with 400 by the servlet container before the access filter, and the body is Spring Boot's default error JSON (`timestamp`, `status`, `error`, `path`), not the closed Problem. Nothing is written. The AC says 403. The default error body on that path is not in this slice's scope. Owner decided 2026-12-09: accept the 400, reword AC-19 | closed (SPEC-05-AC-19 reworded) | W2 |
 | F3 | main session, W2 | SUGGESTION | SPEC-01-AC-395, 396 | no test hook exists for an exception strictly before the transactional service without production code (D12) | open, owner | W2 |
+| F4 | main session, W3 | WARNING | SPEC-05-AC-58, `confirm/confirm-outcome.ts` | AC-58 makes the outcome unknown "only" for no response, 15 s, 500, 503 and a bad 2xx body. Any other status, for example 502 or 504 from the demo's proxy, is therefore handled as a definitive failure, and the window says the person was not assigned although the write may have committed. Implemented as the spec says | open, owner | W3 |
