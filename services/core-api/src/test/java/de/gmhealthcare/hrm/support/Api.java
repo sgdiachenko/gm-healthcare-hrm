@@ -62,6 +62,46 @@ public final class Api {
                 .POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** A POST with a valid CSRF token and the given JSON body, to a path below {@code /api/v1/}. */
+    public HttpResponse<String> post(String path, String json) throws Exception {
+        return http.send(jsonPost(request(path), json, csrfToken()), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** A POST whose CSRF token is fetched now and whose request is sent when the returned task is called. */
+    public java.util.concurrent.Callable<HttpResponse<String>> prepared(String path, String json) throws Exception {
+        HttpRequest request = jsonPost(request(path), json, csrfToken());
+        return () -> http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** A POST to an absolute server path, as written (for encoded and dot-segment variants). */
+    public HttpResponse<String> postRaw(String serverPath, String json) throws Exception {
+        return http.send(jsonPost(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + serverPath)), json,
+                csrfToken()), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** A POST that sends no CSRF header at all. */
+    public HttpResponse<String> postWithoutCsrf(String path, String json) throws Exception {
+        return http.send(jsonPost(request(path), json, null), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** A POST whose CSRF header is present but wrong. */
+    public HttpResponse<String> postWithWrongCsrf(String path, String json) throws Exception {
+        return http.send(jsonPost(request(path), json, "not-the-token"), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String csrfToken() throws Exception {
+        get("auth/csrf");
+        return cookies.getCookieStore().getCookies().stream()
+                .filter(cookie -> cookie.getName().equals("XSRF-TOKEN")).map(HttpCookie::getValue)
+                .findFirst().orElseThrow();
+    }
+
+    private static HttpRequest jsonPost(HttpRequest.Builder builder, String json, String token) {
+        builder.header("Content-Type", "application/json");
+        if (token != null) builder.header("X-XSRF-TOKEN", token);
+        return builder.POST(HttpRequest.BodyPublishers.ofString(json)).build();
+    }
+
     /** The parsed body of a 200. */
     public JsonNode read(String path) throws Exception {
         HttpResponse<String> response = get(path);

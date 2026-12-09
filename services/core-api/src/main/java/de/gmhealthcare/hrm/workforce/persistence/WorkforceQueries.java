@@ -10,8 +10,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -59,6 +62,45 @@ public class WorkforceQueries {
                     rs.getString("job_role_code"), List.copyOf(qualifications.getOrDefault(id, List.of())),
                     rs.getBoolean("active"));
         }, departmentId, SqlValues.uuids(scope.ids()));
+    }
+
+    public Optional<Employee> employee(PermittedDepartments scope, UUID departmentId, UUID employeeId) {
+        return load("WHERE id = ? AND department_id = ? AND department_id = ANY(?)", employeeId, departmentId,
+                SqlValues.uuids(scope.ids())).stream().findFirst();
+    }
+
+    /** A fresh read by ID, for a caller that holds the row lock. */
+    public Optional<Employee> employeeById(UUID employeeId) {
+        return load("WHERE id = ?", employeeId).stream().findFirst();
+    }
+
+    /**
+     * {@code SELECT id ... ORDER BY id FOR NO KEY UPDATE} in one statement: PostgreSQL's uuid order fixes the lock
+     * order (ADR-0002 section 2). The statement returns IDs only.
+     */
+    public Set<UUID> lockEmployees(Collection<UUID> employeeIds) {
+        return new LinkedHashSet<>(jdbc.queryForList(
+                "SELECT id FROM employee WHERE id = ANY(?) ORDER BY id FOR NO KEY UPDATE", UUID.class,
+                SqlValues.uuids(employeeIds)));
+    }
+
+    /** Employees matching a WHERE clause on {@code employee}, with their qualifications, in two statements. */
+    private List<Employee> load(String where, Object... arguments) {
+        Map<UUID, List<Employee.Qualification>> qualifications = new HashMap<>();
+        jdbc.query("SELECT employee_id, qualification_code, valid_from, valid_until FROM employee_qualification "
+                + "WHERE employee_id IN (SELECT id FROM employee " + where + ") "
+                + "ORDER BY qualification_code COLLATE \"C\", valid_from", rs -> {
+            qualifications.computeIfAbsent(rs.getObject("employee_id", UUID.class), id -> new ArrayList<>())
+                    .add(new Employee.Qualification(rs.getString("qualification_code"),
+                            SqlValues.instant(rs, "valid_from"), SqlValues.instant(rs, "valid_until")));
+        }, arguments);
+        return jdbc.query("SELECT id, display_name, department_id, job_role_code, active FROM employee " + where
+                + " ORDER BY display_name COLLATE \"C\", id", (rs, row) -> {
+            UUID id = rs.getObject("id", UUID.class);
+            return new Employee(id, rs.getString("display_name"), rs.getObject("department_id", UUID.class),
+                    rs.getString("job_role_code"), List.copyOf(qualifications.getOrDefault(id, List.of())),
+                    rs.getBoolean("active"));
+        }, arguments);
     }
 
     public Map<UUID, Period> periods(Collection<UUID> employeeIds) {

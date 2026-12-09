@@ -34,6 +34,30 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `AuthFlowTest.liveAccessFilterMatchesPercentEncodedPathsAfterDecoding` answered 500 instead of 401 before the fix and passes with `PathPatternRequestMatcher.pathPattern(...)` in `access/web/AccessFilter.java`.
 - **Action:** match request paths in filters with `PathPatternRequestMatcher`, never with string tests on the raw URI.
 
+### 2026-12-09 — Killing every backend leaves dead connections in the Hikari pool
+- **Context:** SPEC-05 failure probe: `pg_terminate_backend` of the application's backends after the scoped lookup of a confirmation.
+- **Finding:** the request answers 503 as intended, but the pool keeps the terminated connections, so the next request in the same JVM (a sign-in, a replay) also answers 503 until housekeeping evicts them.
+- **Evidence:** first full `mvn verify` of W2 failed `ConfirmationFailureTest` twice (503 on the follow-up request and on the next test's sign-in); it passed alone by timing. Fixed with `HikariDataSource.getHikariPoolMXBean().softEvictConnections()`, reached through `DelegatingDataSource.getTargetDataSource()` because `SqlProbe` wraps the bean.
+- **Action:** evict the pool after any probe that terminates backends.
+
+### 2026-12-09 — A repository bean wraps a non-database exception
+- **Context:** a test binding of `ShiftLock` (a `@Repository`) threw `IllegalStateException`.
+- **Finding:** Spring's persistence exception translation turns it into `InvalidDataAccessApiUsageException`, so the log event names that class. The 500 body and logs still carry no message.
+- **Evidence:** `ConfirmationFailureTest.aFailureInsideTheWritePathThatIsNotADatabaseFailureLeaksNoMarker`.
+- **Action:** assert either class name, never the message.
+
+### 2026-12-09 — ArchUnit `target(nameMatching(...))` matches the member's simple name
+- **Context:** the SPEC-05-AC-4 and employee-lock rules.
+- **Finding:** `JavaCall.Predicates.target(HasName.Predicates.nameMatching(...))` sees `overlaps`, not `de...TimeRange.overlaps(...)`; a rule written with the full name passed on a fixture that should violate it.
+- **Evidence:** the negative controls failed to throw until the rules used `HasName.AndFullName.Predicates.fullNameMatching`, whose names end with the parameter list.
+- **Action:** every new rule gets a negative control; match calls by full name.
+
+### 2026-12-09 — A literal dot segment never reaches the access filter
+- **Context:** SPEC-05-AC-19 variants of the write path for a `DEPARTMENT_MANAGER`.
+- **Finding:** `/api/v1/shifts/x/../{id}/assignments` and `/./` are refused with 400 and Spring Boot's default error JSON before routing; only percent-encoded letters (`%61ssignments`, `/%61pi`) reach `AccessFilter` and answer 403.
+- **Evidence:** `ConfirmationTest.authenticationCsrfRoleAndScopeAreCheckedInOrder`.
+- **Action:** test encoded variants for 403; expect the container's 400 for literal dot segments.
+
 ## Recurring Errors & Fixes
 
 ### 2026-12-04 — Local `java` and `mvn` are not on PATH
@@ -57,6 +81,7 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Session Notes
 
+- **2026-12-09** · SPEC-05 W2: manual confirmation write path, reconciliation read, failure mapping, `audit` package, 20-iteration races with failing runs as test bindings; `verify` exit 0 with 126 tests on PostgreSQL 19.
 - **2026-12-04** · shift coverage read, W2 lane A: V005, scheduling rules, five scoped reads; `verify` exit 0 with 72 tests on PostgreSQL 19.
 
 ## Open Questions

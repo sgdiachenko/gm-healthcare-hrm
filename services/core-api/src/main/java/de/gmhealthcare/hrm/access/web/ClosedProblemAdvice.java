@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,6 +47,11 @@ public class ClosedProblemAdvice {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public void methodNotAllowed(HttpServletRequest request, HttpServletResponse response) throws IOException {
         problems.write(request, response, 405, "VALIDATION_FAILED", "The request method is not supported.");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public void unsupportedBodyType(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        problems.write(request, response, 400, "VALIDATION_FAILED", "The request body is invalid.");
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
