@@ -5,8 +5,9 @@ import { AuthSession } from '../../shared/api/auth-session';
 import { ReturnTarget } from '../../shared/api/return-target';
 import { API_MODE } from '../../shared/mode/api-mode';
 import { MockPill } from '../../shared/mode/mock-pill';
+import { InlineMessage } from '../../shared/ui/inline-message';
 
-@Component({ selector: 'app-sign-in', imports: [FormField, MockPill], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
+@Component({ selector: 'app-sign-in', imports: [FormField, InlineMessage, MockPill], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
 export class SignIn implements OnDestroy {
   protected readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
@@ -21,6 +22,10 @@ export class SignIn implements OnDestroy {
     required(path.password, { message: 'Enter your password.' });
   });
   protected readonly reveal = signal(false);
+  /** Counts the refused attempts: each one renders its message anew, so that the same text is announced again. */
+  protected readonly refusals = signal(0);
+  /** A sign-in is running, or has succeeded and the next page is still loading: the button stays as it is. */
+  protected readonly pending = computed(() => this.auth.busy() || this.auth.status() === 'authenticated');
   /** Both fields filled and within their limits: only then can the form be submitted (SPEC-02 R3). */
   protected readonly valid = computed(() => {
     const { username, password } = this.model();
@@ -64,11 +69,12 @@ export class SignIn implements OnDestroy {
   protected passwordError(): string | null { return this.model().password.length > 200 ? 'Password must be 200 characters or fewer.' : null; }
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.auth.busy() || !this.valid()) return;
+    if (this.pending() || !this.valid()) return;
     await submit(this.loginForm, async () => {
       const { username, password } = this.model();
       const success = await this.auth.login(username.trim(), password);
-      if (success) {
+      if (!success) this.refusals.update((count) => count + 1);
+      else {
         this.model.update((value) => ({ ...value, password: '' }));
         await this.router.navigateByUrl(this.returnTarget.consume());
       }

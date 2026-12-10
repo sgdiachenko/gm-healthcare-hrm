@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { PersonView } from '../shift-details-model';
-import { Icon } from './icon';
+import { Icon } from '../../../shared/ui/icon';
 import { NameTip } from './name-tip';
 
 /** One person of the Assigned or Candidates list, as received: role, reasons, hours and balance. Presentation only. */

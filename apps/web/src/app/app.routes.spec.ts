@@ -1,4 +1,4 @@
-import { routes } from './app.routes';
+import { authenticatedGuard, routes } from './app.routes';
 import { SignIn } from './features/auth/sign-in';
 import { Shell } from './shell/shell';
 
@@ -13,7 +13,8 @@ describe('routes', () => {
     expect(coverage.title).toBe('Shift coverage');
     expect(layout!.children!.some((route) => route.path === 'home')).toBe(false);
     expect(layout!.children!.find((route) => route.path === '')).toMatchObject({ pathMatch: 'full', redirectTo: 'coverage' });
-    for (const child of layout!.children!) expect(child.canActivate).toBeUndefined();
+    // Authentication stays on the layout; a child may only hold the navigation lock of SPEC-05-AC-43.
+    for (const child of layout!.children!) expect(child.canActivate ?? []).not.toContain(authenticatedGuard);
   });
 
   it('keeps sign-in outside the shell with the same title rule (SPEC-03-AC-1)', () => {

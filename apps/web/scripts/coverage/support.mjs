@@ -78,7 +78,7 @@ export async function open(browser, base, { width = 1280, height = 800, set = ex
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.clock.setFixedTime(new Date('2026-12-01T09:00:00Z'));
-  const control = { answer: { ...answer }, requests: [], set, errors: [] };
+  const control = { answer: { ...answer }, requests: [], commands: [], set, errors: [] };
   page.on('pageerror', (error) => control.errors.push(error.message));
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
@@ -87,6 +87,7 @@ export async function open(browser, base, { width = 1280, height = 800, set = ex
     let operation, body, found;
     if (path === '/auth/session') { operation = 'session'; body = { userId: 'd5000000-0000-4000-8000-000000000001', displayName, roles }; }
     else if (path === '/auth/csrf') return route.fulfill({ status: 204 });
+    else if ((found = path.match(/^\/shifts\/([^/]+)\/assignments(?:\/([^/]+))?$/))) return assignment(route, control, found[1], found[2]);
     else if (path === '/departments') { operation = 'departments'; body = departments; }
     else if ((found = path.match(/^\/departments\/([^/]+)\/(shifts|workload|employees)$/))) {
       const [, department, kind] = found;
@@ -110,6 +111,29 @@ export async function open(browser, base, { width = 1280, height = 800, set = ex
   return { page, context, control, close: () => context.close() };
 }
 
+/**
+ * `confirmAssignment` (no `id`) and `getAssignment`. `control.answer.confirm` and `.assignment`: nothing (201, or 404 for
+ * the read), `'hang'`, `'abort'`, `{ status, code, reasonCodes, receipt }`, or a function returning one of these.
+ * `then` is the example set the reads serve afterwards.
+ */
+async function assignment(route, control, shift, id) {
+  const operation = id ? 'assignment' : 'confirm';
+  const command = id ? { assignmentId: id } : route.request().postDataJSON();
+  control.requests.push(operation);
+  if (!id) control.commands.push(command);
+  let answer = control.answer[operation] ?? (id ? { status: 404, code: 'RESOURCE_NOT_FOUND' } : { status: 201 });
+  if (typeof answer === 'function') answer = answer(command);
+  if (answer.delay) await new Promise((resolve) => setTimeout(resolve, answer.delay));
+  if (answer === 'hang') return undefined;
+  if (answer === 'abort') return route.abort();
+  if (answer.then) control.set = answer.then;
+  const { status, code, reasonCodes } = answer;
+  if (status < 300) return route.fulfill({ status, json: { assignmentId: command.assignmentId, shiftId: shift, employeeId: command.employeeId ?? control.commands.at(-1)?.employeeId, confirmedAt: '2026-11-29T10:00:00Z' } });
+  return route.fulfill({ status, contentType: 'application/problem+json', json: { type: 'about:blank', title: 'internal detail that must not be shown', status, code, ...(reasonCodes ? { reasonCodes } : {}), traceId: TRACE } });
+}
+
+export const TRACE = 'feedbeef0123456789abcdef01234567';
+
 /** Waits for the full version's calendar (or the Day view) and the summary figures. */
 export async function loaded(page) {
   await page.locator('app-shift-element, app-phone-overview .card').first().waitFor();
@@ -125,7 +149,7 @@ export async function check(ids, title, body) {
     await body();
     results.push({ ids, title, ok: true });
   } catch (error) {
-    const where = String(error.stack ?? '').match(/(acceptance|volume|shell|mock|live)\.mjs:\d+:\d+/g)?.slice(0, 2).join(' < ') ?? '';
+    const where = String(error.stack ?? '').match(/(acceptance|volume|shell|mock|live|confirm|confirm-live)\.mjs:\d+:\d+/g)?.slice(0, 2).join(' < ') ?? '';
     results.push({ ids, title, ok: false, error: `${where}\n    ${String(error.message ?? error).split('\n').slice(0, 12).join('\n    ')}` });
   }
 }

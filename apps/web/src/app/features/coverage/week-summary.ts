@@ -4,7 +4,7 @@ import { CoverageController } from './coverage-controller';
 import { regionView } from './region-view';
 import { WORKLOAD_COPY, INCOMPLETE_COPY, summaryFigures } from './summary-model';
 import { DataRegion } from './ui/data-region';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 
 /**
  * The week summary: four figures in one row from 1280 px unless short, otherwise a compact strip of the same figures in

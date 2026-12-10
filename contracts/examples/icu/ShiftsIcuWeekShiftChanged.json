@@ -1,0 +1,1123 @@
+{
+  "summary": "Follow-up of a 409 SHIFT_VERSION_CONFLICT: another manager raised the required headcount of the fixture night shift to 4 (version 4, 2/4); Anna is still eligible",
+  "value": [
+    {
+      "id": "5e000000-0000-4000-8000-000000000008",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-11-30T07:00:00Z",
+      "endsAt": "2026-11-30T15:00:00Z",
+      "shiftType": "EARLY",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 28,
+      "assignedHeadcount": 28,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000148",
+          "displayName": "Amelie Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000145",
+          "displayName": "Erik Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000119",
+          "displayName": "Erik Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000005",
+          "displayName": "Eva Fischer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000114",
+          "displayName": "Frieda Brandt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014e",
+          "displayName": "Isabel Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000157",
+          "displayName": "Jakob Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012b",
+          "displayName": "Jakob Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011a",
+          "displayName": "Johanna Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011f",
+          "displayName": "Karim Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014a",
+          "displayName": "Katharina Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000112",
+          "displayName": "Lea Schäfer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000131",
+          "displayName": "Leon Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012e",
+          "displayName": "Marie Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000147",
+          "displayName": "Max Schubert"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000154",
+          "displayName": "Melina Pohl"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000139",
+          "displayName": "Milan Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000113",
+          "displayName": "Moritz Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000129",
+          "displayName": "Oskar König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000142",
+          "displayName": "Sarah Keller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000130",
+          "displayName": "Sophie Albrecht"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000120",
+          "displayName": "Theresa Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000117",
+          "displayName": "Tom Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000143",
+          "displayName": "Tom Peters"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000153",
+          "displayName": "Yusuf Köhler"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-11-30T21:00:00Z",
+      "endsAt": "2026-12-01T05:00:00Z",
+      "shiftType": "NIGHT",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 4,
+      "assignedHeadcount": 2,
+      "staffingGap": 2,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "displayName": "David Wagner"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000007",
+          "displayName": "Greta Neumann"
+        }
+      ],
+      "version": "4"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-01T07:00:00Z",
+      "endsAt": "2026-12-01T15:00:00Z",
+      "shiftType": "EARLY",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 26,
+      "assignedHeadcount": 26,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000148",
+          "displayName": "Amelie Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011c",
+          "displayName": "Amelie Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000156",
+          "displayName": "Carlotta Heinrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000145",
+          "displayName": "Erik Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000135",
+          "displayName": "Finn Lehmann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000122",
+          "displayName": "Isabel Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000157",
+          "displayName": "Jakob Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000146",
+          "displayName": "Johanna Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012f",
+          "displayName": "Jonas Schäfer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014b",
+          "displayName": "Karim Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000131",
+          "displayName": "Leon Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012e",
+          "displayName": "Marie Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011b",
+          "displayName": "Max Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013c",
+          "displayName": "Mia Möller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000139",
+          "displayName": "Milan Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013f",
+          "displayName": "Moritz Kuhn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000144",
+          "displayName": "Nina Vogel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000129",
+          "displayName": "Oskar König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000126",
+          "displayName": "Paula Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000116",
+          "displayName": "Sarah Köhler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014c",
+          "displayName": "Theresa Huber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013b",
+          "displayName": "Tim Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000153",
+          "displayName": "Yusuf Köhler"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-02T13:00:00Z",
+      "endsAt": "2026-12-02T21:00:00Z",
+      "shiftType": "LATE",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 30,
+      "assignedHeadcount": 30,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000148",
+          "displayName": "Amelie Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "displayName": "Anna Becker"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000124",
+          "displayName": "Ayla Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000156",
+          "displayName": "Carlotta Heinrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000119",
+          "displayName": "Erik Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "displayName": "Felix Weber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000121",
+          "displayName": "Florian Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000114",
+          "displayName": "Frieda Brandt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000140",
+          "displayName": "Frieda Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000138",
+          "displayName": "Hannah König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000125",
+          "displayName": "Henrik Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000134",
+          "displayName": "Julia Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011f",
+          "displayName": "Karim Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014b",
+          "displayName": "Karim Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011e",
+          "displayName": "Katharina Peters"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000132",
+          "displayName": "Laura Otto"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000112",
+          "displayName": "Lea Schäfer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012d",
+          "displayName": "Lukas Frank"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014f",
+          "displayName": "Matteo Graf"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000123",
+          "displayName": "Matteo Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011b",
+          "displayName": "Max Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000139",
+          "displayName": "Milan Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013f",
+          "displayName": "Moritz Kuhn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000113",
+          "displayName": "Moritz Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000136",
+          "displayName": "Nele Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000118",
+          "displayName": "Nina Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000144",
+          "displayName": "Nina Vogel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000126",
+          "displayName": "Paula Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000149",
+          "displayName": "Simon Krause"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000127",
+          "displayName": "Yusuf Busch"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-00000000000a",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-03T05:00:00Z",
+      "endsAt": "2026-12-03T13:00:00Z",
+      "shiftType": "EARLY",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 28,
+      "assignedHeadcount": 28,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-00000000011c",
+          "displayName": "Amelie Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "displayName": "Clara Schulz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000137",
+          "displayName": "Elias Dietrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000135",
+          "displayName": "Finn Lehmann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000151",
+          "displayName": "Henrik Schreiber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000122",
+          "displayName": "Isabel Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000157",
+          "displayName": "Jakob Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013d",
+          "displayName": "Jan Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000146",
+          "displayName": "Johanna Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012f",
+          "displayName": "Jonas Schäfer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014a",
+          "displayName": "Katharina Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013e",
+          "displayName": "Lea Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000131",
+          "displayName": "Leon Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000147",
+          "displayName": "Max Schubert"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000141",
+          "displayName": "Niklas Brandt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000115",
+          "displayName": "Niklas Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000155",
+          "displayName": "Oskar Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000116",
+          "displayName": "Sarah Köhler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000158",
+          "displayName": "Selin Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011d",
+          "displayName": "Simon Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000130",
+          "displayName": "Sophie Albrecht"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014c",
+          "displayName": "Theresa Huber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000120",
+          "displayName": "Theresa Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013b",
+          "displayName": "Tim Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000117",
+          "displayName": "Tom Lorenz"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-03T13:00:00Z",
+      "endsAt": "2026-12-03T21:00:00Z",
+      "shiftType": "LATE",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 26,
+      "assignedHeadcount": 26,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "displayName": "Anna Becker"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000150",
+          "displayName": "Ayla Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000156",
+          "displayName": "Carlotta Heinrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012a",
+          "displayName": "Carlotta Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000145",
+          "displayName": "Erik Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000005",
+          "displayName": "Eva Fischer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "displayName": "Felix Weber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000121",
+          "displayName": "Florian Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014d",
+          "displayName": "Florian Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000140",
+          "displayName": "Frieda Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000138",
+          "displayName": "Hannah König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014e",
+          "displayName": "Isabel Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014b",
+          "displayName": "Karim Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000132",
+          "displayName": "Laura Otto"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012e",
+          "displayName": "Marie Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000123",
+          "displayName": "Matteo Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011b",
+          "displayName": "Max Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000128",
+          "displayName": "Melina Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000154",
+          "displayName": "Melina Pohl"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013c",
+          "displayName": "Mia Möller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013f",
+          "displayName": "Moritz Kuhn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000129",
+          "displayName": "Oskar König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000133",
+          "displayName": "Paul Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000126",
+          "displayName": "Paula Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000143",
+          "displayName": "Tom Peters"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000153",
+          "displayName": "Yusuf Köhler"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-04T05:00:00Z",
+      "endsAt": "2026-12-04T13:00:00Z",
+      "shiftType": "EARLY",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 32,
+      "assignedHeadcount": 31,
+      "staffingGap": 1,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000148",
+          "displayName": "Amelie Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000135",
+          "displayName": "Finn Lehmann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000151",
+          "displayName": "Henrik Schreiber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000122",
+          "displayName": "Isabel Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012b",
+          "displayName": "Jakob Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000146",
+          "displayName": "Johanna Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011a",
+          "displayName": "Johanna Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000134",
+          "displayName": "Julia Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011f",
+          "displayName": "Karim Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011e",
+          "displayName": "Katharina Peters"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013e",
+          "displayName": "Lea Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000131",
+          "displayName": "Leon Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012d",
+          "displayName": "Lukas Frank"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014f",
+          "displayName": "Matteo Graf"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000147",
+          "displayName": "Max Schubert"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000136",
+          "displayName": "Nele Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000141",
+          "displayName": "Niklas Brandt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000118",
+          "displayName": "Nina Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000144",
+          "displayName": "Nina Vogel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000155",
+          "displayName": "Oskar Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000142",
+          "displayName": "Sarah Keller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000149",
+          "displayName": "Simon Krause"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011d",
+          "displayName": "Simon Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000130",
+          "displayName": "Sophie Albrecht"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000120",
+          "displayName": "Theresa Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013b",
+          "displayName": "Tim Horn"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000117",
+          "displayName": "Tom Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000127",
+          "displayName": "Yusuf Busch"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-00000000000b",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-04T13:00:00Z",
+      "endsAt": "2026-12-04T21:00:00Z",
+      "shiftType": "LATE",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 24,
+      "assignedHeadcount": 24,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-00000000011c",
+          "displayName": "Amelie Jäger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "displayName": "Anna Becker"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000150",
+          "displayName": "Ayla Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000124",
+          "displayName": "Ayla Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012a",
+          "displayName": "Carlotta Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "displayName": "David Wagner"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000137",
+          "displayName": "Elias Dietrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000119",
+          "displayName": "Erik Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "displayName": "Felix Weber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014d",
+          "displayName": "Florian Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000125",
+          "displayName": "Henrik Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014e",
+          "displayName": "Isabel Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000157",
+          "displayName": "Jakob Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013d",
+          "displayName": "Jan Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012f",
+          "displayName": "Jonas Schäfer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014a",
+          "displayName": "Katharina Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000128",
+          "displayName": "Melina Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013c",
+          "displayName": "Mia Möller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000139",
+          "displayName": "Milan Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000115",
+          "displayName": "Niklas Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000133",
+          "displayName": "Paul Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000116",
+          "displayName": "Sarah Köhler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000158",
+          "displayName": "Selin Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014c",
+          "displayName": "Theresa Huber"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-05T17:00:00Z",
+      "endsAt": "2026-12-06T05:00:00Z",
+      "shiftType": "NIGHT",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 24,
+      "assignedHeadcount": 24,
+      "staffingGap": 0,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000124",
+          "displayName": "Ayla Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012a",
+          "displayName": "Carlotta Maier"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000137",
+          "displayName": "Elias Dietrich"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "displayName": "Felix Weber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000121",
+          "displayName": "Florian Engel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000140",
+          "displayName": "Frieda Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000138",
+          "displayName": "Hannah König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000125",
+          "displayName": "Henrik Schmitt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000151",
+          "displayName": "Henrik Schreiber"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012b",
+          "displayName": "Jakob Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011a",
+          "displayName": "Johanna Zimmermann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000134",
+          "displayName": "Julia Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013e",
+          "displayName": "Lea Fuchs"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000123",
+          "displayName": "Matteo Krüger"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000147",
+          "displayName": "Max Schubert"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000128",
+          "displayName": "Melina Haas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000141",
+          "displayName": "Niklas Brandt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000118",
+          "displayName": "Nina Roth"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000133",
+          "displayName": "Paul Thomas"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000158",
+          "displayName": "Selin Seidel"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000130",
+          "displayName": "Sophie Albrecht"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000120",
+          "displayName": "Theresa Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000117",
+          "displayName": "Tom Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000127",
+          "displayName": "Yusuf Busch"
+        }
+      ],
+      "version": "2"
+    },
+    {
+      "id": "5e000000-0000-4000-8000-000000000007",
+      "departmentId": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "startsAt": "2026-12-06T21:00:00Z",
+      "endsAt": "2026-12-07T05:00:00Z",
+      "shiftType": "NIGHT",
+      "requiredRole": "NURSE",
+      "requiredQualification": "ICU",
+      "requiredHeadcount": 24,
+      "assignedHeadcount": 23,
+      "staffingGap": 1,
+      "assignedEmployees": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000150",
+          "displayName": "Ayla Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013a",
+          "displayName": "Emilia Winkler"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014d",
+          "displayName": "Florian Nowak"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000007",
+          "displayName": "Greta Neumann"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014e",
+          "displayName": "Isabel Stein"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000013d",
+          "displayName": "Jan Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000146",
+          "displayName": "Johanna Lorenz"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011e",
+          "displayName": "Katharina Peters"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014a",
+          "displayName": "Katharina Sauer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000132",
+          "displayName": "Laura Otto"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012d",
+          "displayName": "Lukas Frank"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000014f",
+          "displayName": "Matteo Graf"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000154",
+          "displayName": "Melina Pohl"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000136",
+          "displayName": "Nele Schröder"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000115",
+          "displayName": "Niklas Groß"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000129",
+          "displayName": "Oskar König"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000155",
+          "displayName": "Oskar Voigt"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000152",
+          "displayName": "Paula Busch"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000142",
+          "displayName": "Sarah Keller"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000012c",
+          "displayName": "Selin Sommer"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000149",
+          "displayName": "Simon Krause"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-00000000011d",
+          "displayName": "Simon Lange"
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000143",
+          "displayName": "Tom Peters"
+        }
+      ],
+      "version": "2"
+    }
+  ]
+}

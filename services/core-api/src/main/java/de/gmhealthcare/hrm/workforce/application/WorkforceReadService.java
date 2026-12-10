@@ -9,6 +9,7 @@ import de.gmhealthcare.hrm.workforce.persistence.WorkforceQueries;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +38,17 @@ public class WorkforceReadService implements WorkforceReads {
     @Override
     public List<Employee> employees(PermittedDepartments scope, UUID departmentId) {
         return queries.employees(scope, departmentId);
+    }
+
+    @Override
+    public Optional<Employee> employee(PermittedDepartments scope, UUID departmentId, UUID employeeId) {
+        return queries.employee(scope, departmentId, employeeId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Employee> employeeUnscoped(UUID employeeId) {
+        return queries.employeeById(employeeId);
     }
 
     @Override

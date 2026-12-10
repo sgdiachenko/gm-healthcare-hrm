@@ -12,6 +12,8 @@ import { ReturnTarget } from './return-target';
 
 export type AuthStatus = 'checking' | 'anonymous' | 'authenticated' | 'error' | 'signout-unconfirmed';
 export type AuthError = 'credentials' | 'csrf' | 'access' | 'unavailable' | null;
+/** Why principal-scoped state is dropped: the user signed out, the session ended, or another principal took over. */
+export type PrincipalDiscard = 'signed-out' | 'session-ended' | 'replaced';
 
 /** The only query that survives a principal change. Every other query is principal-scoped. */
 export const authSessionKey = ['auth', 'session'] as const;
@@ -45,6 +47,7 @@ export class AuthSession {
   /** Bumped by every login, logout, restore, clear and principal change; late answers of an earlier epoch are ignored. */
   private epoch = 0;
   private csrfReady = false;
+  private readonly discardListeners = new Set<(cause: PrincipalDiscard) => void>();
 
   constructor() {
     // Another tab or browser can end or replace this cookie session; re-read it when this tab becomes active.
@@ -100,6 +103,7 @@ export class AuthSession {
     const previous = this.principal();
     if (previous && !samePrincipal(previous, next)) {
       this.epoch += 1;
+      this.discard('replaced');
       this.clearPrincipal({ resetActive: true });
     }
     else if (!previous) this.clearPrincipal();
@@ -131,7 +135,8 @@ export class AuthSession {
   async login(username: string, password: string): Promise<boolean> {
     if (this.busy()) return false;
     this.newEpoch();
-    this.busy.set(true); this.error.set(null);
+    // An earlier failure stays on screen until this attempt has its answer, so that the form does not move.
+    this.busy.set(true);
     try {
       if (!this.csrfReady) await this.csrf();
       await firstValueFrom(this.client.login({ username, password }, {
@@ -141,6 +146,7 @@ export class AuthSession {
       this.csrfReady = false;
       await this.csrf();
       await this.readSession();
+      this.error.set(null);
       return true;
     } catch (error) {
       const code = this.code(error);
@@ -160,6 +166,7 @@ export class AuthSession {
     this.newEpoch();
     this.busy.set(true);
     this.returnTarget.discard();
+    this.discard('signed-out');
     this.clearPrincipal(); this.status.set('signout-unconfirmed');
     try {
       if (!this.csrfReady) await this.csrf();
@@ -192,6 +199,18 @@ export class AuthSession {
     else { this.error.set('unavailable'); this.status.set('error'); }
   }
 
+  /** Lets a feature drop what it holds for the principal outside the query cache; returns the way to stop listening. */
+  onPrincipalDiscard(listener: (cause: PrincipalDiscard) => void): () => void {
+    this.discardListeners.add(listener);
+    return () => this.discardListeners.delete(listener);
+  }
+
+  /** A rejected write left a stale CSRF token behind; the next write needs a new one. A failure shows with that write. */
+  async refreshCsrf(): Promise<void> {
+    this.csrfReady = false;
+    try { await this.csrf(); } catch { /* read again before the next sign-in or sign-out */ }
+  }
+
   /** Identifies the authentication state a request was sent under. */
   authEpoch(): number { return this.epoch; }
 
@@ -218,7 +237,8 @@ export class AuthSession {
     void this.announcer.announce('');
     this.queryClient.setQueryData<Session | null>(authSessionKey, null);
   }
-  private clear(): void { this.newEpoch(); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }
+  private clear(): void { this.newEpoch(); this.discard('session-ended'); this.clearPrincipal(); this.status.set('anonymous'); this.error.set(null); }
+  private discard(cause: PrincipalDiscard): void { for (const listener of this.discardListeners) listener(cause); }
   private code(error: unknown): string | undefined {
     if (!(error instanceof HttpErrorResponse)) return undefined;
     const body = error.error as { code?: unknown } | null;

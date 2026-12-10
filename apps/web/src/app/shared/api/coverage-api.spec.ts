@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ICU, NIGHT, icuShifts, icuWorkload, nightCandidates } from './examples.testing';
-import { CoverageApi } from './coverage-api';
+import { CONFIRM_TIMEOUT_MS, CoverageApi, READ_TIMEOUT_MS } from './coverage-api';
 
 const WEEK = '2026-11-30';
 
@@ -47,7 +48,7 @@ describe('coverage reads (SPEC-04-AC-107, -116)', () => {
   it('tells a missing resource, a mock miss and an unavailable service apart and keeps only a short reference', async () => {
     const problem = { code: 'RESOURCE_NOT_FOUND', detail: 'secret detail', traceId: '4bf92f3577b34da6a3ce929d0e0e4736' };
     expect(await answer(api.shifts(ICU, WEEK), problem, { status: 404, statusText: 'Not Found' }))
-      .toEqual({ failure: expect.objectContaining({ kind: 'not-found', supportReference: '4bf92f35' }) });
+      .toEqual({ failure: expect.objectContaining({ kind: 'not-found', supportReference: '4bf92f3577b34da6a3ce929d0e0e4736', status: 404 }) });
     expect(await answer(api.shifts(ICU, WEEK), problem, { status: 404, statusText: 'Not Found', headers: { 'X-HRM-Mock-Miss': 'no-matching-example' } }))
       .toEqual({ failure: expect.objectContaining({ kind: 'not-in-mock' }) });
     const failed = await answer(api.shifts(ICU, WEEK), problem, { status: 503, statusText: 'Service Unavailable' });
@@ -70,5 +71,61 @@ describe('coverage reads (SPEC-04-AC-107, -116)', () => {
     controller.abort();
     expect(await api.shifts(ICU, WEEK, controller.signal).then(() => 'answered', () => 'rejected')).toBe('rejected');
     http.expectNone(() => true);
+  });
+});
+
+describe('confirmation calls (SPEC-05-AC-41, -58, -59, NFR-2)', () => {
+  let api: CoverageApi;
+  let http: HttpTestingController;
+  const command = { assignmentId: '7a000000-0000-4000-8000-000000000001', employeeId: 'a1000000-0000-4000-8000-000000000001', expectedShiftVersion: '3' };
+  const receipt = { assignmentId: command.assignmentId, shiftId: NIGHT, employeeId: command.employeeId, confirmedAt: '2026-11-29T10:00:00Z' };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(CoverageApi);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => { http.verify(); vi.useRealTimers(); });
+
+  it('posts the command once and returns the validated receipt with its status', async () => {
+    const pending = api.confirmAssignment(NIGHT, command);
+    const request = http.expectOne(`/api/v1/shifts/${NIGHT}/assignments`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(command);
+    request.flush(receipt, { status: 201, statusText: 'Created' });
+    expect(await pending).toEqual({ status: 201, receipt });
+  });
+
+  it('gives no receipt for a 2xx body that fails its schema', async () => {
+    const pending = api.assignment(NIGHT, command.assignmentId);
+    http.expectOne(() => true).flush({ assignmentId: 'x' });
+    expect(await pending).toEqual({ status: 200 });
+  });
+
+  it('keeps the code, reasons and trace ID of a problem and nothing of its detail', async () => {
+    const pending = api.confirmAssignment(NIGHT, command);
+    http.expectOne(() => true).flush(
+      { type: 'about:blank', title: 'Conflict', status: 409, detail: 'secret detail', code: 'CANDIDATE_INELIGIBLE', reasonCodes: ['REST_VIOLATION'], traceId: '4bf92f3577b34da6a3ce929d0e0e4736' },
+      { status: 409, statusText: 'Conflict' });
+    expect(await pending).toEqual({ status: 409, code: 'CANDIDATE_INELIGIBLE', reasonCodes: ['REST_VIOLATION'], traceId: '4bf92f3577b34da6a3ce929d0e0e4736' });
+  });
+
+  it.each([
+    ['the write', CONFIRM_TIMEOUT_MS, () => api.confirmAssignment(NIGHT, command)],
+    ['the reconciliation read', READ_TIMEOUT_MS, () => api.assignment(NIGHT, command.assignmentId)],
+  ])('gives %s up after its timeout and reports no response', async (_name, timeout, call) => {
+    vi.useFakeTimers();
+    let answer: unknown;
+    void call().then((value) => (answer = value));
+    const request = http.expectOne(() => true);
+    await vi.advanceTimersByTimeAsync(timeout - 1);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toEqual({ status: 0 });
+    expect(request.cancelled).toBe(true);
+  });
+
+  it('names the two timeouts', () => {
+    expect([CONFIRM_TIMEOUT_MS, READ_TIMEOUT_MS]).toEqual([15_000, 10_000]);
   });
 });

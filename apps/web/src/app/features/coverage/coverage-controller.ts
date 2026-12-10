@@ -11,6 +11,9 @@ import { coverageKeys, coverageQueries } from './coverage-queries';
 import { QueryState, RegionView, queryRegion, regionView } from './region-view';
 import { overLimitIds } from './workload-view';
 import { UrlSelection, selectedDepartment, selectedShift, selectedWeek } from './selection';
+import { NavigationLock } from '../../shared/layout/navigation-lock';
+import { notificationLine } from './confirm/confirm-model';
+import { Notifications } from './ui/notifications';
 
 export type PageState = 'loading' | 'error' | 'not-available' | 'not-in-mock' | 'no-department' | 'ready';
 /** Agreement of the candidate list with the listed shift version (SPEC-04-AC-77, -78). */
@@ -28,6 +31,8 @@ export class CoverageController {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthSession);
+  private readonly lock = inject(NavigationLock);
+  private readonly notifications = inject(Notifications);
   private readonly demoWeek = inject(DEMO_WEEK);
   private readonly queryClient = inject(QueryClient);
 
@@ -48,6 +53,10 @@ export class CoverageController {
   /** Set by the view: candidates are not read below the full version, team names only while team hours is shown. */
   readonly candidatesWanted = signal(true);
   readonly teamHoursShown = signal(false);
+  /** Set by the confirmation window: while it is open, it owns the reads and says what changed (SPEC-05-AC-73). */
+  readonly confirmOpen = signal(false);
+  /** A shift this client has just written, whose candidates still carry the version before the write (ADR-0011). */
+  private readonly written = signal<{ readonly shiftId: string; readonly from: string } | undefined>(undefined);
 
   readonly departments = injectQuery(() => {
     const userId = this.userId();
@@ -156,7 +165,7 @@ export class CoverageController {
       return kindOf(this.departments.error()) === 'not-in-mock' ? 'not-in-mock' : 'error';
     }
     if (department.state === 'none-permitted') return 'no-department';
-    if (department.state === 'not-permitted' || this.shiftSelection().state === 'unknown') return 'not-available';
+    if (department.state === 'not-permitted') return 'not-available';
     const failures = [this.shifts.error(), this.workload.error(), this.candidates.error(), this.employees.error()].map(kindOf);
     if (failures.includes('not-found') || this.refusedDirectories().has(this.departmentKey())) return 'not-available';
     return 'ready';
@@ -187,10 +196,16 @@ export class CoverageController {
   private readonly chosenCandidate = linkedSignal<string, string | null>({ source: this.selectionKey, computation: () => null });
 
   private readonly versionPhase = linkedSignal<string, VersionState>({ source: this.selectionKey, computation: () => 'ok' });
+  /** The candidates are those from before this client's own write; nobody can be chosen from them. */
+  readonly awaitingCandidates = computed(() => {
+    const written = this.written(), shift = this.shift(), candidates = this.candidates.data();
+    return !!written && shift?.id === written.shiftId && candidates?.shiftId === written.shiftId
+      && candidates.shiftVersion === written.from && shift.version === String(BigInt(written.from) + 1n);
+  });
   private readonly versionsDiffer = computed(() => {
     const shift = this.shift(), candidates = this.candidates.data();
     if (!shift || !candidates || candidates.shiftId !== shift.id) return false;
-    if (candidates.shiftVersion !== shift.version) return true;
+    if (candidates.shiftVersion !== shift.version) return !this.awaitingCandidates();
     // An assigned employee missing from the candidates is the same kind of inconsistency (AC-259).
     const known = new Set(candidates.candidates.map((candidate) => candidate.employee.id));
     return shift.assignedEmployees.some((employee) => !known.has(employee.id));
@@ -199,8 +214,10 @@ export class CoverageController {
 
   readonly candidateId = computed(() => (this.versionState() === 'ok' ? this.chosenCandidate() : null));
 
-  /** The shift the loaded week confirmed last, so that its disappearance clears the selection (AC-80). */
-  private confirmed: string | null = null;
+  /** The shift the loaded week confirmed last, so that its disappearance can be named (AC-80, AC-119). */
+  private confirmed: { readonly key: string; readonly shift: ShiftSummary } | null = null;
+  /** The selection already dropped, so that a second read before the URL has changed says nothing again. */
+  private dropped: string | null = null;
 
   /** The weeks the user has been shown (shifts and workload together). Others are not kept in the cache (AC-379). */
   private readonly seenWeeks = new Set<string>();
@@ -275,16 +292,15 @@ export class CoverageController {
       untracked(() => this.write({ department, week, shift: url.shift }));
     });
     effect(() => {
-      const selection = this.shiftSelection(), key = this.selectionKey();
-      if (selection.state === 'selected') this.confirmed = key;
-      else if (selection.state === 'unknown' && this.confirmed === key) {
-        this.confirmed = null;
-        untracked(() => this.selectShift(null));
-      }
+      const selection = this.shiftSelection(), key = this.selectionKey(), held = this.lock.held();
+      if (selection.state === 'selected') this.confirmed = { key, shift: selection.shift };
+      if (selection.state !== 'unknown') this.dropped = null;
+      // While a write holds the page the URL cannot change; this runs again when it is released.
+      else if (!held && this.dropped !== key) untracked(() => this.dropShift(key));
     });
     // A version mismatch refetches both reads once; a mismatch that stays is a data change (AC-77, -78).
     effect(() => {
-      if (!this.versionsDiffer() || this.shifts.isFetching() || this.candidates.isFetching()) return;
+      if (this.confirmOpen() || !this.versionsDiffer() || this.shifts.isFetching() || this.candidates.isFetching()) return;
       untracked(() => {
         if (this.versionPhase() === 'ok') void this.reconcile();
       });
@@ -293,6 +309,38 @@ export class CoverageController {
       if (!this.versionsDiffer() && !this.shifts.isFetching() && !this.candidates.isFetching()) {
         untracked(() => this.versionPhase.set('ok'));
       }
+    });
+  }
+
+  /** A shift that left the week while the confirmation window was open. */
+  private leftBehindWindow: Parameters<typeof notificationLine>[0] | undefined;
+
+  /** A shift the selected week does not hold leaves the URL; the week stays, and a warning says why (AC-119). */
+  private dropShift(key: string): void {
+    this.dropped = key;
+    const seen = this.confirmed?.key === key ? this.confirmed.shift : undefined;
+    this.selectShift(null);
+    // No notification over an open window; it is said when the window closes.
+    if (this.confirmOpen()) {
+      this.leftBehindWindow = seen;
+      return;
+    }
+    this.warnNotAvailable(seen);
+  }
+
+  /** The window has closed: says that its shift left the week meanwhile, unless the window said so itself (AC-119). */
+  confirmationClosed(said: boolean): void {
+    const shift = this.leftBehindWindow;
+    this.leftBehindWindow = undefined;
+    if (shift && !said) this.warnNotAvailable(shift);
+  }
+
+  private warnNotAvailable(seen: Parameters<typeof notificationLine>[0] | undefined): void {
+    this.notifications.add({
+      tone: 'warning',
+      ...(seen ? { title: 'This shift is no longer available', line: notificationLine(seen) }
+        : { title: 'Shift not available', line: 'The shift in this link is not available.' }),
+      resultVisible: signal(false),
     });
   }
 
@@ -324,8 +372,14 @@ export class CoverageController {
     this.write({ department: this.url().department, week: this.week(), shift });
   }
 
+  /** A choice needs agreeing versions; clearing it is always possible. */
   selectCandidate(employeeId: string | null): void {
-    if (this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+    if (employeeId === null || this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+  }
+
+  /** Called before a committed assignment is written into the shift of version `from`. */
+  expectNewVersion(shiftId: string, from: string): void {
+    this.written.set({ shiftId, from });
   }
 
   /** Leaves the not-available state: the permitted list is read again and no cached refusal is reused. */

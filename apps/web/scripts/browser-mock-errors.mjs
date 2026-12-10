@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
+/** SPEC-02-AC-60: every refusal is the shared error message, with the title and text of the R4 table. */
+async function refusal(page, title, text) {
+  const message = page.locator('app-inline-message', { hasText: title });
+  await message.waitFor();
+  assert.deepEqual(await message.evaluate((host) => {
+    const css = (element) => getComputedStyle(element);
+    const heading = host.querySelector('b');
+    const body = host.querySelector('.text');
+    const icon = host.querySelector('svg').getBoundingClientRect();
+    return {
+      role: host.getAttribute('role'),
+      title: heading.textContent,
+      text: body.textContent,
+      icon: [icon.width, icon.height],
+      heading: [css(heading).fontSize, css(heading).lineHeight, css(heading).color],
+      body: [css(body).fontSize, css(body).lineHeight, css(body).color],
+      box: [css(host).borderTopWidth, css(host).borderTopColor, css(host).backgroundColor, css(host).borderTopLeftRadius],
+    };
+  }), {
+    role: 'alert', title, text, icon: [18, 18],
+    heading: ['14px', '20px', 'rgb(23, 35, 52)'],
+    body: ['13px', '18px', 'rgb(51, 66, 86)'],
+    box: ['1px', 'rgb(245, 194, 189)', 'rgb(254, 243, 242)', '8px'],
+  });
+}
+
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
@@ -52,13 +78,21 @@ try {
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.getByText('Your security token expired.').waitFor();
+  await refusal(page, 'Your security token expired', 'It has been refreshed. Select Sign in to retry.');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'server feedback must not move keyboard focus');
   assert.equal(await page.locator('app-coverage-page').count(), 0);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const submitButton = page.locator('button.primary-button');
+  const placed = await submitButton.boundingBox();
+  const note = await page.locator('.demo-note').boundingBox();
+  await submitButton.dblclick();
   await pendingLogin;
   assert.equal(await page.getByRole('button', { name: 'Signing in…' }).isDisabled(), true);
-  await page.getByRole('status').getByText('Signing in. Please wait.').waitFor();
+  await page.locator('form [role=status]').getByText('Signing in…').waitFor({ state: 'attached' });
+  // Nothing moves: the pending state is only in the button, and the earlier failure stays until the answer.
+  assert.deepEqual(await submitButton.boundingBox(), placed, 'the button must not move');
+  assert.deepEqual(await page.locator('.demo-note').boundingBox(), note, 'nothing below it must move');
+  assert.equal(await page.getByText('Your security token expired').count(), 1);
+  await submitButton.click({ force: true });
   await page.getByLabel('Password', { exact: true }).press('Enter');
   assert.equal(pendingLoginCount, 1, 'pending sign-in must not send a second POST');
   releasePendingLogin();
@@ -76,13 +110,18 @@ try {
   const faultContext = await browser.newContext({ serviceWorkers: 'block' });
   const faultPage = await faultContext.newPage();
   let sessionFails = true;
+  const refusals = [
+    { status: 401, json: { code: 'AUTHENTICATION_FAILED' } },
+    { status: 403, json: { code: 'ACCESS_DENIED' } },
+    { status: 503, json: { code: 'SERVICE_TEMPORARILY_UNAVAILABLE' } },
+  ];
   await faultPage.route('**/api/v1/auth/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/csrf')) await route.fulfill({ status: 204 });
     else if (path.endsWith('/session')) {
       if (sessionFails) { sessionFails = false; await route.fulfill({ status: 503, json: { code: 'SERVICE_TEMPORARILY_UNAVAILABLE' } }); }
       else await route.fulfill({ status: 401, json: { code: 'AUTHENTICATION_REQUIRED' } });
-    } else if (path.endsWith('/login')) await route.fulfill({ status: 503, json: { code: 'SERVICE_TEMPORARILY_UNAVAILABLE' } });
+    } else if (path.endsWith('/login')) await route.fulfill(refusals.shift());
     else await route.abort();
   });
   await faultPage.goto(process.env.HRM_LIVE_URL ?? 'http://127.0.0.1:4201/coverage');
@@ -91,10 +130,17 @@ try {
   await faultPage.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
   await faultPage.getByLabel('Username').fill('mara');
   await faultPage.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
-  await faultPage.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await faultPage.getByText('Your sign-in status could not be confirmed.').waitFor();
+  const signIn = faultPage.getByRole('button', { name: 'Sign in', exact: true });
+  await signIn.click();
+  await refusal(faultPage, 'Sign-in failed', 'Check your username and password, then try again.');
+  await signIn.click();
+  await refusal(faultPage, 'Access denied', 'Sign-in is not allowed. Contact your administrator if you need access.');
+  await signIn.click();
+  await refusal(faultPage, 'The service is unavailable', 'Your sign-in status could not be confirmed.');
   await faultPage.getByRole('button', { name: 'Retry' }).click();
   await faultPage.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  assert.equal(await faultPage.getByLabel('Username').inputValue(), 'mara', 'AC-62: the username stays after Retry');
+  assert.equal(await faultPage.getByLabel('Password', { exact: true }).inputValue(), 'demo-pass-2026', 'AC-62: the password stays after Retry');
   await faultContext.close();
   console.log('Browser mock errors passed: bootstrap, session and login faults; CSRF retry, pending guard, uncertain logout route protection, 320px reflow.');
 } finally { await browser.close(); }

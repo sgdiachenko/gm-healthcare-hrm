@@ -1,17 +1,35 @@
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { berlinWeekStart } from '../time/berlin';
 import { GMHealthcareHRMAPIService } from './generated/client/hrm-api';
-import type { CandidateResponse, DepartmentSummary, EmployeeSummary, ShiftSummary, WorkloadResponse } from './generated/client/model';
+import type { AssignmentCommand, AssignmentReceipt, CandidateResponse, DepartmentSummary, EmployeeSummary, ReasonCode, ShiftSummary, WorkloadResponse } from './generated/client/model';
 import {
-  GetDepartmentWorkload200Response, GetShiftCandidates200Response, ListDepartmentEmployees200Response,
+  ConfirmAssignment201Response, ConfirmAssignment409Response, GetAssignment200Response, GetDepartmentWorkload200Response, GetShiftCandidates200Response, ListDepartmentEmployees200Response,
   ListDepartmentShifts200Response, ListDepartments200Response,
 } from './generated/zod/hrm-api.zod';
-import { ReadFailure, toReadFailure } from './read-failure';
+import { ReadFailure, toReadFailure, traceIdOf } from './read-failure';
 
 export type {
-  AssignedEmployee, Candidate, CandidateResponse, DepartmentSummary, EmployeeSummary, EmployeeWorkload, ReasonCode, ShiftSummary, WeeklyWorkload, WorkloadResponse,
+  AssignedEmployee, AssignmentCommand, AssignmentReceipt, Candidate, CandidateResponse, DepartmentSummary, EmployeeSummary, EmployeeWorkload, ReasonCode, ShiftSummary, WeeklyWorkload, WorkloadResponse,
 } from './generated/client/model';
+
+/** The write is given up after this long; its outcome is then unknown (SPEC-05-NFR-2). */
+export const CONFIRM_TIMEOUT_MS = 15_000;
+/** The reconciliation read and each update of the figures after a conflict (SPEC-05-NFR-2). */
+export const READ_TIMEOUT_MS = 10_000;
+
+/**
+ * What came back for a confirmation or its reconciliation read. `status` 0 means no response (network failure or time
+ * out). A receipt is present only for a 2xx body that passes its schema. No problem detail is kept.
+ */
+export interface AssignmentAnswer {
+  readonly status: number;
+  readonly receipt?: AssignmentReceipt;
+  readonly code?: string;
+  readonly reasonCodes?: readonly ReasonCode[];
+  readonly traceId?: string;
+}
 
 interface Schema { safeParse(value: unknown): { success: boolean; data?: unknown } }
 
@@ -50,6 +68,34 @@ export class CoverageApi {
     return employees;
   }
 
+  confirmAssignment(shiftId: string, command: AssignmentCommand): Promise<AssignmentAnswer> {
+    return this.answer(this.client.confirmAssignment(shiftId, command, { observe: 'response' }), ConfirmAssignment201Response, CONFIRM_TIMEOUT_MS);
+  }
+
+  assignment(shiftId: string, assignmentId: string): Promise<AssignmentAnswer> {
+    return this.answer(this.client.getAssignment(shiftId, assignmentId, { observe: 'response' }), GetAssignment200Response, READ_TIMEOUT_MS);
+  }
+
+  private async answer(request: Observable<HttpResponse<unknown>>, schema: Schema, timeoutMs: number): Promise<AssignmentAnswer> {
+    try {
+      const response = await withTimeout(timeoutMs, undefined, (signal) => firstValueFrom(abortable(request, signal)));
+      const parsed = schema.safeParse(response.body);
+      return { status: response.status, ...(parsed.success ? { receipt: parsed.data as AssignmentReceipt } : {}) };
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse)) return { status: 0 };
+      // Angular reports a 2xx body that is not JSON as an error with that status.
+      const problem = ConfirmAssignment409Response.safeParse(error.error);
+      const body = (error.error ?? {}) as { code?: unknown };
+      const traceId = traceIdOf(error.error);
+      return {
+        status: error.status,
+        ...(typeof body.code === 'string' ? { code: body.code } : {}),
+        ...(problem.success && problem.data.reasonCodes ? { reasonCodes: problem.data.reasonCodes as ReasonCode[] } : {}),
+        ...(traceId ? { traceId } : {}),
+      };
+    }
+  }
+
   private async read<T>(request: Observable<unknown>, schema: Schema, signal?: AbortSignal): Promise<T> {
     let body: unknown;
     try {
@@ -76,6 +122,21 @@ function abortable<T>(request: Observable<T>, signal: AbortSignal | undefined): 
     signal.addEventListener('abort', abort, { once: true });
     return () => { signal.removeEventListener('abort', abort); subscription.unsubscribe(); };
   });
+}
+
+/** Runs a request with a signal that aborts after `timeoutMs`, or earlier with `outer`. */
+export async function withTimeout<T>(timeoutMs: number, outer: AbortSignal | undefined, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = setTimeout(abort, timeoutMs);
+  if (outer?.aborted) abort();
+  else outer?.addEventListener('abort', abort, { once: true });
+  try {
+    return await run(controller.signal);
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', abort);
+  }
 }
 
 function require(condition: boolean): asserts condition {

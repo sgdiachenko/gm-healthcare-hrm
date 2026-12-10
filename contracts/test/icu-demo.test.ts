@@ -103,7 +103,7 @@ describe('ICU demo dataset', () => {
   it('every candidate example lists all 96 employees; the week-boundary one has a single workload entry', () => {
     const examples = buildExamples();
     const names = Object.keys(examples).filter((n) => n.startsWith('Candidates'));
-    expect(names).toHaveLength(7);
+    expect(names).toHaveLength(11);
     for (const n of names) expect((examples[n]!.value as { candidates: unknown[] }).candidates).toHaveLength(96);
     for (const c of (examples['CandidatesWeekBoundary']!.value as { candidates: Array<{ workloadByWeek: unknown[] }> }).candidates) expect(c.workloadByWeek).toHaveLength(1);
   });

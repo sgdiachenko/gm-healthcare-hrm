@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, model, viewChild } from '@angular/core';
 import { queryOf } from '../search';
-import { Icon } from './icon';
+import { Icon } from '../../../shared/ui/icon';
 
 let next = 0;
 

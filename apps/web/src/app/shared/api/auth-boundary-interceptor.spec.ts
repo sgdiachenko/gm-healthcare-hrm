@@ -51,4 +51,21 @@ describe('authenticated API boundary', () => {
     expect(auth.error()).toBeNull();
     expect(auth.principal()?.displayName).toBe('Mara Klein (demo)');
   });
+
+  it.each(['CSRF_INVALID', 'ACCESS_DENIED'])('leaves a write refused with %s to the code that sent it (SPEC-05-AC-56)', (code) => {
+    const auth = TestBed.inject(AuthSession);
+    auth.status.set('authenticated');
+    TestBed.inject(HttpClient).post('/api/v1/shifts/x/assignments', {}).subscribe({ error: () => {} });
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/shifts/x/assignments').flush({ code }, { status: 403, statusText: 'Forbidden' });
+    expect(auth.status()).toBe('authenticated');
+    expect(auth.error()).toBeNull();
+  });
+
+  it('ends the session on a write answered 401 (SPEC-05-AC-57)', () => {
+    const auth = TestBed.inject(AuthSession);
+    auth.status.set('authenticated');
+    TestBed.inject(HttpClient).post('/api/v1/shifts/x/assignments', {}).subscribe({ error: () => {} });
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/shifts/x/assignments').flush({ code: 'AUTHENTICATION_REQUIRED' }, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.status()).toBe('anonymous');
+  });
 });

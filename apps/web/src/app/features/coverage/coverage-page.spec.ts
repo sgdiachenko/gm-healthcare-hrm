@@ -62,7 +62,7 @@ describe('coverage page frame and states (S9)', () => {
     const alert = m.q('app-calendar-region [role=alert]')!;
     expect(text(alert)).toContain('The weekly shift plan did not load');
     expect(text(alert)).toContain('Support reference: ab12cd34');
-    expect([...alert.querySelectorAll('p, button')].map((n) => n.tagName)).toEqual(['P', 'P', 'BUTTON', 'P']);
+    expect([...alert.querySelectorAll('p, button:not(app-support-reference button), app-support-reference')].map((n) => n.tagName)).toEqual(['P', 'P', 'BUTTON', 'APP-SUPPORT-REFERENCE']);
     await m.until(() => expect(text(m.q('app-week-summary'))).toContain('planned, not worked'));
     expect(text(m.q('app-week-summary'))).toContain('Not shown');
     expect(text(m.q('app-week-summary'))).toContain('Shift figures are not shown.');

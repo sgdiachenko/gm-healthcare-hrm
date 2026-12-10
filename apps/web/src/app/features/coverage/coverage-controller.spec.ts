@@ -1,3 +1,5 @@
+import { NavigationLock } from '../../shared/layout/navigation-lock';
+import { Notifications } from './ui/notifications';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -126,10 +128,28 @@ describe('coverage controller', () => {
     expect(controller.shiftSelection().state).toBe('unresolved');
   });
 
-  it.each(['5e000000-0000-4000-8000-0000000000ee', 'nonsense'])('treats the unknown shift %s as not available (AC-119)', async (shift) => {
-    const { controller, until } = await open(`/coverage?department=${ICU}&week=${WEEK}&shift=${shift}`);
-    await until(() => expect(controller.page()).toBe('not-available'));
+  it.each(['5e000000-0000-4000-8000-0000000000ee', 'nonsense'])('shows the week, drops the unknown shift %s from the URL and says so once (AC-119)', async (shift) => {
+    const { controller, query, until } = await open(`/coverage?department=${ICU}&week=${WEEK}&shift=${shift}`);
+    await until(() => expect(query()['shift']).toBeUndefined());
+    expect(controller.page()).toBe('ready');
+    expect(query()).toMatchObject({ department: ICU, week: WEEK });
+    expect(TestBed.inject(Notifications).all().map((n) => [n.tone, n.title, n.line])).toEqual([['warning', 'Shift not available', 'The shift in this link is not available.']]);
     expect(api.candidates).not.toHaveBeenCalled();
+  });
+
+  it('names the shift that a refetched week no longer holds, and waits while a write holds the page (AC-80, AC-119)', async () => {
+    const { controller, query, until } = await open(`/coverage?department=${ICU}&week=${WEEK}&shift=${NIGHT}`);
+    await until(() => expect(controller.shiftSelection().state).toBe('selected'));
+    const lock = TestBed.inject(NavigationLock);
+    lock.held.set(true);
+    api.shifts.mockResolvedValue(icuShifts.filter((s) => s.id !== NIGHT));
+    await controller.shifts.refetch();
+    await until(() => expect(controller.shiftSelection().state).toBe('unknown'));
+    expect(query()['shift']).toBe(NIGHT);
+    expect(TestBed.inject(Notifications).all()).toEqual([]);
+    lock.held.set(false);
+    await until(() => expect(query()['shift']).toBeUndefined());
+    expect(TestBed.inject(Notifications).all().map((n) => [n.title, n.line])).toEqual([['This shift is no longer available', 'Night shift, Mon 30 Nov, 22:00–06:00 CET']]);
   });
 
   it('asks nothing about a department outside the list, and shows no-department for an empty one (AC-44, -46)', async () => {

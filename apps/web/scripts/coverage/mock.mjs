@@ -15,9 +15,12 @@ async function chooseDepartment(page, id) {
 }
 
 /** Signs in on the mock, opens coverage from the landing page and selects the ICU. */
-async function coverage({ width = 1280, height = 800, exampleSet = 'default', department = ICU } = {}) {
+async function coverage({ width = 1280, height = 800, exampleSet = 'default', department = ICU, scenarios } = {}) {
   const context = await browser.newContext({ viewport: { width, height } });
-  await context.addInitScript((set) => localStorage.setItem('hrm.mockExampleSet', set), exampleSet);
+  await context.addInitScript(([set, answers]) => {
+    localStorage.setItem('hrm.mockExampleSet', set);
+    if (answers) localStorage.setItem('hrm.mockScenarios', JSON.stringify(answers));
+  }, [exampleSet, scenarios]);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.goto(base);
@@ -111,6 +114,34 @@ await check(['SPEC-03-AC-50', 'SPEC-03-AC-67'], 'shell controls in page order wi
     order.push(await page.evaluate(() => { const e = document.activeElement; return e.classList.contains('skip') ? 'skip' : e.classList.contains('brand') ? 'logo' : e.classList.contains('pill') ? 'pill' : e.classList.contains('signout') ? 'signout' : e.tagName; }));
   }
   assert.deepEqual(order, ['skip', 'logo', 'pill', 'signout']);
+}));
+
+/** Chooses Anna Becker for the Monday night shift and activates "Confirm assignment". */
+async function confirmAnna(page) {
+  await page.locator(`[data-shift-id="${shiftId('1')}"]`).click();
+  await page.locator('#tab-candidates').click();
+  await page.getByRole('radio', { name: /Anna Becker/ }).check();
+  await page.getByRole('button', { name: 'Review assignment', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm assignment' }).click();
+}
+await check(['SPEC-05-AC-45', 'SPEC-05-AC-68'], 'a mock confirmation succeeds, moves the week reads to the after-state, and only the header pill says mock', () => scene({}, async (page) => {
+  await page.locator('app-shift-element').first().waitFor();
+  await confirmAnna(page);
+  await page.getByText('Anna Becker is assigned').waitFor();
+  await page.locator('app-week-summary .val', { hasText: '243' }).waitFor();
+  await page.locator('#tab-assigned').filter({ hasText: '3' }).waitFor();
+  assert.equal(await text(page.locator('header app-mock-pill .pill')), 'Mock data');
+  assert.doesNotMatch(await text(page.locator('main')), /\bmock\b/i);
+}));
+await check(['SPEC-05-AC-59', 'SPEC-05-AC-61', 'SPEC-05-AC-63'], 'a confirmation that never answers is checked after 15 s and offers "Try again"', () => scene({ scenarios: { confirmAssignment: 'never-answers', getAssignment: '404:resourceNotFound' } }, async (page) => {
+  await page.locator('app-shift-element').first().waitFor();
+  const started = Date.now();
+  await confirmAnna(page);
+  await page.getByText('This is taking longer than usual.').waitFor({ timeout: 13000 });
+  await page.getByText('The assignment was not found yet').waitFor({ timeout: 10000 });
+  assert.ok(Date.now() - started >= 15000, 'not before the 15 s wait');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByText('Saving the assignment').waitFor();
 }));
 
 await browser.close();

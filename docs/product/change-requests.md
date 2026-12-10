@@ -26,6 +26,8 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 | CR-002 | Demo seed scale of the ICU department | OPT-FR-01 (synthetic target) | Verified 2026-12-06 (PR #14) | v0.2.2 |
 | CR-003 | A shift and all its hours belong to the week it starts in | BR-007, BR-010, AC-019 | Verified, read side 2026-12-06 (PR #14); write side and optimization open | v0.2.3 |
 | CR-004 | Shift planning: shift templates and required staff per day | new FR, BR-002 | Draft | - |
+| CR-005 | Session time limits and a warning before the session ends | FR-007, AC-018 (session); new AC | Draft | - |
+| CR-006 | Remove a confirmed assignment | Product scope item 5, BR-003, BR-008, BR-009, BR-010; new FR and AC | Draft | - |
 
 ## Entries
 
@@ -67,8 +69,31 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Current behavior (approved IDs and text): BR-002 — a shift has a valid interval, one required role, one qualification requirement and a positive headcount. No approved requirement lets a user create or change shifts; the first slice excludes full roster generation beyond filling existing gaps.
 - Proposed behavior (to be refined): a separate planning screen where an authorized manager defines shift templates (type, interval, role, qualification) and the required headcount per day, and creates the shifts of a week from them. Filling people stays in shift coverage. Open: roles allowed to plan, copying a week, changing or removing a shift that already has assignments, audit, optimization behaviour.
 - Open design question: whether coverage should treat unplanned weeks differently once planning exists, for example offering "Plan this week", while the calendar keeps its place.
+- Addition of 2026-12-09 (SPEC-05 working session): the owner proposed changing the required headcount of one shift directly in shift coverage, from a control next to the shift heading in the panel. Open: one shift or the template for that day; allowed roles; a value below the number of people already assigned; the shift `version` and the review-and-confirm window of SPEC-05; audit and a reason; legal minimums. Design note: an edit action next to the "assigned / required" figure, not a settings (gear) icon, which reads as settings for the whole screen.
 - Research note: in German hospitals the required staffing per shift is usually set by ward management together with nursing management, within legal minimums (PpUGV for some areas); not legal advice, current ratios not verified.
 - Impacted FR / BR / AC and contract operations: new FR and AC; BR-002; new contract operations. Not part of the manual shift coverage or the first optimization slice.
 - Decision: pending
-- Notion page and revision: private draft page "CR-004 — Shift planning: shift templates and required staff per day" (https://app.notion.com/p/42cf4f9ac80e813393b7dfae87dab91a)
+- Notion page and revision: private draft page "CR-004 — Shift planning: shift templates and required staff per day" (https://app.notion.com/p/42cf4f9ac80e813393b7dfae87dab91a); section "Addition of 2026-12-09" added the same day
+- New snapshot: none · Spec: none yet
+
+### CR-005 — Session time limits and a warning before the session ends
+- Author / role: Product owner's request in the SPEC-05 working session of 2026-12-07, drafted with Claude.
+- Reason: the application sets no session lifetime of its own. A session ends after a period without requests with no warning, so a manager who spends long on one screen meets sign-in on the next action; a session that keeps receiving requests never ends.
+- Current behavior (approved IDs and text): no approved row sets a session lifetime or a warning. `services/core-api/src/main/resources/application.yaml` sets only cookie attributes under `server.servlet.session`, so the Spring Boot default idle timeout of 30 minutes applies (every request renews it) and there is no absolute limit. After expiry the next protected request answers 401 `AUTHENTICATION_REQUIRED` and the client clears principal-scoped state and shows sign-in with the return URL (ADR-0006, SPEC-02-AC-43, SPEC-04-AC-110).
+- Proposed behavior (to be refined): an explicit idle timeout and an absolute session lifetime of about one working shift (8–10 h), both typed configuration; before the idle expiry the shell warns and offers "Stay signed in", which renews the session with one action and leaves at least 20 seconds to respond (WCAG 2.2 SC 2.2.1 Timing Adjustable); after expiry the existing sign-in with return URL. Open: the values; whether activity in another tab counts; what happens while an assignment write is sending or checking (SPEC-05-AC-43, -65); whether the absolute limit warns too; how the client learns the remaining time (a field on the session read is a contract change, a client timer mirrors configuration); mock behavior.
+- Research note: check the session-timeout requirements of OWASP ASVS and common practice in German hospital systems when the values are chosen; not done yet.
+- Impacted FR / BR / AC and contract operations: FR-007 (states), AC-018 (session part), new AC; SPEC-02, SPEC-03 (the warning lives in the shell) and ADR-0006; possibly `getSession`. Routed to `security-reviewer`. Not part of SPEC-05; a candidate for the public demo deploy slice, where idle sessions also hold server resources.
+- Decision: pending
+- Notion page and revision: private draft page "CR-005 — Session time limits and a warning before the session ends" (https://app.notion.com/p/431f4f9ac80e81408854c861dfa3e53e), created 2026-12-09
+- New snapshot: none · Spec: none yet
+
+### CR-006 — Remove a confirmed assignment
+- Author / role: Product owner's request in the SPEC-05 working session of 2026-12-09, drafted with Claude.
+- Reason: once an assignment is confirmed, nobody can take the person off the shift in the application. Rosters change after confirmation (sick leave, swaps, a wrong choice), so coverage cannot be corrected and the staffing gap of that shift stays hidden.
+- Current behavior (approved IDs and text): product scope v0.2.2, item 5 — "Manual assignment: one confirmed candidate per action; no automatic replacement or undo." Business rules v0.2.3, Assignment row — "One candidate per manual confirmation; separate explicit batch apply for optimization; no undo or automatic replacement". SPEC-01: assignment rows are immutable and insert-only, with no status, no undo and no update path (NFR-10, BR-008).
+- Proposed behavior (to be refined): an authorized manager removes one person from a shift in shift coverage (an action on the person in the Assigned tab) through the same review-and-confirm window as SPEC-05; the server checks the shift `version`, revalidates and audits; the shift's assigned headcount and staffing gap, and the person's planned hours for the Berlin week the shift starts in, are recomputed. Open: allowed roles; shifts that have started or ended; a reason (sick leave, swap, error) and whether it is required; how a removal is stored given insert-only assignments (a removal record or a delete with an audit record; an ADR); optimization proposals built on the earlier state; telling the person stays out of scope.
+- Research note: in German hospitals changes to a published roster are routine (sick leave, swaps) and are usually recorded with a reason; not verified against a specific standard or works agreement.
+- Impacted FR / BR / AC and contract operations: product scope item 5 and the Assignment business rule; BR-003, BR-008, BR-009, BR-010; new FR and AC; a new contract operation; SPEC-01 (insert-only assignments, audit); SPEC-04 (Assigned tab) and the SPEC-05 window, busy layer and notification. Not part of SPEC-05.
+- Decision: pending
+- Notion page and revision: private draft page "CR-006 — Remove a confirmed assignment" (https://app.notion.com/p/431f4f9ac80e8100bcaaf32bb5318907), created 2026-12-09
 - New snapshot: none · Spec: none yet

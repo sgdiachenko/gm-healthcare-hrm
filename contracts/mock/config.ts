@@ -3,8 +3,9 @@
  *
  * The mock serves the named examples of `contracts/openapi.yaml` and labels every response with
  * `X-HRM-Data-Source: mock`. It establishes no persistence, security, authorization or concurrency
- * guarantee; those need `api-live` evidence. It is stateless apart from per-handler scenario sequences.
+ * guarantee; those need `api-live` evidence. It is stateless apart from per-handler scenario sequences and the outcome of the last `confirmAssignment` (CC-1), which `resetMockState()` clears.
  * Path and query parameters choose the example only for the reads listed in `matches.ts`; request bodies never do.
+ * The receipt of a confirmation, and the read of a confirmed one, carry that command's IDs in place of the example's.
  */
 import type { ExampleSet } from './matches.ts';
 
@@ -21,8 +22,14 @@ export const MOCK_MISS = 'no-matching-example';
 /** Simulates a lost response (the request may or may not have been processed): `fetch` rejects. */
 export const NETWORK_ERROR = 'network-error';
 
-/** A scenario key names one documented response, `<status>:<exampleName>` (for example `409:candidateIneligible`), or `network-error`. */
-export type ScenarioKey = `${number}:${string}` | typeof NETWORK_ERROR;
+/**
+ * A request that never gets a response (no status, no connection error), so a client timeout can be shown (CC-2,
+ * SPEC-05-AC-58). Different from `network-error`, which rejects at once. The page's `fetch` stays pending until the client aborts it.
+ */
+export const NEVER_ANSWERS = 'never-answers';
+
+/** A scenario key names one documented response, `<status>:<exampleName>` (for example `409:candidateIneligible`), `network-error` or `never-answers`. */
+export type ScenarioKey = `${number}:${string}` | typeof NETWORK_ERROR | typeof NEVER_ANSWERS;
 
 /**
  * One scenario, or a sequence consumed one per request; the last entry repeats. Each request path (for example each

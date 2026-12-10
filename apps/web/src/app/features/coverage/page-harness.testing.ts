@@ -7,10 +7,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query';
 import { expect, vi } from 'vitest';
 import { AuthSession, authSessionKey } from '../../shared/api/auth-session';
-import type { CandidateResponse, ShiftSummary } from '../../shared/api/coverage-api';
+import type { AssignmentAnswer, AssignmentCommand, CandidateResponse, ShiftSummary } from '../../shared/api/coverage-api';
 import { CoverageApi } from '../../shared/api/coverage-api';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { Viewport } from '../../shared/layout/viewport';
+import { unlockedEnter, unlockedLeave } from '../../shared/layout/navigation-lock';
 import type { CoverageController } from './coverage-controller';
 import { CoveragePage } from './coverage-page';
 import { CARDIOLOGY, ICU, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
@@ -30,6 +31,9 @@ export function fakeApi() {
       return { ...nightCandidates, shiftId, shiftVersion: version };
     }),
     employees: vi.fn(async () => icuEmployees),
+    confirmAssignment: vi.fn(async (shiftId: string, command: AssignmentCommand): Promise<AssignmentAnswer> =>
+      ({ status: 201, receipt: { assignmentId: command.assignmentId, shiftId, employeeId: command.employeeId, confirmedAt: '2026-11-29T10:00:00Z' } })),
+    assignment: vi.fn<(shiftId: string, assignmentId: string) => Promise<AssignmentAnswer>>(async () => ({ status: 404 })),
   };
 }
 export type FakeApi = ReturnType<typeof fakeApi>;
@@ -40,7 +44,10 @@ export async function mount(options: MountOptions = {}) {
   const api = options.api ?? fakeApi();
   TestBed.configureTestingModule({ providers: [
     provideHttpClient(), provideHttpClientTesting(),
-    provideRouter([{ path: 'coverage', component: CoveragePage }, { path: 'home', children: [] }]),
+    provideRouter([
+      { path: 'coverage', component: CoveragePage, canActivate: [unlockedEnter], canDeactivate: [unlockedLeave], runGuardsAndResolvers: 'paramsOrQueryParamsChange' },
+      { path: 'home', children: [] },
+    ]),
     provideTanStackQuery(() => new QueryClient()),
     { provide: CoverageApi, useValue: api },
     { provide: DEMO_WEEK, useValue: WEEK },

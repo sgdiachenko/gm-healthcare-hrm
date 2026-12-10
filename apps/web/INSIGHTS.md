@@ -2,6 +2,12 @@
 
 Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL.md`.
 
+### 2026-12-10 — A press on a modal's scrim moves focus to the body
+- **Context:** the confirmation window must keep focus inside while it sends (SPEC-05-AC-43).
+- **Finding:** `mousedown` on a non-focusable scrim blurs the focused element, even when the click itself is ignored; `preventDefault` on that `mousedown` keeps it. The jsdom specs passed without it.
+- **Evidence:** `confirm.mjs` "while sending the window and the selection are locked" failed, then passed with `pressed()` in `confirm-window.ts`.
+- **Action:** a modal that is not dismissible needs the `mousedown` guard and a browser assertion on `document.activeElement`.
+
 ### 2026-12-06 — Placeholder data shows a cached week at once and mixes weeks unless the views read one frame
 - **Context:** the owner asked that the calendar stay on screen while the week or department changes.
 - **Finding:** `placeholderData` per query lets shifts of the new week meet the workload of the old one, and a week already in the cache answers at once, so the "kept" week can be the cached one, not the last one clicked. In the mock build the development server's `/@ng/` component requests also reach MSW and fail the suite unless passed through.
@@ -22,6 +28,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Works
 
+### 2026-12-09 — A client write into the cache must tell the version-mismatch reconciler to expect it
+- **Context:** SPEC-05-AC-152 writes the committed shift (version + 1) into the cache while the candidate response still carries the old version.
+- **Finding:** `CoverageController` treats that difference as a data change: it refetches (cancelling the post-write refetch) and, if the mismatch stays, replaces the candidates with "Shift candidates changed" instead of marking them out of date.
+- **Evidence:** `expectNewVersion` and `awaitingCandidates` in `coverage-controller.ts`; `confirm-controller.spec.ts` "after 201 closes" asserts `versionState()` stays `ok` while the refetch hangs.
+- **Action:** any new write into coverage data states which mismatch it expects, and keeps selection from the older response disabled.
+
 ### 2026-12-05 — Match frames from the board sources, not from the captures
 - **Context:** a first restyle judged from PNG frames still had wrong weights, shades and panel layout, and the owner saw it.
 - **Finding:** the canvas keeps every frame as `project/<name>.dc.html` with inline styles; opened with `file://` in Playwright it yields exact computed sizes, weights and colours, and a side-by-side picture with the app (logo blobs need a local substitute).
@@ -29,6 +41,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** for a parity gate read the board source of each frame first and compare computed styles; captures alone are not enough.
 
 ## What Doesn't Work
+
+### 2026-12-10 — Per-element style assertions passed while three places differed from the frames
+- **Context:** the S14 visual parity gate of SPEC-05, after 82 browser-mock criteria had passed.
+- **Finding:** the computed-style checks read each element's own values, so they missed what the board sources express through structure: the error tone has its own icon (circle with "!", not the warning triangle); the busy layer's two lines are one group with a 2 px gap inside the 10 px column; the "If confirmed" header and figures are one 8 px group, and the header pulls `margin: -6px -10px -6px 0` so its 32 px button adds no height.
+- **Evidence:** boards `project/confirm-1280-{failure-no-access,unknown-checking,panel-preview}.dc.html` on the canvas against live-build captures on 2026-12-10.
+- **Action:** when building from a frame, copy the board's wrappers and margins, not only the leaf styles, and compare captures side by side before calling the look done.
 
 ### 2026-12-05 — The CDK live announcer keeps principal data after sign-out
 - **Context:** first live coverage run: after a session ended, the next user's page still held the last announcement.
@@ -126,6 +144,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Recurring Errors & Fixes
 
+### 2026-12-09 — The auth boundary took every 403 as a session problem, writes included
+- **Context:** first write besides login and logout; a 403 `CSRF_INVALID` on it must show in the confirmation window.
+- **Finding:** `authBoundaryInterceptor` passed every 403 to `handleProtectedError`, which for any code other than `ACCESS_DENIED` sets the session status to `error` and takes the page down.
+- **Evidence:** `auth-session.ts` `handleProtectedError`; `auth-boundary-interceptor.spec.ts` "leaves a write refused with %s".
+- **Action:** only a refused GET reaches the session on 403; the code that sends a write handles its 403 (and calls `refreshCsrf()` on `CSRF_INVALID`). 401 stays global.
+
 ### 2026-12-05 — A scroll list inside a button needs absolute positioning and a keyboard path
 - **Context:** SPEC-04-AC-366, every assigned name inside a calendar shift element.
 - **Finding:** the list must not size the grid row: a relative wrapper with an absolutely positioned scroller does that. axe `scrollable-region-focusable` flags it because the button, not the list, is focusable; the wheel scrolls it in Chromium, Firefox and WebKit.
@@ -168,7 +192,31 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** 40 boards rendered beside app captures; `docs/plans/2026-12-04-shift-coverage-read.evidence.md`, S16 second part.
 - **Action:** compare state boards (`coverage-state-*`) in the same pass as the ready views.
 
+### 2026-12-10 — Playwright scrolls a list to reach a button that is still opening
+- **Context:** the animated candidate card of SPEC-05 (`confirm/confirm-card.ts`).
+- **Finding:** clicking a button whose card is still growing from zero height makes Playwright retry with other scroll alignments, so screenshots show a scrolled panel that no user sees. A key pressed less than one frame after an arrow key also meets the previous render, because Angular has not applied the choice yet.
+- **Evidence:** probe: `scrollTop` stayed 0 once the cards had settled; without a frame between ArrowUp and Tab focus went into the previous card. `scripts/coverage/confirm.mjs`, `choose` and `frame`.
+- **Action:** in browser checks wait for the card to finish opening before clicking in it, and one frame between a choice and the next key.
+
+### 2026-12-10 — Content that animates out is still there for focus code
+- **Context:** the window gives focus back to the control that opened it.
+- **Finding:** a closing card keeps its buttons in the DOM, inert, until the animation ends, so `opener.isConnected` is true while `focus()` does nothing in a browser (jsdom focuses it anyway).
+- **Evidence:** `confirm-window.spec.ts`, the "shift is full" case; fix in `confirm-window.ts`, `giveFocusBack`.
+- **Action:** when giving focus back, also reject a target inside `[inert]`.
+
+### 2026-12-10 — Safari does not focus a clicked button, and VoiceOver can be left behind an opening dialog
+- **Context:** the owner's VoiceOver pass over the review window (SPEC-05-AC-81).
+- **Finding:** in WebKit a click on a button leaves focus on the nearest focusable ancestor (here the tab panel, `tabindex=0`), so a dialog that remembers `document.activeElement` returns focus there. VoiceOver stayed on that panel and called it empty once the background turned inert in the same task as the focus move. Chromium checks showed neither.
+- **Evidence:** WebKit focus trace; `confirm-card.ts` `review()`, `confirm-window.ts` `BLOCK_BACKGROUND_DELAY_MS`; unit test "a browser that does not focus a clicked button". The VoiceOver behaviour itself is confirmed only by the owner's run.
+- **Action:** a button that opens a dialog focuses itself on click; trace focus in Playwright WebKit for dialog changes.
+
 ## Session Notes
+
+- 2026-12-10 — SPEC-05 design revision and SPEC-02 R4: candidate card with animation, 32 px buttons, shared inline message in `shared/ui/`; unit 412, confirm script 51/51. Initial bundle 594.05 kB, over the 590 kB warning since the sign-in page loads the shared message.
+
+- 2026-12-10 — SPEC-05 W4 (S9–S13): panel block, window, all states, browser-mock and live runs. Initial bundle 589.07 kB, under 1 kB below the 590 kB warning. `ng serve` listens on `localhost` only; pass `HRM_LIVE_URL=http://localhost:4201/`.
+
+- 2026-12-09 — SPEC-05 W3 (S6–S8): feedback components, confirmation logic and controller; unit 372, intercepted coverage scripts pass. Initial bundle 587.77 kB against the 590 kB warning (584.83 before), so S9–S11 have about 2 kB of room.
 
 - 2026-12-05 — Shift coverage W3 (S9–S13): regions, panel and drawer, team hours, phone overview; unit 247. The initial bundle grew from 496.74 kB to 527.08 kB while every coverage module stays in the lazy chunk (a stash build before and after confirmed it): the shared framework chunk grows with the Angular APIs the lazy route uses.
 

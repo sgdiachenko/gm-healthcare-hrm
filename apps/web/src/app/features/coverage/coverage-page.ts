@@ -2,6 +2,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
 import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
+import { ConfirmController } from './confirm/confirm-controller';
+import { ConfirmQueries } from './confirm/confirm-queries';
+import { ConfirmWindow } from './confirm/confirm-window';
 import { CoverageController } from './coverage-controller';
 import { isoWeek, weekRange } from './format';
 import { PanelState } from './panel-state';
@@ -10,7 +13,8 @@ import { PhoneOverview } from './phone-overview';
 import { ShiftDetails } from './shift-details';
 import { TeamHours } from './team-hours';
 import { Drawer } from './ui/drawer';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
+import { NotificationRegion } from './ui/notification-region';
 import { RegionState } from './ui/region-state';
 import { WeekSummary } from './week-summary';
 import { AuthSession } from '../../shared/api/auth-session';
@@ -24,8 +28,8 @@ import { AuthSession } from '../../shared/api/auth-session';
   selector: 'app-coverage-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  providers: [CoverageController, PanelState],
-  imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState],
+  providers: [CoverageController, PanelState, ConfirmController, ConfirmQueries],
+  imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState, ConfirmWindow, NotificationRegion],
   styleUrl: './coverage-page.css',
   template: `
     <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshingVisible()">
@@ -40,17 +44,17 @@ import { AuthSession } from '../../shared/api/auth-session';
             <div class="cv-dept one"><span class="lab">Department</span><span class="name">{{ only.name }}</span></div>
           } @else {
           <div class="cv-dept"><span class="lab" aria-hidden="true">Department</span>
-            <mat-select aria-label="Department" panelClass="cv-dept-panel" disableOptionCentering [value]="departmentId() ?? null" [disabled]="!departments().length"
+            <mat-select aria-label="Department" panelClass="cv-dept-panel" disableOptionCentering [value]="departmentId() ?? null" [disabled]="!departments().length || confirm.writing()"
               [placeholder]="departments().length ? 'Choose a department' : 'No department'" (selectionChange)="chooseDepartment($event.value)">
               @for (department of departments(); track department.id) { <mat-option [value]="department.id">{{ department.name }}</mat-option> }
             </mat-select><app-icon class="chev" name="down" /></div>
           }
           @if (showWeek()) {
             <div class="cv-week" [class.compact]="compactWeek()" role="group" aria-label="Week">
-              <button type="button" class="cv-btn" [attr.aria-label]="compactWeek() ? 'Today, current week' : null" (click)="currentWeek()">{{ compactWeek() ? 'Today' : 'Current week' }}</button>
-              <button type="button" class="cv-btn icon" aria-label="Previous week" (click)="previousWeek()"><app-icon name="left" /></button>
+              <button type="button" class="cv-btn" [disabled]="confirm.writing()" [attr.aria-label]="compactWeek() ? 'Today, current week' : null" (click)="currentWeek()">{{ compactWeek() ? 'Today' : 'Current week' }}</button>
+              <button type="button" class="cv-btn icon" [disabled]="confirm.writing()" aria-label="Previous week" (click)="previousWeek()"><app-icon name="left" /></button>
               <span class="label" [class.range]="!vp.phone()">@if (vp.phone()) { {{ range() }} <span class="wk">Week {{ weekNumber() }}</span> } @else {&ngsp;<span>{{ fullRange() }}</span>&ngsp;<span class="no">· Week {{ weekNumber() }}</span>}</span>
-              <button type="button" class="cv-btn icon" aria-label="Next week" (click)="nextWeek()"><app-icon name="right" /></button>
+              <button type="button" class="cv-btn icon" [disabled]="confirm.writing()" aria-label="Next week" (click)="nextWeek()"><app-icon name="right" /></button>
             </div>
           }
         </div>
@@ -86,13 +90,18 @@ import { AuthSession } from '../../shared/api/auth-session';
     @if (drawerOpen()) {
       <app-drawer (closed)="closeDrawer()">
         @if (hasShift()) { <app-shift-details (closed)="closeDrawer()" /> } @else { <app-team-hours [closable]="true" (closed)="closeDrawer()" /> }
+        <!-- Inside the drawer, so that its focus trap reaches the notifications. -->
+        <app-notification-region />
       </app-drawer>
-    }`,
+    } @else { <app-notification-region /> }
+    @if (confirm.state().kind !== 'closed') { <app-confirm-window /> }`,
 })
 export class CoveragePage {
   /** Not private: the tests of the page reach the controller through it. */
   protected readonly coverage = inject(CoverageController);
   protected readonly vp = inject(Viewport);
+  /** Created with the page: it checks a command kept across a sign-in (SPEC-05-AC-65). */
+  protected readonly confirm = inject(ConfirmController);
   private readonly panel = inject(PanelState);
   private readonly auth = inject(AuthSession);
   private readonly injector = inject(Injector);

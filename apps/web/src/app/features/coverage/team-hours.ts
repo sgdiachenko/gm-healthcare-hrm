@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, viewChild } 
 import { TeamHoursController } from './team-hours-controller';
 import { TEAM_COPY } from './team-hours-model';
 import { DataRegion, RegionContent } from './ui/data-region';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { NameTip } from './ui/name-tip';
 import { NameSearch } from './ui/name-search';
 import { NoMatch } from './ui/no-match';

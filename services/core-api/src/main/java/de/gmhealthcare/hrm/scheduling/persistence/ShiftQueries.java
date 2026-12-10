@@ -52,6 +52,16 @@ public class ShiftQueries {
                 shiftId, SqlValues.uuids(scope.ids())).stream().findFirst();
     }
 
+    /** The version, required headcount and assigned count of one shift, read fresh in the caller's transaction. */
+    public Optional<Occupancy> occupancy(UUID shiftId) {
+        return jdbc.query("""
+                SELECT s.version, s.required_headcount,
+                       (SELECT count(*) FROM assignment a WHERE a.shift_id = s.id) AS assigned
+                FROM shift s WHERE s.id = ?
+                """, (rs, row) -> new Occupancy(rs.getLong("version"), rs.getInt("required_headcount"),
+                rs.getInt("assigned")), shiftId).stream().findFirst();
+    }
+
     /** Employee IDs with a confirmed assignment, by shift ID, for the department's shifts that start in the range. */
     public Map<UUID, Set<UUID>> assigneesStartingIn(PermittedDepartments scope, UUID departmentId, TimeRange range) {
         Map<UUID, Set<UUID>> assignees = new HashMap<>();
@@ -107,6 +117,8 @@ public class ShiftQueries {
     private static TimeRange time(ResultSet rs, String start, String end) throws SQLException {
         return new TimeRange(SqlValues.instant(rs, start), SqlValues.instant(rs, end));
     }
+
+    public record Occupancy(long version, int requiredHeadcount, int assigned) {}
 
     public record ShiftRow(UUID id, UUID departmentId, TimeRange time, String shiftType, String requiredRole,
                            String requiredQualification, int requiredHeadcount, long version) {}

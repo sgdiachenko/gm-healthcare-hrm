@@ -2,7 +2,7 @@
 openapi: 3.1.1
 info:
   title: GM Healthcare HRM API
-  version: 1.1.0
+  version: 1.1.2
   summary: Shift coverage and schedule optimization for a fictional German healthcare network. Synthetic data only.
   description: |-
     Contract-first source for the generated Angular client, the Spring Boot API and the labelled mock (ADR-0001, ADR-0004).
@@ -278,6 +278,12 @@ paths:
                   $ref: "#/components/examples/ShiftsIcuWeekBeforeConfirmation"
                 icuNextWeek:
                   $ref: "#/components/examples/ShiftsIcuNextWeek"
+                icuWeekShiftFull:
+                  $ref: "#/components/examples/ShiftsIcuWeekShiftFull"
+                icuWeekShiftChanged:
+                  $ref: "#/components/examples/ShiftsIcuWeekShiftChanged"
+                icuWeekCandidateIneligible:
+                  $ref: "#/components/examples/ShiftsIcuWeekCandidateIneligible"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -342,6 +348,14 @@ paths:
                   $ref: "#/components/examples/CandidatesOverLimitFridayEarly"
                 overLimitWednesdayLate:
                   $ref: "#/components/examples/CandidatesOverLimitWednesdayLate"
+                icuNightAfterConfirmation:
+                  $ref: "#/components/examples/CandidatesIcuNightAfterConfirmation"
+                icuNightShiftFull:
+                  $ref: "#/components/examples/CandidatesIcuNightShiftFull"
+                icuNightShiftChanged:
+                  $ref: "#/components/examples/CandidatesIcuNightShiftChanged"
+                icuNightCandidateIneligible:
+                  $ref: "#/components/examples/CandidatesIcuNightCandidateIneligible"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -574,6 +588,12 @@ paths:
                   $ref: "#/components/examples/WorkloadIcuNextWeek"
                 icuWeekOverLimit:
                   $ref: "#/components/examples/WorkloadIcuWeekOverLimit"
+                icuWeekShiftFull:
+                  $ref: "#/components/examples/WorkloadIcuWeekShiftFull"
+                icuWeekShiftChanged:
+                  $ref: "#/components/examples/WorkloadIcuWeekShiftChanged"
+                icuWeekCandidateIneligible:
+                  $ref: "#/components/examples/WorkloadIcuWeekCandidateIneligible"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -1184,7 +1204,7 @@ components:
     ShiftVersion:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
-      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no arithmetic or ordering. A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
+      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no ordering and no arithmetic, with one exception, that one committed assignment raises the version of its shift by 1, so a client may show that next value after a verified 201 or 200 until it has read the shift again (SPEC-05-AC-152). A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
     AssignedEmployee:
       type: object
       additionalProperties: false
@@ -1876,10 +1896,24 @@ components:
       $ref: ./examples/icu/ShiftsIcuWeekBeforeConfirmation.json
     ShiftsIcuNextWeek:
       $ref: ./examples/icu/ShiftsIcuNextWeek.json
+    ShiftsIcuWeekShiftFull:
+      $ref: ./examples/icu/ShiftsIcuWeekShiftFull.json
+    ShiftsIcuWeekShiftChanged:
+      $ref: ./examples/icu/ShiftsIcuWeekShiftChanged.json
+    ShiftsIcuWeekCandidateIneligible:
+      $ref: ./examples/icu/ShiftsIcuWeekCandidateIneligible.json
     CandidatesIcuNight:
       $ref: ./examples/icu/CandidatesIcuNight.json
     CandidatesIcuFridayEarly:
       $ref: ./examples/icu/CandidatesIcuFridayEarly.json
+    CandidatesIcuNightAfterConfirmation:
+      $ref: ./examples/icu/CandidatesIcuNightAfterConfirmation.json
+    CandidatesIcuNightShiftFull:
+      $ref: ./examples/icu/CandidatesIcuNightShiftFull.json
+    CandidatesIcuNightShiftChanged:
+      $ref: ./examples/icu/CandidatesIcuNightShiftChanged.json
+    CandidatesIcuNightCandidateIneligible:
+      $ref: ./examples/icu/CandidatesIcuNightCandidateIneligible.json
     CandidatesOverLimitNight:
       $ref: ./examples/icu/CandidatesOverLimitNight.json
     CandidatesOverLimitFridayEarly:
@@ -1910,6 +1944,12 @@ components:
       $ref: ./examples/icu/WorkloadIcuNextWeek.json
     WorkloadIcuWeekOverLimit:
       $ref: ./examples/icu/WorkloadIcuWeekOverLimit.json
+    WorkloadIcuWeekShiftFull:
+      $ref: ./examples/icu/WorkloadIcuWeekShiftFull.json
+    WorkloadIcuWeekShiftChanged:
+      $ref: ./examples/icu/WorkloadIcuWeekShiftChanged.json
+    WorkloadIcuWeekCandidateIneligible:
+      $ref: ./examples/icu/WorkloadIcuWeekCandidateIneligible.json
     StartOptimizationCommandIcu:
       value:
         optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
