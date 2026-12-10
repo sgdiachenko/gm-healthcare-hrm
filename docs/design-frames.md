@@ -6,20 +6,24 @@ Images are not kept in the repository. They are private assets of the Claude Des
 To use one, read it by asset id with the artifact tools into a temporary folder outside the repository. Agents without
 those tools receive the file from the main session. Paths under `docs/plans/assets/auth-login/` in the SPEC-02 delivery records mean the sign-in screenshots listed below. The boards on the canvas may change; the asset is the frozen capture.
 
-The images that `README.md` shows are public GitHub attachments (posted in issue #13), because a private asset would not render there. Paths under `docs/assets/` in earlier delivery records mean these images.
+The images that `README.md` shows are public GitHub attachments (the 2026-12-04 and 2026-12-06 ones posted in issue #13), because a private asset would not render there. Paths under `docs/assets/` in earlier delivery records mean these images.
 
 | Name | URL |
 | --- | --- |
 | `design-beyond-the-happy-path.png` | <https://github.com/user-attachments/assets/92ddc373-1c68-4db8-91ba-b8cbaa062070> |
 | `product-workspace.png` | <https://github.com/user-attachments/assets/3bcd5165-ed21-48bd-a75c-5387b696a99a> |
-| `shift-coverage-draft.png` | <https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a> |
+| `shift-coverage-draft.png` | <https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a> (removed from README 2026-12-10: the feature is built) |
 | `sign-in-live.png` | <https://github.com/user-attachments/assets/f813c76e-eaae-46f6-876f-7b9d9e16c8c2> (replaced in README 2026-12-06 by `sign-in-desktop` below) |
 | `sign-in-mobile-live.png` | <https://github.com/user-attachments/assets/e29d3969-c99c-47da-bd0a-237e026c4a3b> (replaced in README 2026-12-06 by `sign-in-mobile` below) |
 | `sign-in-desktop` (README, 2026-12-06) | <https://github.com/user-attachments/assets/6fdd3e17-8ff1-48ba-980f-f982e78418b4> |
 | `sign-in-mobile` (README, 2026-12-06) | <https://github.com/user-attachments/assets/9c12bb86-c0f9-4820-ad0a-f9332f25094c> |
-| `coverage-desktop` (README, 2026-12-06) | <https://github.com/user-attachments/assets/4bc93e6a-cfc7-4083-a4c4-a59526bdce06> |
+| `coverage-desktop` (README, 2026-12-06) | <https://github.com/user-attachments/assets/4bc93e6a-cfc7-4083-a4c4-a59526bdce06> (replaced in README 2026-12-10 by `coverage-desktop-week` and `coverage-desktop-assigned` below) |
 | `coverage-tablet` (README, 2026-12-06) | <https://github.com/user-attachments/assets/ddb71d18-5de2-413b-b6c2-2c896e034495> |
 | `coverage-phone` (README, 2026-12-06) | <https://github.com/user-attachments/assets/84a6684b-4f04-4d21-b12e-3c499ae57a02> |
+| `coverage-desktop-week` (README, 2026-12-10) | <https://github.com/user-attachments/assets/8fe9dc4d-4091-4d61-b2d9-973c631a4521> |
+| `coverage-desktop-assigned` (README, 2026-12-10) | <https://github.com/user-attachments/assets/ba347fd5-2179-46d2-bc1c-200392a6d18a> |
+| `confirm-desktop-card` (README, 2026-12-10) | <https://github.com/user-attachments/assets/bb2125b7-8b79-4a0e-b382-cb51f8af2c63> |
+| `confirm-desktop-review` (README, 2026-12-10) | <https://github.com/user-attachments/assets/e9899c1a-722b-4220-b494-0b0dd2f75c50> |
 
 ## Shift coverage design frames (SPEC-04, frozen 2026-12-04; 33 frames recaptured the same day after the final adjustments)
 
