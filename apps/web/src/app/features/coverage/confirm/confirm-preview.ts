@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { Icon } from '../ui/icon';
+import { Notifications } from '../ui/notifications';
 import { COPY } from './confirm-copy';
 import type { PreviewFigure } from './confirm-model';
 
-/** The panel's "If confirmed" block with the review action (SPEC-05-AC-84–87). Presentation only. */
+/**
+ * The panel's "If confirmed" block with the review action (SPEC-05-AC-84–87). It shows what it is given, and tells the
+ * notifications how much room it takes at the bottom, so that none of them covers the action (AC-129, AC-144).
+ */
 @Component({
   selector: 'app-confirm-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,4 +41,21 @@ export class ConfirmPreview {
   readonly cleared = output<void>();
   readonly reviewed = output<void>();
   protected readonly copy = COPY.panel;
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const floor = inject(Notifications).floor;
+    const measure = () => floor.set(Math.max(0, Math.round(window.innerHeight - host.getBoundingClientRect().top)));
+    // A long name changes the height; the viewport and, on a short one, the page's scroll change the position.
+    const resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    afterNextRender(() => { resized?.observe(host); measure(); });
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true });
+    inject(DestroyRef).onDestroy(() => {
+      resized?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
+      floor.set(0);
+    });
+  }
 }

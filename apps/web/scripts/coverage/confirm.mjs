@@ -394,8 +394,7 @@ async function twice(page) {
   await page.locator(`[data-shift-id="${FRIDAY_EARLY}"]`).click();
   await page.locator('#tab-candidates').click();
   await page.locator('app-shift-details input[name=candidate]').first().check();
-  // By keyboard: the first notification lies over this pinned action (evidence file, finding F5).
-  await reviewAction(page).press('Enter');
+  await reviewAction(page).click();
   await confirmButton(page).click();
   await toast(page).nth(1).waitFor();
 }
@@ -424,7 +423,7 @@ await check(['AC-129', 'AC-150', 'AC-149'], 'two notifications: the newest lowes
   assert.ok(await toast(page).getByRole('button', { name: 'Dismiss' }).evaluate((node) => node === document.activeElement), 'focus on the remaining one');
 }));
 
-await check(['AC-144'], 'a list entry that takes focus under a notification is scrolled clear of it (the pinned panel action is not: F5)', () => scene({ height: 400, answer: { confirm: committed } }, async (page) => {
+await check(['AC-144'], 'a list entry that takes focus under a notification is scrolled clear of it', () => scene({ height: 400, answer: { confirm: committed } }, async (page) => {
   await send(page);
   await toast(page).waitFor();
   const hidden = await page.evaluate(() => {
@@ -438,6 +437,28 @@ await check(['AC-144'], 'a list entry that takes focus under a notification is s
   });
   assert.equal(hidden, false);
 }));
+
+await check(['AC-129', 'AC-144'], 'while the "If confirmed" block is shown, the notifications stand above it and leave the review action free', async () => {
+  for (const [width, height] of [[1280, 800], [1024, 768], [640, 560]]) await scene({ width, height, answer: { confirm: { status: 201 } } }, async (page) => {
+    await send(page);
+    await toast(page).waitFor();
+    const region = page.locator('app-notification-region');
+    const bottomGap = async () => { const b = await box(region); return height - (b.y + b.height); };
+    near(await bottomGap(), 24, `without the block at ${width}`);
+    await page.locator('app-shift-details input[name=candidate]').first().check();
+    const block = page.locator('app-confirm-preview');
+    await block.waitFor();
+    await page.waitForTimeout(100);
+    const [note, preview] = [await box(toast(page)), await box(block)];
+    near(preview.y - (note.y + note.height), 8, `above the block at ${width}`);
+    assert.ok(note.y >= 48, 'below the app header');
+    assert.ok(await reviewAction(page).evaluate((button) => { const r = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), `the action is free at ${width}`);
+    await block.locator('.clear').click();
+    await block.waitFor({ state: 'detached' });
+    await page.waitForTimeout(100);
+    near(await bottomGap(), 24, `back down at ${width}`);
+  });
+});
 
 // ---- conflicts ----
 
