@@ -7,7 +7,7 @@ import { DayView } from './day-view';
 import { timeStatement } from './format';
 import { visibleNameCount } from './shift-view';
 import { DataRegion, RegionContent } from './ui/data-region';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { RefreshLayer } from './ui/refresh-layer';
 import { WeekGrid } from './week-grid';
 

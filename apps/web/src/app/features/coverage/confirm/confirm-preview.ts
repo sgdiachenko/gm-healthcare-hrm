@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
-import { Icon } from '../ui/icon';
+import { Icon } from '../../../shared/ui/icon';
 import { Notifications } from '../ui/notifications';
 import { COPY } from './confirm-copy';
 import type { PreviewFigure } from './confirm-model';

@@ -5,8 +5,9 @@ import { AuthSession } from '../../shared/api/auth-session';
 import { ReturnTarget } from '../../shared/api/return-target';
 import { API_MODE } from '../../shared/mode/api-mode';
 import { MockPill } from '../../shared/mode/mock-pill';
+import { InlineMessage } from '../../shared/ui/inline-message';
 
-@Component({ selector: 'app-sign-in', imports: [FormField, MockPill], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
+@Component({ selector: 'app-sign-in', imports: [FormField, InlineMessage, MockPill], templateUrl: './sign-in.html', styleUrl: './sign-in.css' })
 export class SignIn implements OnDestroy {
   protected readonly auth = inject(AuthSession);
   private readonly router = inject(Router);

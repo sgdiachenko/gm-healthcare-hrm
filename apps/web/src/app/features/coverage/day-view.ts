@@ -4,7 +4,7 @@ import type { ShiftSummary } from '../../shared/api/coverage-api';
 import { berlinDate, berlinTime } from '../../shared/time/berlin';
 import { dayLongMonth, dayMonth, endDateNote, SHIFT_TYPES, timeStatement, typeLabel, weekdayName, weekdayShort } from './format';
 import { ShiftElement } from './shift-element';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { defaultDay, openGaps, weekDays } from './week-view';
 
 type Mark = 'covered' | 'gap' | 'none';

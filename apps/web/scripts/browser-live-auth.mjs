@@ -30,7 +30,7 @@ try {
   await page.getByLabel('Username').fill('ida');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.getByText('Sign-in failed. Check your username and password, then try again.').waitFor();
+  await page.locator('app-inline-message[role=alert]', { hasText: 'Check your username and password, then try again.' }).waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'credential feedback must not move keyboard focus');
   const firstLoginAt = authResponses.findIndex(([method, url]) => method === 'POST' && url.endsWith('/login'));
   assert.ok(authResponses.slice(0, firstLoginAt).some(([method, url, status]) => method === 'GET' && url.endsWith('/csrf') && status === 204), 'CSRF bootstrap must precede the first login POST');
@@ -49,7 +49,7 @@ try {
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByText('Your security token expired.').waitFor();
+  await page.getByText('Your security token expired', { exact: true }).waitFor();
   assert.equal(postHeaders.length, 2, 'CSRF failure must not resubmit automatically');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   try { await page.locator('header .who[aria-label^=\"Mara Klein (demo)\"]').waitFor({ timeout: 8000 }); }

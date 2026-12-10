@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { CandidateGroups, PersonView } from '../shift-details-model';
-import { Icon } from './icon';
+import { Icon } from '../../../shared/ui/icon';
 import { PersonEntry } from './person-entry';
 
 /**

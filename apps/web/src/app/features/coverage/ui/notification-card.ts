@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
-import { Icon } from './icon';
+import { Icon } from '../../../shared/ui/icon';
 
 /** How long a success notification stays while it is neither hovered nor focused (SPEC-05-NFR-6). */
 export const NOTIFICATION_AUTOCLOSE_MS = 8_000;

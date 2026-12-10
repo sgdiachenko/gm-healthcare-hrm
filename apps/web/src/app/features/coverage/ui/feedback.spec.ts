@@ -2,7 +2,7 @@ import { Component, Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { BUSY_SLOW_NOTICE_MS, BusyLayer } from './busy-layer';
-import { InlineMessage, Tone } from './inline-message';
+import { InlineMessage, Tone } from '../../../shared/ui/inline-message';
 import { NOTIFICATION_AUTOCLOSE_MS } from './notification-card';
 import { NotificationRegion } from './notification-region';
 import { Notifications } from './notifications';

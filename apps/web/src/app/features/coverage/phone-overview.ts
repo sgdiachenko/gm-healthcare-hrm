@@ -3,7 +3,7 @@ import { CoverageController } from './coverage-controller';
 import { timeStatement } from './format';
 import { PHONE_CLOSING, PHONE_COPY, PhoneCard, phoneCards } from './phone-model';
 import { DataRegion, RegionContent } from './ui/data-region';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { RefreshLayer } from './ui/refresh-layer';
 import { coverageOf } from './week-view';
 

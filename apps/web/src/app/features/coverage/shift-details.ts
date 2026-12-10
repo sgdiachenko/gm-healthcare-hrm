@@ -5,7 +5,7 @@ import { ConfirmPreview } from './confirm/confirm-preview';
 import { DetailsTab, ShiftDetailsController } from './shift-details-controller';
 import { CandidateList } from './ui/candidate-list';
 import { DataRegion, RegionContent } from './ui/data-region';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { NameSearch } from './ui/name-search';
 import { NoMatch } from './ui/no-match';
 import { PersonEntry } from './ui/person-entry';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
-import { Icon } from './icon';
+import { Icon } from '../../../shared/ui/icon';
 
 /** How long the check and "Copied" stay after a copy (SPEC-05-NFR-6). */
 export const COPIED_FEEDBACK_MS = 2_000;

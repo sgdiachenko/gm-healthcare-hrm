@@ -137,7 +137,7 @@ describe('an earlier failure while the next attempt runs', () => {
     const http = TestBed.inject(HttpTestingController);
     await type('#username', 'mara');
     await type('#password', 'wrong');
-    const alert = () => [...el.querySelectorAll('form .feedback.error')];
+    const alert = () => [...el.querySelectorAll('form app-inline-message')];
     const settle = async () => { await new Promise((resolve) => setTimeout(resolve)); TestBed.tick(); };
     const submit = async () => { el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true })); await settle(); };
     const refuse = async () => {
@@ -157,5 +157,41 @@ describe('an earlier failure while the next attempt runs', () => {
     expect(alert()).toHaveLength(1);
     // A new element, so that a screen reader says it again.
     expect(alert()[0]).not.toBe(first[0]);
+  });
+});
+
+describe('a refused or failed sign-in (SPEC-02 R4)', () => {
+  const values = (el: HTMLElement) => ['#username', '#password'].map((id) => el.querySelector<HTMLInputElement>(id)!.value);
+  const settle = async () => { await new Promise((resolve) => setTimeout(resolve)); TestBed.tick(); };
+
+  it.each([
+    [401, 'AUTHENTICATION_FAILED', 'Sign-in failed', 'Check your username and password, then try again.'],
+    [403, 'CSRF_INVALID', 'Your security token expired', 'It has been refreshed. Select Sign in to retry.'],
+    [403, 'ACCESS_DENIED', 'Access denied', 'Sign-in is not allowed. Contact your administrator if you need access.'],
+    [503, 'SERVICE_TEMPORARILY_UNAVAILABLE', 'The service is unavailable', 'Your sign-in status could not be confirmed.'],
+  ])('shows %i %s as an alert with a title and a text, and keeps what was typed (AC-60–63)', async (status, code, title, text) => {
+    const { auth, el, type } = render();
+    const http = TestBed.inject(HttpTestingController);
+    const csrf = async () => { http.match((r) => r.url.endsWith('/auth/csrf')).forEach((r) => r.flush(null, { status: 204, statusText: 'No Content' })); await settle(); };
+    await type('#username', 'mara');
+    await type('#password', 'demo-pass-2026');
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    await csrf();
+    http.expectOne((r) => r.url.endsWith('/auth/login')).flush({ code }, { status, statusText: 'Refused' });
+    await settle();
+    await csrf();
+    const message = el.querySelector('app-inline-message')!;
+    expect(message.getAttribute('role')).toBe('alert');
+    expect(message.querySelector('b')!.textContent).toBe(title);
+    expect(message.querySelector('.text')!.textContent).toBe(text);
+    if (status === 503) {
+      // The session is unknown, so the fields are hidden until Retry has answered (AC-27).
+      expect(el.querySelector('form')).toBeNull();
+      vi.spyOn(auth, 'retryRestore').mockImplementation(async () => { auth.error.set(null); auth.status.set('anonymous'); });
+      message.querySelector('button')!.click();
+      await settle();
+    }
+    expect(values(el)).toEqual(['mara', 'demo-pass-2026']);
   });
 });

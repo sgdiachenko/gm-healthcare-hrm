@@ -13,7 +13,7 @@ import { PhoneOverview } from './phone-overview';
 import { ShiftDetails } from './shift-details';
 import { TeamHours } from './team-hours';
 import { Drawer } from './ui/drawer';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 import { NotificationRegion } from './ui/notification-region';
 import { RegionState } from './ui/region-state';
 import { WeekSummary } from './week-summary';

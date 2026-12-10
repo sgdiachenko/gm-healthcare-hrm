@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { ShiftSummary } from '../../shared/api/coverage-api';
 import { endDateNote, timeRange, typeLabel } from './format';
 import { cellNames } from './shift-view';
-import { Icon } from './ui/icon';
+import { Icon } from '../../shared/ui/icon';
 
 /**
  * One shift as a single control in the Week grid (`cell`) or the Day list (`row`): interval, headcount, a supplementary
