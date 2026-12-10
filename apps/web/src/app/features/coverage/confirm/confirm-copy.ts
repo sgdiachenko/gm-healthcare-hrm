@@ -4,12 +4,9 @@
  */
 export const COPY = {
   panel: {
-    heading: 'If confirmed',
+    line: 'If confirmed, this shift',
     clear: 'Clear choice',
-    thisShift: 'This shift',
-    gap: 'Staffing gap',
-    balance: 'Balance after the shift',
-    review: (name: string) => `Review assignment of ${name}`,
+    review: 'Review assignment',
   },
   title: {
     review: 'Review assignment',

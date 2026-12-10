@@ -121,7 +121,7 @@ async function confirmAnna(page) {
   await page.locator(`[data-shift-id="${shiftId('1')}"]`).click();
   await page.locator('#tab-candidates').click();
   await page.getByRole('radio', { name: /Anna Becker/ }).check();
-  await page.getByRole('button', { name: 'Review assignment of Anna Becker' }).click();
+  await page.getByRole('button', { name: 'Review assignment', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm assignment' }).click();
 }
 await check(['SPEC-05-AC-45', 'SPEC-05-AC-68'], 'a mock confirmation succeeds, moves the week reads to the after-state, and only the header pill says mock', () => scene({}, async (page) => {

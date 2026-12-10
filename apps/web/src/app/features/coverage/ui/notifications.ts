@@ -19,9 +19,6 @@ export class Notifications {
   readonly all = this.list.asReadonly();
   private next = 0;
 
-  /** The height at the bottom of the viewport that a pinned action needs; the notifications stand above it (AC-129). */
-  readonly floor = signal(0);
-
   add(notification: Omit<Notification, 'id'>): void {
     this.list.update((list) => [...list, { ...notification, id: ++this.next }]);
   }

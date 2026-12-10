@@ -32,7 +32,12 @@ const title = (page) => page.locator('#confirm-title');
 const footer = (page) => page.locator(`${win} footer button`);
 const close = (page) => page.locator(`${win} header button`);
 const confirmButton = (page) => page.locator(`${win} footer button.primary`);
-const reviewAction = (page) => page.getByRole('button', { name: /^Review assignment of/ });
+// A card that is closing keeps its content for a moment, inert.
+const reviewAction = (page) => page.locator('app-confirm-card:not([inert]) button.review');
+const openCard = (page) => page.locator('app-shift-details app-confirm-card.open');
+const candidates = (page) => page.locator('app-shift-details input[name=candidate]');
+/** Waits for the next rendered frame: a key pressed sooner than that would meet the screen of the choice before. */
+const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
 const message = (page) => page.locator(`${win} app-inline-message`);
 const busy = (page) => page.locator(`${win} app-busy-layer`);
 const toast = (page) => page.locator('app-notification-card');
@@ -67,6 +72,8 @@ async function scene(options, body) {
 async function choose(page, id = ANNA) {
   await page.locator('#tab-candidates').click();
   await radio(page, id).check();
+  // Until the card is open, a click on its actions would scroll the list to find them.
+  await page.waitForTimeout(450);
 }
 async function review(page) {
   await choose(page);
@@ -107,18 +114,20 @@ async function axe(page, include, exclude = []) {
 
 // ---- panel ----
 
-await check(['AC-33', 'AC-35'], 'the review action and the preview appear for one chosen candidate and follow the choice without a request', () => scene({}, async (page, control) => {
+await check(['AC-33', 'AC-35'], 'the review action and the preview appear in the chosen card and follow the choice without a request', () => scene({}, async (page, control) => {
   await page.locator('#tab-candidates').click();
   await radio(page).waitFor();
   assert.equal(await reviewAction(page).count(), 0);
   await radio(page).check();
-  assert.equal(await flat(reviewAction(page)), 'Review assignment of Anna Becker');
+  assert.equal(await flat(reviewAction(page)), 'Review assignment');
   assert.ok(await reviewAction(page).isEnabled());
   const before = control.requests.length;
-  const other = page.locator('app-shift-details input[name=candidate]').nth(1);
-  await other.check();
-  await page.getByRole('button', { name: /^Review assignment of (?!Anna Becker)/ }).waitFor();
+  await candidates(page).nth(1).check();
+  await page.locator('app-shift-details .entry').nth(1).locator('app-confirm-card.open').waitFor();
+  assert.equal(await openCard(page).count(), 1);
   assert.equal(control.requests.length, before, 'no request on a choice change');
+  await radio(page).check();
+  await page.waitForTimeout(450);
   await shot(page, 'panel-preview');
 }));
 
@@ -126,45 +135,53 @@ await check(['AC-34'], 'no confirmation for a reader, a phone or a shift without
   await scene({ roles: READER }, async (page) => {
     await page.locator('#tab-candidates').click();
     await page.locator('app-shift-details .entry').first().waitFor();
-    assert.equal(await page.locator('app-confirm-preview, input[name=candidate]').count(), 0);
+    assert.equal(await page.locator('app-confirm-card button, input[name=candidate]').count(), 0);
   });
-  await scene({ width: 390, height: 844 }, async (page) => { assert.equal(await page.locator('app-confirm-preview, app-confirm-window').count(), 0); });
+  await scene({ width: 390, height: 844 }, async (page) => { assert.equal(await page.locator('app-confirm-card, app-confirm-window').count(), 0); });
   await scene({ set: after() }, async (page) => {
     await page.locator('#tab-candidates').click();
     await page.locator('app-shift-details .entry').first().waitFor();
-    assert.equal(await page.locator('app-confirm-preview, input[name=candidate]').count(), 0);
+    assert.equal(await page.locator('app-confirm-card button, input[name=candidate]').count(), 0);
   });
 });
 
-await check(['AC-84', 'AC-85', 'AC-86', 'AC-87', 'AC-88'], 'the "If confirmed" block and the chosen card as drawn', () => scene({ height: 640 }, async (page) => {
+await check(['AC-84', 'AC-85', 'AC-86', 'AC-87', 'AC-88'], 'the chosen card opens as drawn, and nothing is pinned under the list', () => scene({}, async (page) => {
   await choose(page);
-  const block = page.locator('app-confirm-preview');
-  await css(block, { 'border-top-width': 1, 'border-top-color': '#E1E6EE', 'background-color': '#F8FAFC', 'padding-top': 14, 'padding-left': 16, 'padding-bottom': 16, 'row-gap': 12 });
-  const top = (await box(block)).y;
-  await page.locator('app-shift-details .body').evaluate((node) => { node.scrollTop = node.scrollHeight; });
-  near((await box(block)).y, top, 'the block does not scroll with the list');
-  await css(block.locator('h3'), { 'font-size': 12, 'line-height': 16, 'font-weight': '600', 'text-transform': 'uppercase', color: '#526176', 'letter-spacing': 0.48 });
-  const clear = block.locator('.clear');
-  await css(clear, { 'min-height': 32, 'padding-left': 10, 'border-top-left-radius': 6, color: '#124A96', 'font-size': 14, 'font-weight': '500', 'column-gap': 6 });
+  await page.waitForTimeout(400);
+  assert.equal(await openCard(page).count(), 1);
+  assert.equal(await page.locator('app-shift-details [aria-expanded]').count(), 0, 'no expand control of its own');
+  assert.equal(await page.locator('app-shift-details > [role=tabpanel] ~ *').count(), 0, 'nothing under the list');
+  const card = openCard(page), part = card.locator('.part'), entry = page.locator('app-shift-details .entry.chosen');
+  await css(part, { 'margin-top': 10, 'border-top-width': 1, 'border-top-color': '#E1E6EE', 'padding-top': 10, 'row-gap': 8 });
+  const [label, value, name, whole] = [await box(card.locator('.label')), await box(card.locator('.value')), await box(entry.locator('app-person-entry .nm')), await box(part)];
+  near(label.x, name.x, 'the line is aligned with the name');
+  near(label.x - whole.x, 30, 'indent');
+  near(value.x - (label.x + label.width), 8, 'label to value');
+  assert.equal(await flat(card.locator('.line')), 'If confirmed, this shift 2 / 3 → 3 / 3');
+  assert.equal(await flat(part), 'If confirmed, this shift 2 / 3 → 3 / 3 Clear choice Review assignment', 'no gap, hours, balance or department figure');
+  await css(card.locator('.label'), { 'font-size': 12, 'line-height': 16, color: '#526176', 'white-space': 'nowrap' });
+  await css(card.locator('.value'), { 'font-size': 14, 'line-height': 20, 'font-weight': '600', 'white-space': 'nowrap', 'font-variant-numeric': 'tabular-nums' });
+  const clear = card.locator('.clear'), action = card.locator('.review');
+  await css(clear, { 'padding-left': 8, 'padding-top': 0, 'border-top-left-radius': 6, 'border-top-width': 0, 'background-color': 'rgba(0, 0, 0, 0)', color: '#124A96', 'font-size': 14, 'line-height': 20, 'font-weight': '500', 'column-gap': 6, 'justify-content': 'center' });
   near((await box(clear.locator('svg'))).width, 14, 'clear icon');
-  await css(block.locator('dl'), { 'row-gap': 8, 'column-gap': 12 });
-  // The header's button adds no height: the heading stays close to its figures, as drawn.
-  const heading = await box(block.locator('h3'));
-  near((await box(block.locator('dl'))).y - (heading.y + heading.height), 10, 'heading to figures');
-  assert.deepEqual(await texts(block.locator('dt')), ['This shift', 'Staffing gap', 'Anna Becker, week 49', 'Balance after the shift']);
-  assert.deepEqual(await texts(block.locator('dd')), ['2 / 3 → 3 / 3', '1 → 0', '24 h → 32 h', '8 h left']);
-  await css(block.locator('dt'), { 'font-size': 12, 'line-height': 16, color: '#526176', 'overflow-wrap': 'anywhere' });
-  await css(block.locator('dd'), { 'font-size': 14, 'line-height': 20, 'font-weight': '600', 'white-space': 'nowrap', 'font-variant-numeric': 'tabular-nums' });
-  await css(block.locator('.review'), { 'min-height': 44, 'padding-top': 10, 'padding-left': 16, 'border-top-left-radius': 6, 'background-color': '#175BB8', color: '#FFFFFF', 'font-size': 14, 'font-weight': '600', 'text-align': 'center', 'box-shadow': 'rgba(23, 35, 52, 0.16) 0px 1px 2px 0px' });
-  near((await box(block.locator('.review'))).width, (await box(block)).width - 32, 'the action fills the block');
-  await css(page.locator('app-shift-details .entry.chosen'), { 'border-top-width': 2, 'border-top-color': '#175BB8' });
+  await css(action, { 'padding-top': 6, 'padding-left': 8, 'border-top-left-radius': 6, 'background-color': '#175BB8', color: '#FFFFFF', 'font-size': 14, 'line-height': 20, 'font-weight': '600', 'justify-content': 'center', 'white-space': 'nowrap', 'box-shadow': 'rgba(23, 35, 52, 0.16) 0px 1px 2px 0px' });
+  const [a, b] = [await box(clear), await box(action)];
+  near(a.height, 32, 'clear height');
+  near(b.height, 32, 'review height');
+  near(a.width, b.width, 'equal columns');
+  near(b.x - (a.x + a.width), 8, 'column gap');
+  near(a.x, whole.x, 'the row starts at the card content');
+  near(b.x + b.width, whole.x + whole.width, 'and ends with it');
+  const line = await box(card.locator('.line'));
+  near(a.y - (line.y + line.height), 8, 'line to actions');
+  await css(entry, { 'border-top-width': 2, 'border-top-color': '#175BB8' });
   await css(page.locator('app-shift-details .entry:not(.chosen)'), { 'border-top-width': 1, 'border-top-color': '#C5CDD8' });
   await css(radio(page), { width: 20, height: 20, 'border-top-color': '#175BB8' });
   const dot = await radio(page).evaluate((node) => { const s = getComputedStyle(node, '::before'); return [s.width, s.height, s.backgroundColor]; });
   assert.deepEqual(dot, ['10px', '10px', rgb('#175BB8')]);
 }));
 
-await check(['AC-90', 'AC-91'], '"Clear choice" returns focus to the entry; the list stays a radio group that Escape does not clear', () => scene({}, async (page, control) => {
+await check(['AC-90', 'AC-91', 'AC-82'], '"Clear choice" returns focus to the entry; one radio group, then the card actions in the Tab order; Escape does not clear', () => scene({}, async (page, control) => {
   await choose(page);
   await radio(page).focus();
   await page.keyboard.press('Escape');
@@ -173,16 +190,173 @@ await check(['AC-90', 'AC-91'], '"Clear choice" returns focus to the entry; the 
   assert.equal(await page.locator('app-shift-details [role=checkbox], app-shift-details input[type=checkbox]').count(), 0);
   await page.keyboard.press('ArrowDown');
   assert.ok(!(await radio(page).isChecked()), 'arrow keys move the choice');
+  await frame(page);
   await page.keyboard.press('ArrowUp');
+  await frame(page);
+  const at = () => page.evaluate(() => {
+    const e = document.activeElement;
+    const described = e.getAttribute('aria-describedby');
+    return { control: e.matches('input[name=candidate]') ? 'radio' : (e.textContent ?? '').trim(), description: described ? document.getElementById(described)?.textContent : null, inGroup: !!e.closest('[role=radiogroup]') };
+  });
   await page.keyboard.press('Tab');
-  assert.notEqual((await focused(page)).tag, 'INPUT', 'one tab stop');
+  assert.deepEqual(await at(), { control: 'Clear choice', description: 'Anna Becker', inGroup: true });
+  await page.keyboard.press('Tab');
+  assert.deepEqual(await at(), { control: 'Review assignment', description: 'Anna Becker', inGroup: true });
+  await page.keyboard.press('Tab');
+  assert.equal((await at()).inGroup, false, 'one tab stop: the next one is after the group');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal((await at()).control, 'Review assignment');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal((await at()).control, 'Clear choice');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal((await at()).control, 'radio');
+  assert.equal(await radio(page).getAttribute('aria-describedby'), null);
+  assert.doesNotMatch(await radio(page).evaluate((node) => node.closest('label').textContent), /Review assignment|Clear choice/);
   const before = control.requests.length;
-  await page.locator('app-confirm-preview .clear').click();
-  await page.locator('app-confirm-preview').waitFor({ state: 'detached' });
+  await openCard(page).locator('.clear').click();
+  await frame(page);
   assert.ok(await radio(page).evaluate((node) => node === document.activeElement));
+  await page.locator('app-confirm-card button').first().waitFor({ state: 'detached' });
   assert.equal(await page.locator('app-shift-details input:checked').count(), 0);
   // The session revalidation on focus is not part of this action.
   assert.deepEqual(control.requests.slice(before).filter((r) => r !== 'session'), []);
+}));
+
+// ---- the card animation ----
+
+/** Clicks an element inside the page and reads the cards in every frame for `ms`. */
+const frames = (page, selector, index, ms = 600) => page.evaluate(([selector, index, ms]) => new Promise((done) => {
+  const list = [];
+  const radios = [...document.querySelectorAll('app-shift-details input[name=candidate]')];
+  const cards = radios.map((r) => r.closest('.entry').querySelector('app-confirm-card'));
+  document.querySelectorAll(selector)[index].click();
+  const start = performance.now();
+  const tick = () => {
+    const t = performance.now() - start;
+    list.push({
+      t,
+      heights: cards.map((c) => c.getBoundingClientRect().height),
+      borders: radios.map((r) => getComputedStyle(r.closest('.entry')).borderTopWidth),
+      checked: radios.map((r) => r.checked),
+      focus: radios.indexOf(document.activeElement),
+    });
+    if (t < ms) requestAnimationFrame(tick); else done(list);
+  };
+  requestAnimationFrame(tick);
+}), [selector, index, ms]);
+const RADIOS = 'app-shift-details input[name=candidate]';
+/** The height of every card and, for an open one, the height its content needs. */
+const heights = (page) => page.locator('app-shift-details app-confirm-card').evaluateAll((all) => all.map((card) => ({ is: card.getBoundingClientRect().height, full: card.querySelector('.part') ? card.querySelector('.part').getBoundingClientRect().height + 10 : 0 })));
+async function onlyOpen(page, index, what) {
+  const list = await heights(page);
+  list.forEach((card, i) => {
+    if (i === index) near(card.is, card.full, `${what}: card ${i} at full height`);
+    else assert.ok(card.is < 0.5, `${what}: card ${i} is closed (${card.is})`);
+  });
+  assert.ok(list[index].full > 50, `${what}: card ${index} has content`);
+}
+
+await check(['AC-155', 'AC-156', 'AC-157', 'NFR-7'], 'the border moves at once; the old card closes in 150 ms before the new one opens in 200 ms', () => scene({}, async (page) => {
+  await page.locator('#tab-candidates').click();
+  await radio(page).waitFor();
+  const first = await frames(page, RADIOS, 0);
+  assert.ok(first.find((f) => f.heights[0] > 0.5).t < 80, 'opens without a delay when none is open');
+  assert.ok(first.some((f) => f.heights[0] > 0.5 && f.heights[0] < first.at(-1).heights[0] - 1), 'it grows over several frames');
+  await onlyOpen(page, 0, 'after the first choice');
+  const duration = () => openCard(page).evaluate((node) => [getComputedStyle(node).transitionDuration, getComputedStyle(node.closest('.entry')).transitionDuration]);
+  assert.deepEqual(await duration(), ['0.2s', '0s']);
+  const move = await frames(page, RADIOS, 1);
+  assert.deepEqual(move[0].borders.slice(0, 3), ['1px', '2px', '1px'], 'the border is on the new card in the first frame');
+  assert.deepEqual(move[0].checked.slice(0, 3), [false, true, false]);
+  for (const f of move) assert.ok(f.heights.filter((h) => h > 0.5).length <= 1, `two open parts at ${f.t} ms: ${f.heights.slice(0, 3)}`);
+  const closing = move.filter((f) => f.heights[0] > 0.5);
+  assert.ok(closing.length > 2 && closing.at(-1).t < 200, `the old card closes over about 150 ms: ${closing.at(-1)?.t}`);
+  const opening = move.find((f) => f.heights[1] > 0.5);
+  assert.ok(opening.t >= 130, `the new card waits for the collapse: ${opening.t}`);
+  await onlyOpen(page, 1, 'after the move');
+  assert.equal(await page.locator('app-shift-details app-confirm-card').first().evaluate((node) => getComputedStyle(node).transitionDuration), '0.15s');
+}));
+
+await check(['AC-158'], 'under reduced motion the final layout is in the first frame', () => scene({ context: { reducedMotion: 'reduce' } }, async (page) => {
+  await choose(page);
+  const move = await frames(page, RADIOS, 1, 200);
+  assert.ok(move[0].heights[0] < 0.5, 'closed at once');
+  near(move[0].heights[1], move.at(-1).heights[1], 'open at once');
+  assert.ok(move[0].heights[1] > 50);
+}));
+
+await check(['AC-159'], 'fast arrow keys open only the last choice, also back on the card that was closing', () => scene({}, async (page) => {
+  await choose(page);
+  await radio(page).focus();
+  await page.waitForTimeout(400);
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown']) { await page.keyboard.press(key); await page.waitForTimeout(60); }
+  await page.waitForTimeout(320);
+  await onlyOpen(page, 3, 'three quick moves');
+  for (const pause of [60, 220]) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(pause);
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(380);
+    await onlyOpen(page, 3, `there and back after ${pause} ms`);
+  }
+}));
+
+await check(['AC-160'], 'while the cards move, only the chosen card’s actions can be reached and used', () => scene({}, async (page) => {
+  await choose(page);
+  await page.waitForTimeout(400);
+  const old = await page.evaluate(() => new Promise((done) => {
+    const radios = document.querySelectorAll('app-shift-details input[name=candidate]');
+    const button = radios[0].closest('.entry').querySelector('app-confirm-card .review');
+    const at = button.getBoundingClientRect();
+    radios[1].click();
+    requestAnimationFrame(() => {
+      button.focus();
+      const hit = document.elementFromPoint(at.x + at.width / 2, at.y + 2);
+      done({ attached: button.isConnected, focused: document.activeElement === button, hit: hit === button || button.contains(hit) });
+    });
+  }));
+  assert.deepEqual(old, { attached: true, focused: false, hit: false });
+  await page.waitForTimeout(400);
+  await candidates(page).nth(2).evaluate((node) => { node.click(); node.focus(); });
+  await frame(page);
+  await page.keyboard.press('Tab');
+  assert.ok(await candidates(page).nth(2).evaluate((node) => node.closest('.entry').querySelector('.clear') === document.activeElement), 'Tab reaches the new card before it is open');
+}));
+
+await check(['AC-161'], 'a card that opens below the edge is scrolled into view, without moving focus or the page', () => scene({ height: 640 }, async (page) => {
+  await page.locator('#tab-candidates').click();
+  await radio(page).waitFor();
+  const seen = () => page.evaluate(() => {
+    const card = document.querySelector('app-shift-details .entry.chosen').getBoundingClientRect();
+    const region = document.querySelector('app-shift-details [role=tabpanel]').getBoundingClientRect();
+    return { below: card.bottom - region.bottom, above: region.top - card.top };
+  });
+  const before = await page.evaluate(() => {
+    const region = document.querySelector('app-shift-details [role=tabpanel]');
+    const target = document.querySelectorAll('app-shift-details input[name=candidate]')[6];
+    const entry = target.closest('.entry');
+    // Its top part only is visible at the bottom of the list.
+    region.scrollTop += entry.getBoundingClientRect().bottom - region.getBoundingClientRect().bottom;
+    const focus = document.activeElement;
+    target.click();
+    window.__focus = focus;
+    return window.scrollY;
+  });
+  await page.waitForTimeout(900);
+  const after_ = await seen();
+  assert.ok(after_.below <= 1 && after_.above <= 1, `the whole card is visible: ${JSON.stringify(after_)}`);
+  near(after_.below, 0, 'by the least distance');
+  assert.equal(await page.evaluate(() => window.scrollY), before);
+}));
+
+await check(['AC-162'], 'closing alone takes 150 ms, and focus does not wait for it', () => scene({}, async (page) => {
+  await choose(page);
+  await page.waitForTimeout(400);
+  const closing = await frames(page, 'app-confirm-card .clear', 0, 400);
+  assert.equal(closing.find((f) => f.t > 0).focus, 0, 'focus is back in the first frame');
+  assert.ok(closing[1].heights[0] > 0.5, 'while the card is still closing');
+  const open = closing.filter((f) => f.heights[0] > 0.5);
+  assert.ok(open.at(-1).t > 80 && open.at(-1).t < 200, `closed after about 150 ms: ${open.at(-1).t}`);
 }));
 
 // ---- review window ----
@@ -208,7 +382,7 @@ await check(['AC-38', 'AC-82', 'AC-83'], 'every way of dismissing closes without
     assert.equal(await page.locator(`${win} button.primary`).count(), 1);
     await dismiss();
     await page.locator(win).waitFor({ state: 'detached' });
-    await page.waitForFunction(() => document.activeElement?.textContent?.includes('Review assignment of'));
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Review assignment');
     assert.ok(await radio(page).isChecked());
   }
   assert.equal(writes(control), 0);
@@ -267,7 +441,7 @@ await check(['AC-92', 'AC-93', 'AC-95', 'AC-96', 'AC-98', 'AC-100', 'AC-104'], '
   assert.ok(Number(z) < 50 && Number(z) > 40, `notification region between drawer and window: ${z}`);
   await css(page.locator(`${win} header`), { 'padding-top': 10, 'padding-right': 10, 'padding-bottom': 6, 'padding-left': 24, 'column-gap': 12 });
   await css(title(page), { 'font-size': 18, 'line-height': 26, 'font-weight': '600' });
-  await css(close(page), { width: 44, height: 44, 'border-top-left-radius': 8, color: '#334256' });
+  await css(close(page), { width: 32, height: 32, 'border-top-left-radius': 6, color: '#334256' });
   near((await box(close(page).locator('svg'))).width, 20, 'close icon');
   await css(page.locator(`${win} .body`), { 'padding-top': 4, 'padding-left': 24, 'padding-bottom': 18, 'row-gap': 14 });
   const rows = page.locator(`${win} .facts > div`);
@@ -290,7 +464,7 @@ await check(['AC-92', 'AC-93', 'AC-95', 'AC-96', 'AC-98', 'AC-100', 'AC-104'], '
   await css(row.locator('.after'), { color: '#172334', 'font-weight': '600', 'white-space': 'nowrap' });
   const foot = page.locator(`${win} footer`);
   await css(foot, { 'padding-top': 14, 'padding-left': 24, 'padding-bottom': 18, 'border-top-color': '#E1E6EE', 'background-color': '#F8FAFC', 'border-bottom-left-radius': 12, 'justify-content': 'flex-end', 'column-gap': 8, 'flex-wrap': 'wrap' });
-  await css(footer(page).first(), { 'min-height': 44, 'padding-left': 16, 'border-top-left-radius': 6, 'font-size': 14, 'background-color': '#FFFFFF', color: '#334256', 'border-top-width': 1, 'border-top-color': '#8792A2', 'font-weight': '500', 'white-space': 'nowrap' });
+  await css(footer(page).first(), { height: 32, 'padding-left': 12, 'border-top-left-radius': 6, 'font-size': 14, 'background-color': '#FFFFFF', color: '#334256', 'border-top-width': 1, 'border-top-color': '#8792A2', 'font-weight': '500', 'white-space': 'nowrap' });
   await css(confirmButton(page), { 'background-color': '#175BB8', color: '#FFFFFF', 'border-top-width': 0, 'font-weight': '600', 'box-shadow': 'rgba(23, 35, 52, 0.16) 0px 1px 2px 0px' });
 }));
 
@@ -362,10 +536,15 @@ await check(['AC-45', 'AC-48', 'AC-129', 'AC-130', 'AC-136'], 'success closes th
   assert.equal(await toast(page).getAttribute('role'), 'status');
   assert.equal(await page.locator('app-notification-region [role=status]').count(), 1);
   assert.equal(await flat(toast(page)), 'Anna Becker is assigned Night shift, Mon 30 Nov, 22:00–06:00 CET');
-  const region = await box(page.locator('app-notification-region'));
-  near(region.width, 364, 'region width');
-  near(1280 - (region.x + region.width), 24, 'right');
-  near(800 - (region.y + region.height), 24, 'bottom');
+  const note = await box(toast(page));
+  near(note.width, 364, 'width');
+  near(1280 - (note.x + note.width), 24, 'right');
+  near(800 - (note.y + note.height), 24, 'bottom');
+  // The shadow (0 8px 24px) is drawn in full: the scrolling region has room for it on every side (finding F-A).
+  const room = await box(page.locator('app-notification-region'));
+  for (const [side, space, needed] of [['top', note.y - room.y, 16], ['left', note.x - room.x, 24], ['right', room.x + room.width - (note.x + note.width), 24], ['bottom', room.y + room.height - (note.y + note.height), 32]]) {
+    assert.ok(space >= needed - 0.5, `shadow clipped at the ${side}: ${space} px of ${needed}`);
+  }
   await css(page.locator('app-notification-region'), { 'row-gap': 8 });
   await css(toast(page), { 'background-color': '#E3F4EC', 'border-top-color': '#8CC9B0', 'border-left-color': '#2E8A6C', 'border-left-width': 4, 'border-top-left-radius': 8, 'padding-top': 12, 'padding-right': 8, 'padding-left': 14, 'column-gap': 10, 'box-shadow': 'rgba(23, 35, 52, 0.18) 0px 8px 24px 0px' });
   await css(toast(page).locator('.mark'), { color: '#166B52' });
@@ -412,10 +591,10 @@ await check(['AC-129', 'AC-150', 'AC-149'], 'two notifications: the newest lowes
   near(800 - (newer.y + newer.height), 24, 'the newest at the bottom');
   assert.match(await flat(toast(page).nth(0)), /^Anna Becker is assigned/);
   const region = page.locator('app-notification-region');
-  await css(region, { 'pointer-events': 'none', 'overflow-y': 'auto', 'max-height': '728px' });
+  await css(region, { 'pointer-events': 'none', 'overflow-y': 'auto', 'max-height': '760px' });
   await css(toast(page), { 'pointer-events': 'auto' });
   // Made too low for both: it scrolls inside itself, and Tab brings the other Dismiss into view.
-  await region.evaluate((node) => { node.style.maxHeight = '90px'; node.scrollTop = node.scrollHeight; });
+  await region.evaluate((node) => { node.style.maxHeight = '140px'; node.scrollTop = node.scrollHeight; });
   assert.ok(await region.evaluate((node) => node.scrollHeight > node.clientHeight));
   await toast(page).nth(1).getByRole('button', { name: 'Dismiss' }).focus();
   await page.keyboard.press('Shift+Tab');
@@ -445,25 +624,34 @@ await check(['AC-144'], 'a list entry that takes focus under a notification is s
   assert.equal(hidden, false);
 }));
 
-await check(['AC-129', 'AC-144'], 'while the "If confirmed" block is shown, the notifications stand above it and leave the review action free', async () => {
+await check(['AC-144'], 'the last card’s actions can be scrolled clear of a notification', () => scene({ answer: { confirm: { status: 201 } } }, async (page) => {
+  await send(page);
+  await toast(page).waitFor();
+  await candidates(page).last().check();
+  await page.waitForTimeout(900);
+  await page.locator('app-shift-details [role=tabpanel]').evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  const note = await box(toast(page));
+  for (const button of [openCard(page).locator('.clear'), openCard(page).locator('.review')]) {
+    await button.focus();
+    const b = await box(button);
+    assert.ok(b.y + b.height <= note.y || b.x + b.width <= note.x, `covered: ${JSON.stringify({ b, note })}`);
+  }
+}));
+
+await check(['AC-129'], 'the notification stands 24 px from the bottom right with and without a chosen candidate', async () => {
   for (const [width, height] of [[1280, 800], [1024, 768], [640, 560]]) await scene({ width, height, answer: { confirm: { status: 201 } } }, async (page) => {
     await send(page);
     await toast(page).waitFor();
-    const region = page.locator('app-notification-region');
-    const bottomGap = async () => { const b = await box(region); return height - (b.y + b.height); };
-    near(await bottomGap(), 24, `without the block at ${width}`);
-    await page.locator('app-shift-details input[name=candidate]').first().check();
-    const block = page.locator('app-confirm-preview');
-    await block.waitFor();
+    const stands = async (when) => {
+      const b = await box(toast(page));
+      near(height - (b.y + b.height), 24, `bottom ${when} at ${width}`);
+      near(width - (b.x + b.width), 24, `right ${when} at ${width}`);
+    };
+    await stands('without a choice');
+    await candidates(page).first().check();
+    await openCard(page).waitFor();
     await page.waitForTimeout(100);
-    const [note, preview] = [await box(toast(page)), await box(block)];
-    near(preview.y - (note.y + note.height), 8, `above the block at ${width}`);
-    assert.ok(note.y >= 48, 'below the app header');
-    assert.ok(await reviewAction(page).evaluate((button) => { const r = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), `the action is free at ${width}`);
-    await block.locator('.clear').click();
-    await block.waitFor({ state: 'detached' });
-    await page.waitForTimeout(100);
-    near(await bottomGap(), 24, `back down at ${width}`);
+    await stands('with a choice');
   });
 });
 
@@ -477,7 +665,7 @@ await check(['AC-50', 'AC-51', 'AC-111', 'AC-112', 'AC-123', 'AC-97'], 'a change
   assert.deepEqual(tagged.map((t) => t.replace(/ ?Updated$/i, '')), ['Assigned / required', 'Staffing gap', 'Coverage', 'Open slots', 'Shifts with gaps']);
   await css(page.locator('app-confirm-table .tag'), { 'font-size': 12, 'font-weight': '600', color: '#7A4106', 'background-color': '#FBEBD5', 'border-top-left-radius': 8, 'padding-left': 6, 'margin-left': 6, 'white-space': 'nowrap' });
   assert.deepEqual(await texts(footer(page)), ['Back', 'Confirm assignment']);
-  assert.deepEqual(await texts(page.locator('app-confirm-preview dd')), ['2 / 4 → 3 / 4', '2 → 1', '24 h → 32 h', '8 h left']);
+  assert.equal(await flat(openCard(page).locator('.line')), 'If confirmed, this shift 2 / 4 → 3 / 4');
   assert.ok(await radio(page).isChecked());
   assert.equal(writes(control), 1);
   assert.equal(await page.getByRole('button', { name: /refresh shift/i }).count(), 0);
@@ -501,7 +689,7 @@ await check(['AC-53', 'AC-113', 'AC-115', 'AC-123', 'AC-97'], 'shift full: reaso
   assert.equal(await page.locator('app-confirm-table').count(), 0);
   assert.deepEqual(await texts(footer(page)), ['Close']);
   assert.equal(await page.locator(`${win} button.primary`).count(), 0);
-  assert.equal(await page.locator('app-confirm-preview, app-shift-details input:checked').count(), 0);
+  assert.equal(await page.locator('app-confirm-card.open, app-shift-details input:checked').count(), 0);
   assert.equal(writes(control), 1);
   await shot(page, 'full');
 }));
@@ -680,7 +868,7 @@ await check(['AC-72', 'AC-123'], 'each ended or interrupted state speaks once, k
       await page.waitForFunction(() => !!document.activeElement?.closest('app-confirm-window'));
       // "Shift no longer available" removes the panel's shift, so there is nothing to be chosen.
       assert.equal(await page.locator('app-shift-details input:checked').count(), kept ? 1 : 0, `${name}: choice`);
-      assert.equal(await page.locator('app-confirm-preview').count(), kept ? 1 : 0, `${name}: block`);
+      assert.equal(await openCard(page).count(), kept ? 1 : 0, `${name}: open card`);
     });
   }
 });
@@ -739,7 +927,7 @@ await check(['AC-79'], 'the whole flow by keyboard: choose, review, conflict, un
   await tabTo((f) => f.tag === 'INPUT' && f.label !== 'Search candidates by name' && f.text === '');
   await page.keyboard.press('Space');
   await reviewAction(page).waitFor();
-  await tabTo((f) => f.text.startsWith('Review assignment of'));
+  await tabTo((f) => f.text === 'Review assignment');
   await page.keyboard.press('Enter');
   await dialog(page).waitFor();
   await page.waitForFunction(() => document.activeElement?.id === 'confirm-title');
@@ -758,15 +946,37 @@ await check(['AC-79'], 'the whole flow by keyboard: choose, review, conflict, un
   await page.waitForFunction(() => document.activeElement?.id === 'tab-candidates');
 }));
 
-await check(['AC-76'], 'targets of at least 44 px for the actions, the drawn sizes for the three smaller controls', () => inState('review', async (page) => {
-  for (const target of [footer(page).first(), confirmButton(page), close(page), reviewAction(page)]) {
-    const b = await box(target);
-    assert.ok(b.width >= 44 && b.height >= 44, `${b.width}×${b.height}`);
-  }
-  const [a, c] = [await box(footer(page).first()), await box(confirmButton(page))];
-  assert.ok(c.x - (a.x + a.width) >= 8);
-  assert.ok((await box(page.locator('app-confirm-preview .clear'))).height >= 32);
-}));
+await check(['AC-76'], 'every action is 32 px high from 600 px and 40 px below, and at least as wide', async () => {
+  const sized = async (targets, size, where) => {
+    for (const target of targets) {
+      const b = await box(target);
+      near(b.height, size, `height ${where}`);
+      assert.ok(b.width >= b.height - 0.5, `${where}: ${b.width}×${b.height}`);
+    }
+  };
+  for (const width of [1280, 600]) await inState('review', async (page) => {
+    await sized([footer(page).first(), confirmButton(page), close(page), openCard(page).locator('.clear'), reviewAction(page)], 32, `at ${width}`);
+    near((await box(close(page))).width, 32, 'the close control is square');
+    const [a, c] = [await box(footer(page).first()), await box(confirmButton(page))];
+    assert.ok(c.x - (a.x + a.width) >= 8);
+  }, { width });
+  // Below 600 px only a window that an answer keeps open can show them (AC-40).
+  await inState('notFound', async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await sized([footer(page).first(), footer(page).nth(1), close(page)], 40, 'at 390');
+    near((await box(close(page))).width, 40, 'the close control is square');
+  });
+  await scene({ answer: { confirm: committed } }, async (page) => {
+    await send(page);
+    await toast(page).waitFor();
+    const dismiss = toast(page).getByRole('button', { name: 'Dismiss' });
+    near((await box(dismiss)).height, 32, 'Dismiss');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await sized([dismiss], 40, 'Dismiss at 390');
+  });
+});
 
 await check(['AC-77', 'AC-138', 'AC-80', 'AC-139'], 'no page scroll at any size; the window scrolls itself under a pinned header; a 60-character name wraps', () => scene({ set: longName() }, async (page) => {
   await review(page);
@@ -790,12 +1000,13 @@ await check(['AC-77', 'AC-138', 'AC-80', 'AC-139'], 'no page scroll at any size;
     if (height === 400) { near(m.height, 368, 'window height at 640×400'); assert.ok(m.scrolls); await shot(page, 'review-640-long'); }
   }
 }));
-await check(['AC-139'], 'the long name wraps in the panel, the reason message and the notification', async () => {
+await check(['AC-139'], 'the long name stays out of the card and wraps in the reason message and the notification', async () => {
   await scene({ set: longName(), answer: { confirm: { status: 201 } } }, async (page) => {
     await choose(page);
     const fits = (selector) => page.locator(selector).first().evaluate((n) => n.scrollWidth <= n.clientWidth + 1);
-    assert.ok(await fits('app-confirm-preview .review'));
-    assert.ok(await fits('app-confirm-preview dl'));
+    assert.ok(await fits('app-confirm-card .review'));
+    assert.ok(await fits('app-confirm-card .line'));
+    assert.doesNotMatch(await flat(openCard(page)), /Maximiliane/, 'the opened part carries no name');
     await reviewAction(page).click();
     await confirmButton(page).click();
     await toast(page).waitFor();

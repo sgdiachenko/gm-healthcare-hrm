@@ -36,9 +36,8 @@ describe('what is reviewed (SPEC-05-AC-36, -99, -101, -102)', () => {
       ['Anna Becker, week 49', 'Planned hours: 24 h → 32 h of 40 h', 'Balance: 16 h left → 8 h left'],
       ['Intensive Care Unit, week 49', 'Coverage: 242 / 245 → 243 / 245', 'Open slots: 3 → 2', 'Shifts with gaps: 3 of 10 → 2 of 10'],
     ]);
-    expect(previewOf(intent).map((f) => [f.label, f.before, f.after])).toEqual([
-      ['This shift', '2 / 3', '3 / 3'], ['Staffing gap', '1', '0'], ['Anna Becker, week 49', '24 h', '32 h'], ['Balance after the shift', undefined, '8 h left'],
-    ]);
+    // The card adds one figure; the hours and the balance are those its own row shows (SPEC-05-AC-36).
+    expect(previewOf(intent)).toEqual({ before: '2 / 3', after: '3 / 3' });
   });
 
   it('counts a Sunday-night shift in the week it starts', () => {
@@ -47,12 +46,11 @@ describe('what is reviewed (SPEC-05-AC-36, -99, -101, -102)', () => {
   });
 
   it.each([
-    [1920, 2400, '0 h left', false],
-    [2040, 2520, '−2 h over limit', true],
-  ])('writes a balance after %i planned minutes plainly', (current, projected, shown, over) => {
+    [1920, 2400, '0 h left'],
+    [2040, 2520, '−2 h over limit'],
+  ])('writes a balance after %i planned minutes plainly', (current, projected, shown) => {
     const candidate = { ...intent.candidate, workloadByWeek: [{ weekStart: '2026-11-30', currentPlannedMinutes: current, projectedPlannedMinutes: projected, weeklyPlannedLimitMinutes: 2400 }] };
     expect(tableOf({ ...intent, candidate })[1]!.rows[1]!.after).toBe(shown);
-    expect(previewOf({ ...intent, candidate })[3]).toMatchObject({ after: shown, over });
   });
 
   it('offers no intent without a gap, an eligible candidate or agreeing versions', () => {
@@ -171,7 +169,7 @@ describe('copy (SPEC-05-AC-67, -142)', () => {
     expect(COPY.busy.saving).toBe('Saving the assignment…');
     expect(COPY.full.now(3, 3)).toBe('3 / 3 · covered');
     expect(COPY.notFound.text('Anna Becker')).toBe('The answer did not arrive in time, and the assignment has not been found. Anna Becker is not shown as assigned. Try again sends the same assignment once more.');
-    expect(COPY.panel.review('Anna Becker')).toBe('Review assignment of Anna Becker');
+    expect(COPY.panel).toEqual({ line: 'If confirmed, this shift', clear: 'Clear choice', review: 'Review assignment' });
   });
 });
 

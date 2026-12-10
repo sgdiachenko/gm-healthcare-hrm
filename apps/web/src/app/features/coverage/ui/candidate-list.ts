@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, TemplateRef, input, output } from '@angular/core';
 import type { CandidateGroups, PersonView } from '../shift-details-model';
 import { Icon } from '../../../shared/ui/icon';
 import { PersonEntry } from './person-entry';
 
 /**
  * The "Eligible" and "Excluded" groups. Eligible entries are radio choices only where choosing is possible; nothing is
- * preselected and there is no assignment control (SPEC-04-AC-261–268). Presentation only.
+ * preselected (SPEC-04-AC-261–268). What opens under an eligible entry is given by the caller (SPEC-05-AC-84).
+ * Presentation only.
  */
 @Component({
   selector: 'app-candidate-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, PersonEntry],
+  imports: [Icon, NgTemplateOutlet, PersonEntry],
   template: `
     @if (!searching() && groups().eligible.length === 0) {
       <div class="empty card"><p>No eligible candidates</p>
@@ -28,6 +30,8 @@ import { PersonEntry } from './person-entry';
               } @else {
                 <div class="pick">@if (readOnly()) { <app-icon name="lock" /> }<app-person-entry [person]="person" /></div>
               }
+              <!-- Outside the label: what is in it is no part of the radio's name and does not act on it. -->
+              @if (opened(); as part) { <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: person }" /> }
             </div>
           }
         </div>
@@ -67,5 +71,6 @@ export class CandidateList {
   readonly selectable = input(false);
   readonly readOnly = input(false);
   readonly chosen = input<string | null>(null);
+  readonly opened = input<TemplateRef<{ $implicit: PersonView }>>();
   readonly picked = output<PersonView>();
 }

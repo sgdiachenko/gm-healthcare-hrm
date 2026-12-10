@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, effect, inject, untracked } from '@angular/core';
 import { NotificationCard } from './notification-card';
 import { Notification, Notifications } from './notifications';
 
@@ -13,22 +13,22 @@ import { Notification, Notifications } from './notifications';
   imports: [NotificationCard],
   host: {
     '(focusin)': 'entered($event)',
-    '[style.bottom.px]': 'bottom()',
-    // From under the app header (48 px) down to the region's own bottom edge (AC-150).
-    '[style.max-height]': '"calc(100vh - " + (48 + bottom()) + "px)"',
   },
   template: `
     @for (entry of notifications.all(); track entry.id) {
       <app-notification-card [attr.data-id]="entry.id" [tone]="entry.tone ?? 'success'" [title]="entry.title" [line]="entry.line" [resultVisible]="entry.resultVisible()" (dismissed)="dismiss(entry)" (expired)="notifications.remove(entry.id)" />
     }`,
   styles: `
-    :host { position: fixed; right: 24px; z-index: 45; display: flex; flex-direction: column; gap: 8px; width: 364px; max-width: calc(100vw - 48px); overflow-y: auto; pointer-events: none; }
+    /*
+     * The notifications stand 24 px from the right and the bottom, 364 px wide (AC-129), and reach up to the app header
+     * at most (48 px, AC-150). The region scrolls, so it clips: its padding holds their shadow, and it reaches past the
+     * viewport's bottom edge by as much as the padding is larger than the distance.
+     */
+    :host { position: fixed; right: 0; bottom: -8px; z-index: 45; display: flex; flex-direction: column; gap: 8px; width: 412px; max-width: 100vw; max-height: calc(100vh - 40px); padding: 16px 24px 32px; overflow-y: auto; pointer-events: none; }
   `,
 })
 export class NotificationRegion {
   protected readonly notifications = inject(Notifications);
-  /** 24 px from the viewport, or 8 px above what must stay free there. */
-  protected readonly bottom = computed(() => Math.max(24, this.notifications.floor() + 8));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   /** What had focus before it entered the region. */

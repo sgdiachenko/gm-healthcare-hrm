@@ -1,4 +1,3 @@
-import { Notifications } from '../ui/notifications';
 import { TestBed } from '@angular/core/testing';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { vi } from 'vitest';
@@ -32,8 +31,8 @@ const windowButtons = (m: Mounted) => m.all<HTMLButtonElement>('app-confirm-wind
 
 async function open(m: Mounted) {
   await choose(m);
-  await m.until(() => expect(button(m, /^Review assignment of/)).toBeDefined());
-  const review = button(m, /^Review assignment of/)!;
+  await m.until(() => expect(button(m, 'Review assignment')).toBeDefined());
+  const review = button(m, 'Review assignment')!;
   review.focus();
   review.click();
   await m.until(() => expect(m.q('[role=dialog][aria-labelledby=confirm-title]')).not.toBeNull());
@@ -43,25 +42,40 @@ const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown
 
 afterEach(() => { document.body.innerHTML = ''; });
 
-describe('panel preview (SPEC-05-AC-33–35, -84–91)', () => {
-  it('shows the four figures and the review action for the chosen candidate, with no department figure', async () => {
+const card = (m: Mounted) => m.q(`.entry:has(input[value="${ANNA}"]) app-confirm-card`);
+
+describe('the chosen candidate card (SPEC-05-AC-33–35, -84–91)', () => {
+  it('opens with one figure and the two actions, described by the name, and nothing pinned under the list', async () => {
     const m = await setup();
-    expect(m.q('app-confirm-preview')).toBeNull();
     await choose(m);
-    await m.until(() => expect(m.q('app-confirm-preview')).not.toBeNull());
-    expect(m.all('app-confirm-preview dt').map(text)).toEqual(['This shift', 'Staffing gap', 'Anna Becker, week 49', 'Balance after the shift']);
-    expect(m.all('app-confirm-preview dd').map(text)).toEqual(['2 / 3 → 3 / 3', '1 → 0', '24 h → 32 h', '8 h left']);
-    expect(button(m, 'Review assignment of Anna Becker')).toBeDefined();
+    await m.until(() => expect(card(m)!.classList).toContain('open'));
+    expect(text(card(m)!.querySelector('.line'))).toBe('If confirmed, this shift 2 / 3 → 3 / 3');
+    const actions = [...card(m)!.querySelectorAll('button')];
+    expect(actions.map(text)).toEqual(['Clear choice', 'Review assignment']);
+    for (const action of actions) expect(text(document.getElementById(action.getAttribute('aria-describedby')!))).toBe('Anna Becker');
+    expect(card(m)!.closest('label')).toBeNull();
+    expect(m.all('app-confirm-card button'), 'one card is open').toHaveLength(2);
   });
 
-  it('"Clear choice" removes the block, sends nothing and moves focus to the entry that was chosen', async () => {
+  it('closes the previous card at once to focus and clicks, and removes its content after the collapse', async () => {
+    const m = await setup();
+    await choose(m);
+    await m.until(() => expect(card(m)!.classList).toContain('open'));
+    (m.all<HTMLInputElement>('input[name=candidate]')[1]!).click();
+    await m.until(() => expect(card(m)!.classList).not.toContain('open'));
+    expect(card(m)!.hasAttribute('inert')).toBe(true);
+    await m.until(() => expect(card(m)!.querySelector('button')).toBeNull());
+    expect(m.all('app-confirm-card button')).toHaveLength(2);
+  });
+
+  it('"Clear choice" closes the card, sends nothing and moves focus to the entry that was chosen', async () => {
     const m = await setup();
     await choose(m);
     await m.until(() => expect(button(m, 'Clear choice')).toBeDefined());
     const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
     button(m, 'Clear choice')!.click();
-    await m.until(() => expect(m.q('app-confirm-preview')).toBeNull());
     await m.until(() => expect(document.activeElement).toBe(m.q(`input[value="${ANNA}"]`)));
+    await m.until(() => expect(m.q('app-confirm-card button')).toBeNull());
     expect((m.q(`input[value="${ANNA}"]`) as HTMLInputElement).checked).toBe(false);
     expect(m.api.confirmAssignment).not.toHaveBeenCalled();
     expect(announce, 'the user made the change (SPEC-05-AC-89)').not.toHaveBeenCalled();
@@ -69,7 +83,7 @@ describe('panel preview (SPEC-05-AC-33–35, -84–91)', () => {
 
   it('offers nothing to a reader, below 600 px, or without a gap', async () => {
     const reader = await setup({ roles: READER });
-    expect(reader.q('app-confirm-preview')).toBeNull();
+    expect(reader.q('app-confirm-card button')).toBeNull();
     expect(reader.q(`input[value="${ANNA}"]`)).toBeNull();
   });
 
@@ -79,7 +93,7 @@ describe('panel preview (SPEC-05-AC-33–35, -84–91)', () => {
     const m = await setup({ api });
     m.controller.selectCandidate(ANNA);
     await m.until(() => expect(m.q('#tab-assigned')).not.toBeNull());
-    expect(m.q('app-confirm-preview')).toBeNull();
+    await m.until(() => expect(m.q('app-confirm-card button')).toBeNull());
   });
 });
 
@@ -107,7 +121,7 @@ describe('review window (SPEC-05-AC-37–40, -75, -83, -97–101)', () => {
     await open(m);
     dismiss(m);
     await m.until(() => expect(m.q('app-confirm-window')).toBeNull());
-    await m.until(() => expect(document.activeElement).toBe(button(m, 'Review assignment of Anna Becker')));
+    await m.until(() => expect(document.activeElement).toBe(button(m, 'Review assignment')));
     expect(m.controller.candidateId()).toBe(ANNA);
     expect(m.q('.cv')!.hasAttribute('inert')).toBe(false);
     expect(m.api.confirmAssignment).not.toHaveBeenCalled();
@@ -167,7 +181,7 @@ describe('after the answer (SPEC-05-AC-44, -48, -113–118, -122, -153)', () => 
     await m.until(() => expect(m.q('app-confirm-window')).toBeNull());
     await m.until(() => expect(text(m.q('app-notification-card b'))).toBe('Anna Becker is assigned'));
     await m.until(() => expect(document.activeElement?.id).toBe('tab-candidates'));
-    expect(m.q('app-confirm-preview')).toBeNull();
+    await m.until(() => expect(m.q('app-confirm-card button')).toBeNull());
   });
 
   it('says the shift is full, with "Now", one "Close", no table, and focus then on the panel heading', async () => {
@@ -209,16 +223,5 @@ describe('after the answer (SPEC-05-AC-44, -48, -113–118, -122, -153)', () => 
     expect(windowButtons(m).some((b) => b.classList.contains('primary'))).toBe(false);
     expect(m.q('app-confirm-table')).not.toBeNull();
     expect(m.q('app-support-reference')).not.toBeNull();
-  });
-});
-
-describe('room for notifications above the preview (SPEC-05-AC-129, -144)', () => {
-  it.each([[500, window.innerHeight - 500], [20, 0], [-300, 0]])('with the block at %i px keeps them on screen', async (top, floor) => {
-    const m = await setup();
-    await choose(m);
-    await m.until(() => expect(m.q('app-confirm-preview')).not.toBeNull());
-    vi.spyOn(m.q('app-confirm-preview')!, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
-    window.dispatchEvent(new Event('resize'));
-    expect(TestBed.inject(Notifications).floor()).toBe(floor);
   });
 });

@@ -23,8 +23,9 @@ async function review(page, name) {
   await page.getByRole('tab', { name: /^Candidates/ }).click();
   const radio = name ? page.getByRole('radio', { name: new RegExp(name) }) : page.getByRole('radio').first();
   await radio.check();
-  const action = page.getByRole('button', { name: /^Review assignment of / });
-  const chosen = (await flat(action)).replace('Review assignment of ', '');
+  // The button carries no name; the chosen one's is its accessible description (SPEC-05-AC-91).
+  const action = page.locator('app-confirm-card:not([inert]) button.review');
+  const chosen = await action.evaluate((button) => document.getElementById(button.getAttribute('aria-describedby')).textContent);
   await action.click();
   await page.getByRole('dialog').waitFor();
   return chosen;

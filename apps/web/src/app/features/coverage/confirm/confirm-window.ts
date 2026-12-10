@@ -142,7 +142,8 @@ function giveFocusBack(committed: boolean, opener: HTMLElement | null): void {
       tab.focus();
       return;
     }
-  } else if (opener?.isConnected && opener !== document.body) {
+  } else if (opener?.isConnected && opener !== document.body && !opener.closest('[inert]')) {
+    // Not the action of a card that is closing: it is still there, but takes no focus (AC-160).
     opener.focus();
     return;
   }

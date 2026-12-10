@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, output, viewChild } from '@angular/core';
 import { ConfirmController } from './confirm/confirm-controller';
-import { previewOf } from './confirm/confirm-model';
-import { ConfirmPreview } from './confirm/confirm-preview';
+import { ConfirmCard } from './confirm/confirm-card';
 import { DetailsTab, ShiftDetailsController } from './shift-details-controller';
 import { CandidateList } from './ui/candidate-list';
 import { DataRegion, RegionContent } from './ui/data-region';
 import { Icon } from '../../shared/ui/icon';
 import { NameSearch } from './ui/name-search';
 import { NoMatch } from './ui/no-match';
+import { Notifications } from './ui/notifications';
 import { PersonEntry } from './ui/person-entry';
 
 /**
@@ -18,7 +18,7 @@ import { PersonEntry } from './ui/person-entry';
   selector: 'app-shift-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ShiftDetailsController],
-  imports: [CandidateList, ConfirmPreview, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
+  imports: [CandidateList, ConfirmCard, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
   template: `
     @if (details.header(); as s) {
       <header class="top">
@@ -38,7 +38,7 @@ import { PersonEntry } from './ui/person-entry';
         }
       </div>
       <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
-      <div class="body" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
+      <div class="body" [class.room]="notified()" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
         @if (details.tab() === 'assigned') {
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
@@ -57,14 +57,14 @@ import { PersonEntry } from './ui/person-entry';
             <ng-template [appRegionContent]="details.candidatesRegion()">
               @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
               @else if (details.groups(); as groups) {
-                <app-candidate-list [groups]="groups" [searching]="details.searching()" [selectable]="details.selectable()" [readOnly]="details.readOnly()" [chosen]="details.chosen()" (picked)="details.choose($event)" />
+                <app-candidate-list [groups]="groups" [searching]="details.searching()" [selectable]="details.selectable()" [readOnly]="details.readOnly()" [chosen]="details.chosen()" [opened]="card" (picked)="details.choose($event)" />
               }
             </ng-template>
           </app-data-region>
         }
       </div>
-      @if (preview(); as p) { <app-confirm-preview [figures]="p.figures" [name]="p.name" (cleared)="clearChoice()" (reviewed)="confirm.open()" /> }
-    }`,
+    }
+    <ng-template #card let-person><app-confirm-card [intent]="offerFor(person.id)" (cleared)="clearChoice()" (reviewed)="confirm.open()" /></ng-template>`,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
     .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; background: #fff; }
@@ -88,6 +88,8 @@ import { PersonEntry } from './ui/person-entry';
     .n i { font-size: 0; }
     app-name-search { padding: 10px 16px 8px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
+    /* A notification stands over the bottom of the panel: enough room to scroll the last card's actions out from under it (SPEC-05-AC-144). */
+    .body.room { padding-bottom: 112px; }
     .list { margin: 0; padding: 0; list-style: none; }
     .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
@@ -103,10 +105,14 @@ export class ShiftDetails {
   protected readonly confirm = inject(ConfirmController);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  protected readonly preview = computed(() => {
+  private readonly notifications = inject(Notifications);
+  protected readonly notified = computed(() => this.notifications.all().length > 0);
+
+  /** What the card of this candidate can offer to review: only the chosen one's (SPEC-05-AC-84). */
+  protected offerFor(employeeId: string) {
     const offer = this.confirm.offer();
-    return offer && { figures: previewOf(offer), name: offer.candidate.employee.displayName };
-  });
+    return offer?.candidate.employee.id === employeeId ? offer : undefined;
+  }
 
   /** The user's own change: no announcement; focus goes to the entry that was chosen (SPEC-05-AC-89, AC-90). */
   protected clearChoice(): void {

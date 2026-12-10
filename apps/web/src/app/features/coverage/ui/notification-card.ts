@@ -30,6 +30,7 @@ export const NOTIFICATION_AUTOCLOSE_MS = 8_000;
     b { font-size: 14px; line-height: 20px; color: #172334; }
     span { font-size: 13px; line-height: 18px; color: #334256; }
     button { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; margin-top: -6px; padding: 0; border: 0; border-radius: 6px; background: none; color: #334256; cursor: pointer; }
+    @media (max-width: 599.98px) { button { width: 40px; height: 40px; } }
   `,
 })
 export class NotificationCard {

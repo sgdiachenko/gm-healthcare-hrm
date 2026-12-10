@@ -116,19 +116,9 @@ function rawTable(intent: Intent): { heading: string; rows: [string, string, str
   ];
 }
 
-export interface PreviewFigure { readonly label: string; readonly before?: string; readonly after: string; readonly over: boolean }
-
-/** The four figures of the panel's "If confirmed" block; no department figure (SPEC-05-AC-36). */
-export function previewOf(intent: Intent): readonly PreviewFigure[] {
-  const { shift } = intent;
-  const hours = hoursOfIntent(intent);
-  const left = hours.weeklyPlannedLimitMinutes - hours.projectedPlannedMinutes;
-  return [
-    { label: COPY.panel.thisShift, before: `${shift.assignedHeadcount} / ${shift.requiredHeadcount}`, after: `${shift.assignedHeadcount + 1} / ${shift.requiredHeadcount}`, over: false },
-    { label: COPY.panel.gap, before: `${shift.staffingGap}`, after: `${Math.max(0, shift.staffingGap - 1)}`, over: false },
-    { label: personWeek(intent), before: formatDuration(hours.currentPlannedMinutes), after: formatDuration(hours.projectedPlannedMinutes), over: false },
-    { label: COPY.panel.balance, after: balance(left), over: left < 0 },
-  ];
+/** The one figure the chosen candidate's card adds: this shift's assigned / required, now and then (SPEC-05-AC-36). */
+export function previewOf({ shift }: Intent): { readonly before: string; readonly after: string } {
+  return { before: `${shift.assignedHeadcount} / ${shift.requiredHeadcount}`, after: `${shift.assignedHeadcount + 1} / ${shift.requiredHeadcount}` };
 }
 
 /** "Night shift, Mon 30 Nov, 22:00–06:00 CET"; each time with its own zone across a clock change (SPEC-05-AC-131). */
