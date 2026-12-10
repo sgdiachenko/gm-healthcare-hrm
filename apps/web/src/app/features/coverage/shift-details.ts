@@ -38,7 +38,7 @@ import { PersonEntry } from './ui/person-entry';
         }
       </div>
       <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
-      <div class="body" [style.padding-bottom.px]="room()" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
+      <div class="body" [style.padding-bottom]="room()" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
         @if (details.tab() === 'assigned') {
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
@@ -107,7 +107,8 @@ export class ShiftDetails {
   /** Room below the list, so that its last card's actions can be scrolled out from under the notifications (SPEC-05-AC-144). */
   protected readonly room = computed(() => {
     const covered = this.notifications.covered();
-    return covered ? covered + 16 : null;
+    // Capped: padding higher than the panel would push the panel itself taller.
+    return covered ? `min(${covered + 16}px, 40vh)` : null;
   });
 
   /** What the card of this candidate can offer to review: only the chosen one's (SPEC-05-AC-84). */

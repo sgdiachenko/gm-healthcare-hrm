@@ -1,7 +1,7 @@
 # Evidence: SPEC-05 design revision of 2026-12-10 and SPEC-02 R4
 
-Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: review (round 1 findings fixed)
-Verify round: 1/2 · Review round: 1/3 · Extra instructions: single agent, commit and push per wave (D1)
+Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: close
+Verify round: 2/2 · Review round: 1/3 · Extra instructions: single agent, commit and push per wave (D1)
 
 ## Environment
 
@@ -30,6 +30,8 @@ Verify round: 1/2 · Review round: 1/3 · Extra instructions: single agent, comm
 | 16 | `npm --prefix evals run eval:static` | 0 | static | Node 24 | S4: 98 tests |
 | 17 | `confirm.mjs` and unit tests with the new checks, before the fixes | 1 | browser-mock, unit | Chromium 1234 | Failing: F1 (4 sign-in tests, `title` attribute on the host); F3 (the last card's action ends at 662 px, two notifications start at 556 px) |
 | 18 | `typecheck`, `lint`, unit, `test:browser-coverage`, `-coverage-mock`, `test:browser-mock`, `-a11y`, `-errors` after the fixes | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 412 unit tests; confirm 53/53 |
+| 19 | `typecheck`, `lint`, `build`, `build:mock`, unit, `test:browser-coverage` after the cap on the scroll room | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 412 unit tests; confirm 53/53; initial bundle 594.06 kB |
+| 20 | `test:browser-live`, `test:browser-confirm-live` on the final source | 0 | browser-live | fresh demo stack `hrm-s05rev2` | confirm 2/2 |
 
 ## Visual parity (S4)
 
@@ -75,6 +77,8 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 - 2026-12-10 W1 (S1): `icon.ts` and `inline-message.ts` moved to `apps/web/src/app/shared/ui/`; the four sign-in refusals use `app-inline-message`.
 - 2026-12-10 W2 (S2, S3): `confirm-card.ts` replaces `confirm-preview.ts`; the notification floor is deleted; window and "Dismiss" follow 32/40 px; the notification region has room for the shadow (F-A).
 - 2026-12-10 W2, outside the plan: `confirm-window.ts` skips an opener inside `[inert]` when giving focus back, because the action of a closing card stays in the DOM for 200 ms (found by `confirm-window.spec.ts`, the "shift is full" case).
+- 2026-12-10 Verification round 2: AC-86, -144, -158 and -161 met, F1 and F3 judged sound. S4 stays unmet: its done-when asks for all 17 frames and both sign-in boards at 1× and 2×. The verifier's residual on F3 (uncapped padding) is closed by the 40vh cap (checks 19, 20).
+- 2026-12-10 Notion impact: status update after merge. No harness rule restates a changed decision (searched); `ac-map.md` verdicts of baseline ACs are unchanged.
 - 2026-12-10 W2, limit: a key pressed before the next rendered frame (under 16 ms after the arrow key) still meets the previous choice's card, because Angular has not rendered yet. The AC-91 and AC-160 checks wait one frame.
 
 ## Review ledger
