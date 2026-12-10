@@ -70,16 +70,31 @@ export class ConfirmCard {
   });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private removal: ReturnType<typeof setTimeout> | undefined;
+  private rendered = false;
 
   constructor() {
     // Imperative, because the delay depends on what the other cards look like at this moment, and both must change at once.
     afterRenderEffect({
       write: () => {
         const open = this.open();
-        untracked(() => (open ? this.expand() : this.collapse()));
+        untracked(() => {
+          // Open from its first render: the user is coming back to a choice made earlier, not making one.
+          if (open && !this.rendered) this.appear();
+          else if (open) this.expand();
+          else this.collapse();
+          this.rendered = true;
+        });
       },
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.removal));
+  }
+
+  /** Opens as it was: no animation, and the list is not moved. */
+  private appear(): void {
+    this.host.style.transition = 'none';
+    this.host.classList.add('open');
+    void this.host.offsetHeight;
+    this.host.style.transition = '';
   }
 
   private expand(): void {

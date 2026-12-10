@@ -88,7 +88,10 @@ export class ConfirmController {
   /** Opens the review for the chosen candidate with what is on screen; sends nothing (AC-37). */
   open(): void {
     const intent = this.offer();
-    if (this.state().kind === 'closed' && intent) this.show({ kind: 'review', intent });
+    if (this.state().kind !== 'closed' || !intent) return;
+    // What an earlier window left unsaid does not belong to this one.
+    this.coverage.confirmationClosed(true);
+    this.show({ kind: 'review', intent });
   }
 
   /** "Confirm assignment": a new identity for this confirmation, one request (AC-41, AC-42, AC-51). */
@@ -112,6 +115,7 @@ export class ConfirmController {
     if (state.kind === 'closed' || this.busy()) return;
     this.run += 1;
     this.show({ kind: 'closed' });
+    this.coverage.confirmationClosed(state.kind === 'gone' || state.kind === 'unavailable');
     if (state.kind === 'not-found' || state.kind === 'unverified') {
       // The command is given up; a late commit shows in the refetched roster (AC-64).
       this.pending.discard();

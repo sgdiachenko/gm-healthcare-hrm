@@ -32,6 +32,8 @@ Verify round: 2/2 · Review round: 1/3 · Extra instructions: single agent, comm
 | 18 | `typecheck`, `lint`, unit, `test:browser-coverage`, `-coverage-mock`, `test:browser-mock`, `-a11y`, `-errors` after the fixes | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 412 unit tests; confirm 53/53 |
 | 19 | `typecheck`, `lint`, `build`, `build:mock`, unit, `test:browser-coverage` after the cap on the scroll room | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 412 unit tests; confirm 53/53; initial bundle 594.06 kB |
 | 20 | `test:browser-live`, `test:browser-confirm-live` on the final source | 0 | browser-live | fresh demo stack `hrm-s05rev2` | confirm 2/2 |
+| 21 | New checks before the fixes of F4 and F8 | 1 | unit, browser-mock | Node 24, Chromium 1234 | Failing: the card is 6 px high in the first frame after returning to the tab; no warning after closing a window whose shift left the week |
+| 22 | `typecheck`, `lint`, unit, `build`, `test:browser-coverage` after the fixes | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 413 unit tests; confirm 54/54; initial 594.06 kB under the new 600 kB budget |
 
 ## Visual parity (S4)
 
@@ -52,7 +54,6 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| SPEC-05-AC-143 | Owner walkthrough, manual | this slice, owner |
 | SPEC-05-AC-81 | Screen reader pass, now also the card actions' description | owner (`ac-map.md`) |
 | Parity: `confirm-1280-review-zero-balance`, the two sign-in boards, and a by-eye comparison at 2× | Not done (see "Visual parity"); to be seen in the owner's walkthrough | this slice, owner |
 
@@ -70,7 +71,7 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 | SPEC-05-AC-86, -158, -161 | met | browser-mock | check 18: baseline and wrap; scroll in the first frame under reduced motion; focus stays, card higher than the list |
 | SPEC-05-AC-78, -79 | met | browser-mock | check 10, axe and keyboard flow |
 | SPEC-05-AC-71 (script update) | met | browser-live | check 15 |
-| SPEC-05-AC-143 | not verified | manual | owed to the owner |
+| SPEC-05-AC-143 | met | manual | owner, 2026-12-10, after looking at the built card ("Шикарно") |
 
 ## Log
 
@@ -90,7 +91,9 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 | F1 | architecture-reviewer | WARNING | `shared/ui/inline-message.ts` | `title="…"` left a browser tooltip on the whole message | fixed; unit test failed before (check 17) | 1 |
 | F2 | architecture-reviewer | SUGGESTION | `confirm/confirm-card.ts` | `reveal()` depends on `.entry` and `[role=tabpanel]` of other components | comment added; the AC-161 check covers it | 1 |
 | F3 | /code-review | WARNING | `shift-details.ts` | Fixed 112 px of scroll room was too little for two notifications | fixed: the room follows the measured height; browser check failed before (check 17) | 1 |
-| F4 | /code-review | SUGGESTION | `confirm/confirm-card.ts` | Returning to the "Candidates" tab replays the opening and scrolls to the chosen card | open, for the owner | 1 |
+| F4 | /code-review | SUGGESTION | `confirm/confirm-card.ts` | Returning to the "Candidates" tab replays the opening and scrolls to the chosen card | fixed on the owner's decision: a card that is open from its first render appears as it was (check 21) | 1 |
 | F5 | /code-review | SUGGESTION | `auth/sign-in.css` | "Retry" used 13/18, outside the sign-in type scale | fixed: 14/20 | 1 |
-| F6 | /code-review | SUGGESTION | `auth/sign-in.ts` | Initial bundle 594 kB, over the 590 kB warning budget | open, for the owner | 1 |
+| F6 | /code-review | SUGGESTION | `auth/sign-in.ts` | Initial bundle 594 kB, over the 590 kB warning budget | fixed on the owner's decision: budget 600 kB | 1 |
 | F7 | /code-review, plan-verifier | SUGGESTION | `scripts/coverage/confirm.mjs` | AC-161 did not assert that focus stays | fixed | 1 |
+| F8 | review of f7d8fef, 4b23e40, aa6d49d, b39b18b | WARNING | `coverage-controller.ts` | A shift that left the week behind an open window was never mentioned | fixed: said when the window closes; unit test failed before (check 21) | 2 |
+| F9 | same review | SUGGESTION | `auth/sign-in.ts` | The button stays on "Signing in…" if the navigation after sign-in fails | open, later work | 2 |

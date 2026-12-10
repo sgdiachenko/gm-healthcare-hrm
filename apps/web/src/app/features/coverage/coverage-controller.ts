@@ -312,13 +312,30 @@ export class CoverageController {
     });
   }
 
+  /** A shift that left the week while the confirmation window was open. */
+  private leftBehindWindow: Parameters<typeof notificationLine>[0] | undefined;
+
   /** A shift the selected week does not hold leaves the URL; the week stays, and a warning says why (AC-119). */
   private dropShift(key: string): void {
     this.dropped = key;
     const seen = this.confirmed?.key === key ? this.confirmed.shift : undefined;
     this.selectShift(null);
-    // An open confirmation window says it itself.
-    if (this.confirmOpen()) return;
+    // No notification over an open window; it is said when the window closes.
+    if (this.confirmOpen()) {
+      this.leftBehindWindow = seen;
+      return;
+    }
+    this.warnNotAvailable(seen);
+  }
+
+  /** The window has closed: says that its shift left the week meanwhile, unless the window said so itself (AC-119). */
+  confirmationClosed(said: boolean): void {
+    const shift = this.leftBehindWindow;
+    this.leftBehindWindow = undefined;
+    if (shift && !said) this.warnNotAvailable(shift);
+  }
+
+  private warnNotAvailable(seen: Parameters<typeof notificationLine>[0] | undefined): void {
     this.notifications.add({
       tone: 'warning',
       ...(seen ? { title: 'This shift is no longer available', line: notificationLine(seen) }

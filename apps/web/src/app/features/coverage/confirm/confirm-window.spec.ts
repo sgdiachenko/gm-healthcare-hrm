@@ -225,3 +225,18 @@ describe('after the answer (SPEC-05-AC-44, -48, -113–118, -122, -153)', () => 
     expect(m.q('app-support-reference')).not.toBeNull();
   });
 });
+
+describe('a shift that leaves the week behind an open window (SPEC-04-AC-119)', () => {
+  it('is not said while the window is open, and is said when it closes', async () => {
+    const api = fakeApi();
+    const m = await setup({ api });
+    await open(m);
+    api.shifts.mockResolvedValue(icuShifts.filter((s) => s.id !== NIGHT));
+    await m.controller.shifts.refetch();
+    await m.until(() => expect(m.controller.shiftId()).toBeFalsy());
+    expect(m.q('app-confirm-window')).not.toBeNull();
+    expect(m.q('app-notification-card')).toBeNull();
+    windowButtons(m)[0]!.click();
+    await m.until(() => expect(text(m.q('app-notification-card b'))).toBe('This shift is no longer available'));
+  });
+});

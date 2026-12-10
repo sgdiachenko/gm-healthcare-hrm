@@ -50,3 +50,16 @@ Open rows (all other in-scope SPEC-05 rows, SPEC-02-AC-60 to -63, and steps S1-S
 - V1 (17 confirm frames) and V2 (two sign-in boards): not verified, because no mockup images or app screenshots were supplied to me for this UI slice.
 
 Notes for the evidence file: it records AC-144, -158, -161 and AC-84–88 as met despite the gaps above, and its "Skipped or owed" table omits the S4 parity gaps. The AC-144 row cites check 13, which covers notification offset and shadow, not focus. No changed files fall outside the plan's owned paths; the `confirm-window.ts` inert-opener change is not in any step's file list but is logged.
+
+## general-purpose reviewer, commits f7d8fef, 4b23e40, aa6d49d, b39b18b, 2026-12-10
+
+Read-only review of f7d8fef, 4b23e40, aa6d49d and b39b18b against the current code. Nothing was edited, built, run or committed. No CRITICAL issues: one WARNING and one SUGGESTION.
+
+**1. WARNING: a shift that disappears under an open review window is dropped without any message** — `apps/web/src/app/features/coverage/coverage-controller.ts:320-321` (with `confirm/confirm-controller.ts:117-135`). Scenario: the manager has the window in `review`. A background refetch returns a week without that shift. `dropShift` removes `shift` from the URL and returns early because `confirmOpen()` is true, on the assumption that "the window says it itself". It does not: SPEC-05-AC-73 freezes the window content. On Cancel nothing is announced either. The same happens when closing from `not-found`, `unverified`, `failure` or `no-access`. Fix: remember the dropped shift and, on close, add the warning unless the window already said it (`gone`, `unavailable`).
+
+**2. SUGGESTION: the sign-in button can stay on "Signing in…" for good if the post-login navigation fails** — `apps/web/src/app/features/auth/sign-in.ts:30`, `:84-85`. If `navigateByUrl` rejects after a successful login (for example a lazy chunk fails to load after a redeploy), the button stays disabled and no error is shown. Fix: catch it and offer a retry or reload.
+
+**Checked, no defect found:** `auth-session.ts` error reset moved to success changes no session, epoch or CSRF behaviour; double submit is guarded; the navigation lock is released by every outcome; notifications do not leak between principals.
+
+**Not read:** specs beyond the criteria found by search; test files; `sign-in.css`; most of `shift-details.ts`; contract, backend and mock code.
+

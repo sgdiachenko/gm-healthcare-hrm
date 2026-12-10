@@ -370,6 +370,28 @@ await check(['AC-161'], 'a card that opens below the edge is scrolled into view,
   near((await seen()).above, 0, 'the top of a card that is higher than the list');
 }));
 
+await check(['AC-161'], 'coming back to the list shows the chosen card open, without replaying the animation or moving the list', () => scene({ height: 640 }, async (page) => {
+  await choose(page, 'a1000000-0000-4000-8000-000000000001');
+  await candidates(page).nth(6).evaluate((node) => node.click());
+  await page.waitForTimeout(900);
+  await page.locator('#tab-assigned').click();
+  await page.locator('app-shift-details app-candidate-list').waitFor({ state: 'detached' });
+  const back = await page.evaluate(() => new Promise((done) => {
+    document.querySelector('#tab-candidates').click();
+    const seen = [];
+    const start = performance.now();
+    const tick = () => {
+      const card = document.querySelector('app-shift-details app-confirm-card.open');
+      const region = document.querySelector('app-shift-details [role=tabpanel]');
+      if (card) seen.push({ height: Math.round(card.getBoundingClientRect().height), scroll: Math.round(region.scrollTop) });
+      if (performance.now() - start < 700) requestAnimationFrame(tick); else done(seen);
+    };
+    requestAnimationFrame(tick);
+  }));
+  assert.ok(back[0].height > 50, `open in the first frame: ${back[0].height}`);
+  assert.deepEqual(back.at(-1), back[0], 'neither the card nor the list moves afterwards');
+}));
+
 await check(['AC-162'], 'closing alone takes 150 ms, and focus does not wait for it', () => scene({}, async (page) => {
   await choose(page);
   await page.waitForTimeout(400);
