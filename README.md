@@ -41,6 +41,16 @@ The harness gives each feature a structured path from requirements and an approv
 
 [AGENTS.md](AGENTS.md) gives agents the repository rules, while [INSIGHTS.md](INSIGHTS.md) keeps verified lessons. [Specs](specs/README.md) define slices, [plans and evidence](docs/plans/README.md) track delivery, [ADRs](docs/adr/README.md) explain technical decisions, and [evals](evals/README.md) check the harness itself.
 
+## About this project
+
+GM HWM is a healthcare workforce management prototype designed to help hospital managers identify understaffed shifts, evaluate employee eligibility, and balance workforce coverage and planned workload. I designed and built this greenfield full-stack project from scratch as an end-to-end AI-native software engineering case study.
+
+Starting with market research, competitor analysis, and German healthcare staffing practices, I established a structured product knowledge base in Notion covering business needs, domain constraints, product strategy, technical risks, architectural decisions, and competitive differentiation. Using Claude Code, I iteratively designed a responsive application, reusable UI components, and comprehensive interaction states. I established an OpenAPI-first architecture using Angular, TanStack Query, Spring Boot, and PostgreSQL.
+
+I built a custom AI engineering harness integrating Context Engineering, Spec-Driven Development (SDD), specialized AI agents, reusable skills, workflow evaluation (Evals), independent architecture, security and code reviews, and automated quality gates. The agentic development workflow is aligned with the Notion product knowledge base and version-controlled engineering documentation, maintaining traceability from business discovery and requirements to implementation and verification.
+
+The current demo uses synthetic data, secure authentication, and department-scoped access, and lets a Staffing Manager confirm an assignment that the server rechecks before saving. Verification includes API contract, browser, and accessibility tests. Engineering workflow retrospectives drive continuous improvement of the AI harness. The product roadmap includes constraint-based schedule optimization and an AI-powered Shift Coverage Copilot featuring secure agentic workflows, explainable recommendations, controlled generative UI, and human-in-the-loop decision-making.
+
 ## Implemented
 
 ### Sign-in and session foundation
@@ -49,27 +59,33 @@ The Angular sign-in uses a live Spring Security session behind an HttpOnly, Same
 
 <img src="https://github.com/user-attachments/assets/6fdd3e17-8ff1-48ba-980f-f982e78418b4" alt="Desktop sign-in screen; the Sign in button stays grey until both fields are filled" width="600"> <img src="https://github.com/user-attachments/assets/9c12bb86-c0f9-4820-ad0a-f9332f25094c" alt="Mobile sign-in screen" width="200">
 
-### Shift coverage (read only)
+### Shift coverage
 
 Open **Shift coverage** after signing in. A week shows each shift with its assigned and required staff and the gaps. Selecting a shift shows who is assigned, every candidate of the department with exclusion reasons and planned hours, and the team's hours for the week. Phones show an overview without candidates. A user sees only permitted departments; the server applies the scope and calculates eligibility, limits and rest. The limits are synthetic demo values, not legal compliance.
 
-The demo opens the week of 30 November 2026. As `mara`, the ICU night shift of that day has 2 of 3 places filled. While the next week loads, the shown week stays on screen under a spinner.
+The demo opens the week of 30 November 2026. In a fresh demo database the ICU night shift of that day has 2 of 3 places filled. While the next week loads, the shown week stays on screen under a spinner.
 
-<img src="https://github.com/user-attachments/assets/4bc93e6a-cfc7-4083-a4c4-a59526bdce06" alt="Desktop shift coverage: week plan with the ICU night shift selected and its eligible candidates in the side panel" width="720">
+<img src="https://github.com/user-attachments/assets/8fe9dc4d-4091-4d61-b2d9-973c631a4521" alt="Desktop shift coverage: the ICU week plan with three staffing gaps and the team's planned hours beside it, no shift selected" width="720">
+
+<img src="https://github.com/user-attachments/assets/ba347fd5-2179-46d2-bc1c-200392a6d18a" alt="Desktop shift coverage: the Monday night shift selected, 2 of 3 places filled, with its two assigned nurses and one free slot" width="720">
 
 <img src="https://github.com/user-attachments/assets/ddb71d18-5de2-413b-b6c2-2c896e034495" alt="Tablet shift coverage: Day view with the open gaps of the week" width="320"> <img src="https://github.com/user-attachments/assets/84a6684b-4f04-4d21-b12e-3c499ae57a02" alt="Phone shift coverage: read-only list of the week's shifts" width="200">
+
+### Confirming an assignment
+
+As `mara`, select the ICU night shift of 30 November and choose a candidate. The candidate's card opens with what confirming would change for the shift. **Review assignment** shows the full before and after for the shift, the employee's planned hours and the department's week. On **Confirm assignment** the server rechecks qualifications, availability, rest, workload and the current shift state before it saves the assignment with an audit record. If the shift changed in the meantime, the candidate is no longer eligible, the reply is lost or the request fails, the same window says what happened and what to do next; a retry never saves the assignment twice. Department Managers see the same screen read-only.
+
+The demo database keeps a confirmed assignment, so the night shift then shows 3 of 3.
+
+<img src="https://github.com/user-attachments/assets/bb2125b7-8b79-4a0e-b382-cb51f8af2c63" alt="Desktop shift coverage: the chosen candidate's card shows that the night shift would go from 2 of 3 to 3 of 3, with Clear choice and Review assignment" width="720">
+
+<img src="https://github.com/user-attachments/assets/e9899c1a-722b-4220-b494-0b0dd2f75c50" alt="Review assignment window: shift, time and employee, then the before and after for the shift, the employee's week and the department's week, with Cancel and Confirm assignment" width="720">
 
 ### Contract and synthetic demo data
 
 An executable OpenAPI contract generates the Angular client and contract-compatible mock, so frontend and backend work against the same API shapes. The demo database holds 108 synthetic employees across three departments, 96 of them in ICU, with planned demo weeks. No real employee data is used.
 
 ## Next
-
-### Confirming an assignment
-
-A Staffing Manager chooses one candidate, reviews what changes and confirms it, within permitted departments. The server rechecks qualifications, availability, rest, workload and the current shift state before it saves the assignment with an audit record. A conflict, a lost reply or a failure is explained in the same window. The image is an earlier **design draft**, not a screenshot of the running feature.
-
-<img src="https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a" alt="Planned shift coverage workspace design draft" width="720">
 
 ### Schedule optimization
 
