@@ -17,14 +17,17 @@ function receiptMatches(answer: AssignmentAnswer, shiftId: string, command: Assi
   return !!receipt && receipt.assignmentId === command.assignmentId && receipt.shiftId === shiftId && receipt.employeeId === command.employeeId;
 }
 
+/** No response, a server failure, or a proxy that cannot say whether the API committed. */
+const UNKNOWN_STATUSES = new Set([0, 500, 502, 503, 504]);
+
 /**
- * Unknown, and only then: no response, 500, 503, or a 2xx body that is invalid or names other IDs. Every other answer
- * is definitive.
+ * Unknown, and only then: no response, 500, 502, 503, 504, or a 2xx body that is invalid or names other IDs. Every
+ * other answer is definitive.
  */
 export function writeOutcome(answer: AssignmentAnswer, shiftId: string, command: AssignmentCommand): WriteOutcome {
   const { status, code, traceId } = answer;
   if (status >= 200 && status < 300) return receiptMatches(answer, shiftId, command) ? { kind: 'committed' } : { kind: 'unknown', traceId: undefined };
-  if (status === 0 || status === 500 || status === 503) return { kind: 'unknown', traceId: status === 0 ? undefined : traceId };
+  if (UNKNOWN_STATUSES.has(status)) return { kind: 'unknown', traceId: status === 0 ? undefined : traceId };
   if (status === 401) return { kind: 'unauthenticated' };
   if (status === 404) return { kind: 'unavailable' };
   if (status === 403 && code === 'ACCESS_DENIED') return { kind: 'no-access' };
