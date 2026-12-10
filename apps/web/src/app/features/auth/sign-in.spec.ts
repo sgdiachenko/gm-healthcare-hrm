@@ -98,3 +98,35 @@ describe('SignIn submit state (SPEC-02 R3)', () => {
     expect(login).toHaveBeenCalledWith('mara', 'demo-pass-2026');
   });
 });
+
+describe('while a sign-in is pending (SPEC-02-AC-8, -9, -56)', () => {
+  it('says so in the disabled button, adds no visible line, and takes no second submit', async () => {
+    const { auth, el, type, button } = render();
+    const login = vi.spyOn(auth, 'login').mockImplementation(() => { auth.busy.set(true); return new Promise<boolean>(() => undefined); });
+    await type('#username', 'mara');
+    await type('#password', 'demo-pass-2026');
+    const status = () => el.querySelector('form [role=status]')!;
+    expect(status().textContent).toBe('');
+    const submit = () => el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    submit();
+    submit();
+    el.querySelector<HTMLInputElement>('#password')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(button().disabled).toBe(true);
+    expect(button().textContent!.trim()).toBe('Signing in…');
+    // Announced to a screen reader, taking no room on screen.
+    expect(status().textContent).toBe('Signing in…');
+    expect(status().classList).toContain('sr-only');
+    expect(el.textContent).not.toContain('Please wait');
+  });
+
+  it('stays pending after success until the next page is there', async () => {
+    const { auth, button } = render();
+    auth.status.set('authenticated');
+    TestBed.tick();
+    expect(button().disabled).toBe(true);
+    expect(button().textContent!.trim()).toBe('Signing in…');
+  });
+});

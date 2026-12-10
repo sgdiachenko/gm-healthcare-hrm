@@ -24,8 +24,8 @@
           @if (auth.error() === 'credentials') { <p class="feedback error" role="alert">Username or password is incorrect.</p> }
           @if (auth.error() === 'csrf') { <p class="feedback error" role="alert">Your security token expired. It has been refreshed. Select Sign in to retry.</p> }
           @if (auth.error() === 'access') { <p class="feedback error" role="alert">Access denied.</p> }
-          <button class="primary-button" type="submit" [disabled]="auth.busy() || !valid()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
-          @if (auth.busy()) { <p class="busy-text" role="status">Signing in. Please wait.</p> }
+          <button class="primary-button" type="submit" [disabled]="pending() || !valid()">{{ pending() ? 'Signing in…' : 'Sign in' }}</button>
+          <span class="sr-only" role="status">{{ pending() ? 'Signing in…' : '' }}</span>
         </form>
       }
       <div class="demo-note">@if (mock) { <p class="mock-row"><app-mock-pill /><span>Demo environment. All staff records are synthetic. Session and responses are simulated. This demo does not prove persistence or authorization.</span></p> } @else { <p>Demo environment. All staff records are synthetic.</p> }</div>

@@ -21,6 +21,8 @@ export class SignIn implements OnDestroy {
     required(path.password, { message: 'Enter your password.' });
   });
   protected readonly reveal = signal(false);
+  /** A sign-in is running, or has succeeded and the next page is still loading: the button stays as it is. */
+  protected readonly pending = computed(() => this.auth.busy() || this.auth.status() === 'authenticated');
   /** Both fields filled and within their limits: only then can the form be submitted (SPEC-02 R3). */
   protected readonly valid = computed(() => {
     const { username, password } = this.model();
@@ -64,7 +66,7 @@ export class SignIn implements OnDestroy {
   protected passwordError(): string | null { return this.model().password.length > 200 ? 'Password must be 200 characters or fewer.' : null; }
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.auth.busy() || !this.valid()) return;
+    if (this.pending() || !this.valid()) return;
     await submit(this.loginForm, async () => {
       const { username, password } = this.model();
       const success = await this.auth.login(username.trim(), password);

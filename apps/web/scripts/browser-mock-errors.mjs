@@ -55,10 +55,16 @@ try {
   await page.getByText('Your security token expired.').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'server feedback must not move keyboard focus');
   assert.equal(await page.locator('app-coverage-page').count(), 0);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const submitButton = page.locator('button.primary-button');
+  const below = async () => (await page.locator('.demo-note').boundingBox()).y - (await submitButton.boundingBox()).y;
+  const room = await below();
+  await submitButton.dblclick();
   await pendingLogin;
   assert.equal(await page.getByRole('button', { name: 'Signing in…' }).isDisabled(), true);
-  await page.getByRole('status').getByText('Signing in. Please wait.').waitFor();
+  await page.locator('form [role=status]').getByText('Signing in…').waitFor({ state: 'attached' });
+  // The pending state is only in the button: nothing appears under it and pushes the page.
+  assert.equal(await below(), room);
+  await submitButton.click({ force: true });
   await page.getByLabel('Password', { exact: true }).press('Enter');
   assert.equal(pendingLoginCount, 1, 'pending sign-in must not send a second POST');
   releasePendingLogin();
