@@ -99,6 +99,7 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 - 2026-12-10 pr-self-review of the whole branch: contract `run check`, core-api `mvn verify` (141 tests) with the five response validations, `check-uuids`, both compose configs, evals typecheck and static: all exit 0. The report is local (`.claude/pr-self-review/`).
 - 2026-12-10 Parity completed (zero balance, sign-in boards, 2×) and the exploratory pass run; S4's done-when is met.
 - 2026-12-10 Owner's VoiceOver run in Safari found that the review window left VoiceOver on the panel behind it ("empty tab panel"), and that a shift with nobody assigned drew its status at the top of its calendar cell. Both fixed (1ee433c, 7040453) with checks that failed before; the owner confirmed the window with VoiceOver after 1ee433c ("Працює!"). SPEC-05-AC-81: the window opening is confirmed; the card actions' description and the success announcement were not reported.
+- 2026-12-10 Owner, VoiceOver: the card actions say the candidate's name. After "Confirm assignment" VoiceOver reads "selected 20" in place of the success message (SPEC-05-AC-81 open). The owner deferred the fix to the next session and asked to merge.
 - 2026-12-10 W2, limit: a key pressed before the next rendered frame (under 16 ms after the arrow key) still meets the previous choice's card, because Angular has not rendered yet. The AC-91 and AC-160 checks wait one frame.
 
 ## Review ledger
