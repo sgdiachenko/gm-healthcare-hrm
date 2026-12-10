@@ -79,6 +79,8 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 - 2026-12-10 W2, outside the plan: `confirm-window.ts` skips an opener inside `[inert]` when giving focus back, because the action of a closing card stays in the DOM for 200 ms (found by `confirm-window.spec.ts`, the "shift is full" case).
 - 2026-12-10 Verification round 2: AC-86, -144, -158 and -161 met, F1 and F3 judged sound. S4 stays unmet: its done-when asks for all 17 frames and both sign-in boards at 1× and 2×. The verifier's residual on F3 (uncapped padding) is closed by the 40vh cap (checks 19, 20).
 - 2026-12-10 Notion impact: status update after merge. No harness rule restates a changed decision (searched); `ac-map.md` verdicts of baseline ACs are unchanged.
+- 2026-12-10 pr-self-review of the whole branch: contract `run check`, core-api `mvn verify` (141 tests) with the five response validations, `check-uuids`, both compose configs, evals typecheck and static: all exit 0. The report is local (`.claude/pr-self-review/`).
+- 2026-12-10 The exploratory pass in a real browser on the live seed (delivery workflow, Phase 3) was not run for this slice.
 - 2026-12-10 W2, limit: a key pressed before the next rendered frame (under 16 ms after the arrow key) still meets the previous choice's card, because Angular has not rendered yet. The AC-91 and AC-160 checks wait one frame.
 
 ## Review ledger
