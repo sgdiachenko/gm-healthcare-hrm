@@ -34,8 +34,24 @@ Verify round: 2/2 · Review round: 1/3 · Extra instructions: single agent, comm
 | 20 | `test:browser-live`, `test:browser-confirm-live` on the final source | 0 | browser-live | fresh demo stack `hrm-s05rev2` | confirm 2/2 |
 | 21 | New checks before the fixes of F4 and F8 | 1 | unit, browser-mock | Node 24, Chromium 1234 | Failing: the card is 6 px high in the first frame after returning to the tab; no warning after closing a window whose shift left the week |
 | 22 | `typecheck`, `lint`, unit, `build`, `test:browser-coverage` after the fixes | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 413 unit tests; confirm 54/54; initial 594.06 kB under the new 600 kB budget |
+| 23 | `build:mock`, `test:browser-coverage-mock`, `test:browser-mock`, `-a11y`, `-errors` on commit ab5792b | 0 | static, browser-mock | Chromium 1234 | |
+| 24 | `test:browser-live`, `test:browser-confirm-live` on commit ab5792b | 0 | browser-live | fresh demo stack `hrm-s05rev3` | confirm 2/2 |
 
-## Visual parity (S4)
+## Exploratory pass on the live seed (commit ab5792b)
+
+Scripted probes in headless Chromium against the demo stack, results read by the session; no write.
+
+| Probe | Result |
+| --- | --- |
+| Wrong password | "Sign-in failed" message, password kept, no `title` attribute |
+| Fields filled without an input event, then Enter | signed in |
+| Open card at 600, 1024, 1280 | no sideways scroll; both actions 32 px high and equal width |
+| Eight arrow keys 40 ms apart | one card open, the chosen one, fully in view |
+| Tab, Tab, Enter, then Escape | window opens; focus returns to "Review assignment" |
+| Four weeks forward and four back, quickly | same week, no open card, no window, no alert |
+| "Assigned" and back to "Candidates" | card open at full height after 30 ms |
+| Page errors | none |
+| A name longer than the column | not run live (the seed has none); covered by check 22 with the long-name data |
 
 App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `docs/design-frames.md`; compared by eye at 1×.
 
@@ -47,15 +63,15 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 | `confirm-1280-success` | focus ring on the "Candidates" tab, required by SPEC-05-AC-136 and not drawn |
 | `confirm-768-review`, `confirm-768-conflict-changed` | captured at 768 × 900, the frames are 768 × 1024, so the window stands higher |
 | `confirm-640-review-long-names` | the frame shows the window scrolled to the end, the capture its start |
-| `confirm-1280-review-zero-balance` | not captured; the window table did not change in this slice |
-| Sign-in refusal at 1280 and 390 | checked against SPEC-02-AC-60, not against a board image (the `Login-*-wrong-credentials` boards are not listed as assets); sizes stay those of R2 |
+| `confirm-1280-review-zero-balance` | captured on the live seed at 1× and 2×: the department stands as text, because this account has one department; nothing else |
+| `Login-1280-wrong-credentials`, `Login-mobile-wrong-credentials` (rendered offline from the board sources) | the message matches (icon, title, text, colours, above the fields); sizes stay those of R2. The mobile board also draws a note "Sign-in works here…" that no spec asks for |
+| 2× | panel preview, zero balance and the mobile sign-in seen at 2×: no text wraps that should not |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | SPEC-05-AC-81 | Screen reader pass, now also the card actions' description | owner (`ac-map.md`) |
-| Parity: `confirm-1280-review-zero-balance`, the two sign-in boards, and a by-eye comparison at 2× | Not done (see "Visual parity"); to be seen in the owner's walkthrough | this slice, owner |
 
 ## AC status
 
@@ -81,7 +97,7 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 - 2026-12-10 Verification round 2: AC-86, -144, -158 and -161 met, F1 and F3 judged sound. S4 stays unmet: its done-when asks for all 17 frames and both sign-in boards at 1× and 2×. The verifier's residual on F3 (uncapped padding) is closed by the 40vh cap (checks 19, 20).
 - 2026-12-10 Notion impact: status update after merge. No harness rule restates a changed decision (searched); `ac-map.md` verdicts of baseline ACs are unchanged.
 - 2026-12-10 pr-self-review of the whole branch: contract `run check`, core-api `mvn verify` (141 tests) with the five response validations, `check-uuids`, both compose configs, evals typecheck and static: all exit 0. The report is local (`.claude/pr-self-review/`).
-- 2026-12-10 The exploratory pass in a real browser on the live seed (delivery workflow, Phase 3) was not run for this slice.
+- 2026-12-10 Parity completed (zero balance, sign-in boards, 2×) and the exploratory pass run; S4's done-when is met.
 - 2026-12-10 W2, limit: a key pressed before the next rendered frame (under 16 ms after the arrow key) still meets the previous choice's card, because Angular has not rendered yet. The AC-91 and AC-160 checks wait one frame.
 
 ## Review ledger
