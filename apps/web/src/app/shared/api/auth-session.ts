@@ -135,7 +135,8 @@ export class AuthSession {
   async login(username: string, password: string): Promise<boolean> {
     if (this.busy()) return false;
     this.newEpoch();
-    this.busy.set(true); this.error.set(null);
+    // An earlier failure stays on screen until this attempt has its answer, so that the form does not move.
+    this.busy.set(true);
     try {
       if (!this.csrfReady) await this.csrf();
       await firstValueFrom(this.client.login({ username, password }, {
@@ -145,6 +146,7 @@ export class AuthSession {
       this.csrfReady = false;
       await this.csrf();
       await this.readSession();
+      this.error.set(null);
       return true;
     } catch (error) {
       const code = this.code(error);

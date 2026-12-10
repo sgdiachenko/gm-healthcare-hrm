@@ -21,6 +21,8 @@ export class SignIn implements OnDestroy {
     required(path.password, { message: 'Enter your password.' });
   });
   protected readonly reveal = signal(false);
+  /** Counts the refused attempts: each one renders its message anew, so that the same text is announced again. */
+  protected readonly refusals = signal(0);
   /** A sign-in is running, or has succeeded and the next page is still loading: the button stays as it is. */
   protected readonly pending = computed(() => this.auth.busy() || this.auth.status() === 'authenticated');
   /** Both fields filled and within their limits: only then can the form be submitted (SPEC-02 R3). */
@@ -70,7 +72,8 @@ export class SignIn implements OnDestroy {
     await submit(this.loginForm, async () => {
       const { username, password } = this.model();
       const success = await this.auth.login(username.trim(), password);
-      if (success) {
+      if (!success) this.refusals.update((count) => count + 1);
+      else {
         this.model.update((value) => ({ ...value, password: '' }));
         await this.router.navigateByUrl(this.returnTarget.consume());
       }

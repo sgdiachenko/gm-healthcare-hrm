@@ -56,14 +56,16 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'server feedback must not move keyboard focus');
   assert.equal(await page.locator('app-coverage-page').count(), 0);
   const submitButton = page.locator('button.primary-button');
-  const below = async () => (await page.locator('.demo-note').boundingBox()).y - (await submitButton.boundingBox()).y;
-  const room = await below();
+  const placed = await submitButton.boundingBox();
+  const note = await page.locator('.demo-note').boundingBox();
   await submitButton.dblclick();
   await pendingLogin;
   assert.equal(await page.getByRole('button', { name: 'Signing in…' }).isDisabled(), true);
   await page.locator('form [role=status]').getByText('Signing in…').waitFor({ state: 'attached' });
-  // The pending state is only in the button: nothing appears under it and pushes the page.
-  assert.equal(await below(), room);
+  // Nothing moves: the pending state is only in the button, and the earlier failure stays until the answer.
+  assert.deepEqual(await submitButton.boundingBox(), placed, 'the button must not move');
+  assert.deepEqual(await page.locator('.demo-note').boundingBox(), note, 'nothing below it must move');
+  assert.equal(await page.getByText('Your security token expired.').count(), 1);
   await submitButton.click({ force: true });
   await page.getByLabel('Password', { exact: true }).press('Enter');
   assert.equal(pendingLoginCount, 1, 'pending sign-in must not send a second POST');

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { AuthSession } from '../../shared/api/auth-session';
@@ -128,5 +128,34 @@ describe('while a sign-in is pending (SPEC-02-AC-8, -9, -56)', () => {
     TestBed.tick();
     expect(button().disabled).toBe(true);
     expect(button().textContent!.trim()).toBe('Signing in…');
+  });
+});
+
+describe('an earlier failure while the next attempt runs', () => {
+  it('stays on screen until the new answer, and the same failure is announced again', async () => {
+    const { auth, el, type } = render();
+    const http = TestBed.inject(HttpTestingController);
+    await type('#username', 'mara');
+    await type('#password', 'wrong');
+    const alert = () => [...el.querySelectorAll('form .feedback.error')];
+    const settle = async () => { await new Promise((resolve) => setTimeout(resolve)); TestBed.tick(); };
+    const submit = async () => { el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true })); await settle(); };
+    const refuse = async () => {
+      http.match((r) => r.url.endsWith('/auth/csrf')).forEach((r) => r.flush(null, { status: 204, statusText: 'No Content' }));
+      await settle();
+      http.expectOne((r) => r.url.endsWith('/auth/login')).flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
+      await settle();
+    };
+    await submit();
+    await refuse();
+    const first = alert();
+    expect(first).toHaveLength(1);
+    await submit();
+    expect(auth.busy()).toBe(true);
+    expect(alert(), 'nothing disappears while the attempt runs').toEqual(first);
+    await refuse();
+    expect(alert()).toHaveLength(1);
+    // A new element, so that a screen reader says it again.
+    expect(alert()[0]).not.toBe(first[0]);
   });
 });
