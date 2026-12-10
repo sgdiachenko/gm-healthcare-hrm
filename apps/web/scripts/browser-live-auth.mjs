@@ -30,7 +30,7 @@ try {
   await page.getByLabel('Username').fill('ida');
   await page.getByLabel('Password', { exact: true }).fill('demo-pass-2026');
   await page.getByLabel('Password', { exact: true }).press('Enter');
-  await page.getByText('Username or password is incorrect.').waitFor();
+  await page.getByText('Sign-in failed. Check your username and password, then try again.').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'password', 'credential feedback must not move keyboard focus');
   const firstLoginAt = authResponses.findIndex(([method, url]) => method === 'POST' && url.endsWith('/login'));
   assert.ok(authResponses.slice(0, firstLoginAt).some(([method, url, status]) => method === 'GET' && url.endsWith('/csrf') && status === 204), 'CSRF bootstrap must precede the first login POST');

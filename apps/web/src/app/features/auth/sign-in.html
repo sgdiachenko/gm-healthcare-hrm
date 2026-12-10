@@ -15,17 +15,18 @@
       <div class="form-head"><h1>Sign in</h1><p>Use your GM HWM username to plan and review shift coverage.</p></div>
       @if (auth.status() === 'checking') { <p role="status" class="feedback">Checking session…</p> }
       @if (auth.status() === 'error') {
-        <div class="feedback error" role="alert">The service is unavailable. Your sign-in status could not be confirmed. <button type="button" (click)="retry()">Retry</button></div>
+        <div class="feedback error" role="alert"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></svg><span>The service is unavailable. Your sign-in status could not be confirmed. <button type="button" (click)="retry()">Retry</button></span></div>
       }
       @if (auth.status() !== 'checking' && auth.status() !== 'error') {
         <form (submit)="submit($event)" (keydown.enter)="enter($event)" novalidate [attr.aria-busy]="auth.busy()">
+          <!-- A refusal stands above the fields, as on the sign-in boards of the design canvas (Login-*-wrong-credentials). -->
+          @for (refusal of [refusals()]; track refusal) {
+            @if (auth.error() === 'credentials') { <p class="feedback error" role="alert"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></svg><span>Sign-in failed. Check your username and password, then try again.</span></p> }
+            @if (auth.error() === 'csrf') { <p class="feedback error" role="alert"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></svg><span>Your security token expired. It has been refreshed. Select Sign in to retry.</span></p> }
+            @if (auth.error() === 'access') { <p class="feedback error" role="alert"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></svg><span>Access denied.</span></p> }
+          }
           <div class="field"><label for="username">Username</label><input id="username" type="text" placeholder="Enter your username" autocomplete="username" [formField]="loginForm.username" [attr.aria-invalid]="usernameError() ? 'true' : null" [attr.aria-describedby]="usernameError() ? 'username-error' : null"><p id="username-error" class="field-error" role="alert">{{ usernameError() }}</p></div>
           <div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" [type]="reveal() ? 'text' : 'password'" placeholder="Enter your password" autocomplete="current-password" [formField]="loginForm.password" [attr.aria-invalid]="passwordError() ? 'true' : null" [attr.aria-describedby]="passwordError() ? 'password-error' : null"><button type="button" class="reveal" [attr.aria-label]="reveal() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="reveal()" (click)="reveal.set(!reveal())"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if (reveal()) { <path d="M3 21 21 3"/> }</svg></button></div><p id="password-error" class="field-error" role="alert">{{ passwordError() }}</p></div>
-          @for (refusal of [refusals()]; track refusal) {
-            @if (auth.error() === 'credentials') { <p class="feedback error" role="alert">Username or password is incorrect.</p> }
-            @if (auth.error() === 'csrf') { <p class="feedback error" role="alert">Your security token expired. It has been refreshed. Select Sign in to retry.</p> }
-            @if (auth.error() === 'access') { <p class="feedback error" role="alert">Access denied.</p> }
-          }
           <button class="primary-button" type="submit" [disabled]="pending() || !valid()">{{ pending() ? 'Signing in…' : 'Sign in' }}</button>
           <span class="sr-only" role="status">{{ pending() ? 'Signing in…' : '' }}</span>
         </form>
