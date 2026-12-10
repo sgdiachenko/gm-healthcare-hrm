@@ -1,6 +1,6 @@
 # Evidence: Manual confirmation of one assignment (SPEC-05)
 
-Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: implement (W1, W2, W3 done; next W4, S9 to S13, panel, window and browser)
+Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: implement (W1 to W4 done; next W5, S14 to S16, parity gate, docs, verification and reviews)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 
 ## Environment
@@ -8,6 +8,7 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 - Claude Code (Sonnet 5.5) · macOS (Darwin 27.2.0)
 - Runtimes used in W1: Node 24.15.0 (contracts), Angular dev toolchain of `apps/web` (build only).
 - Runtimes used in W3: Node 24.15.0; headless Chromium shell 1234 from the Playwright cache through `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (the pinned 1255 build is not installed locally).
+- Runtimes used in W4: Node 24.15.0; headless Chromium shell 1234; dev servers on 4201 (live build) and 4300 (mock build), because the owner's demo holds 4200; throwaway Compose projects `hrm-s13` and `hrm-s13b` (web 4210, PostgreSQL 5443).
 - Runtimes used in W2: Temurin 25.0.5.1 and Maven 3.9.11 from `~/.cache/hrm-tools/`, Testcontainers `postgres:19.0-alpine3.23` (Docker running locally); no browser.
 
 ## Checks run
@@ -31,6 +32,15 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 | 14 | `npm --prefix apps/web run test:browser-coverage` with `start` on 4201 | 0 | browser-mock (intercepted) | headless Chromium 1234 | 82/82, 5/5, 7/7. First run 79/82: AC-229 and AC-197 selectors updated for the support reference component (its copy button is 24 px by SPEC-05-AC-119); AC-377 failed once, then passed on the previous commit, three times alone with the change and in the full rerun |
 | 15 | `npm --prefix apps/web run test:browser-mock-errors` | 0 | browser-mock (intercepted) | headless Chromium 1234 | |
 | 16 | `grep -rnE 'WebSocket\|EventSource' apps/web/src --exclude-dir=generated` | no match | static | | SPEC-05-AC-74 |
+| 17 | `npm --prefix apps/web test -- --watch=false` (W4) | 0 | unit | Node 24.15.0 | 30 files, 390 tests (16 new in `confirm-window.spec.ts`). One SPEC-03 route test was narrowed first (see Deviations W4) |
+| 18 | `npm --prefix apps/web run typecheck`; `run lint`; `run build`; `run build:mock` | 0 | static | Node 24.15.0 | initial 589.07 kB (587.77 before; warning at 590); coverage chunk 355.38 kB; the two style budget warnings are unchanged |
+| 19 | `npm --prefix contracts run check` (after the mock fix) | 0 | contract | Node 24.15.0 | 412 tests; the new identity test failed before the fix |
+| 20 | `node scripts/coverage/confirm.mjs` with `start` on 4201 | 0 | browser-mock (intercepted) | headless Chromium 1234 | 37/37 named assertions, 82 of 82 browser-mock criteria named; now part of `test:browser-coverage` (and so of CI) |
+| 21 | `npm --prefix apps/web run test:browser-coverage`; `test:browser-mock-errors` (4201) | 0 | browser-mock (intercepted) | headless Chromium 1234 | 82/82, 5/5, 7/7, 36/36 (before the notification checks were split into 37); errors script passed |
+| 22 | `test:browser-coverage-mock`; `test:browser-mock`; `test:browser-mock-a11y` with `start:mock` on 4300 | 0 | browser-mock | headless Chromium 1234 | 8/8 incl. a mock confirmation to success and the never-answers run with the real 15 s wait; 57 axe scans |
+| 23 | `test:browser-coverage-live`; `test:browser-live` against `hrm-s13` | 0 | browser-live | Docker, fresh database | 8/8; auth script passed |
+| 24 | `npm --prefix apps/web run test:browser-confirm-live` against a fresh `hrm-s13b` | 0 | browser-live | Docker, fresh database | 2/2 (SPEC-05-AC-71: 201, then 409 from a second tab with the shift-full window; AC-57: real 401 on the POST, sign-in, same URL) |
+| 25 | `grep -rnE 'WebSocket\|EventSource' apps/web/src --exclude-dir=generated`; `grep -n '@media' .../confirm-window.css` | no match | static | | SPEC-05-AC-74, AC-141 |
 
 ### NFR-1 races (SPEC-05-AC-10, 11, 12, 15; image `postgres:19.0-alpine3.23`; 20 iterations per run, fresh data, barrier release, lock wait 2 s, 15 s iteration timeout)
 
@@ -82,6 +92,25 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | SPEC-05-AC-74 | met | static | check #16 |
 | SPEC-05-AC-42, 43, 45, 50, 51, 53, 59, 60, 64, 66, 72, 146 (logic); AC-107 to 109, 119, 124, 128 to 130, 135, 136, 144, 149 to 151 (components) | partial | unit | owed: browser proof in S12 |
 
+| SPEC-05-AC-33 to 35, 37 to 40, 42, 43, 45, 48, 50 to 53, 56, 59 to 61, 64, 66, 68, 72, 75 to 80, 82 to 88, 90 to 98, 100, 104, 105, 107 to 119, 122 to 125, 127 to 130, 135, 136, 138 to 140, 146, 147, 149 to 151, 153, 154 | met | browser-mock | checks #20, #22 (AC-80 zoom is emulated by a 640 px viewport) |
+| SPEC-05-AC-144 | partial | browser-mock | a list entry is scrolled clear; the pinned panel action cannot be (F5) |
+| SPEC-05-AC-57, 71 | met | browser-live | check #24 |
+| SPEC-05-AC-141, AC-74 | met | static | check #25 |
+| SPEC-05-AC-69, 81, 143; NFR-5 | owed | manual | S14 |
+
+The earlier "partial" rows of W3 for browser proof are superseded by the rows above.
+
+## Deviations (W4)
+
+- Contract mock changed after S2: a 200/201 receipt now carries the command's IDs (`contracts/mock/handlers.ts`). The example's fixed `assignmentId` made every mock confirmation end as "could not be checked". No contract or version change.
+- `apps/web/src/mock/bootstrap.ts` reads `hrm.mockScenarios` from local storage (mock build only, as `hrm.mockExampleSet` does), so a browser script can select `never-answers`.
+- The navigation block is a route guard (`shared/layout/navigation-lock.ts`) on the coverage route; the SPEC-03 route test now asserts that no child holds the authentication guard, not that no child holds any guard.
+- AC-40 also closes the conflict-changed state below 600 px (it offers a confirmation, which AC-34 excludes there).
+- While the drawer is open the notification region is rendered inside it, so that the drawer's focus trap reaches "Dismiss". Moving it restarts a notification's 8 s.
+- Accessibility checks of the new states are in `confirm.mjs`; `browser-mock-a11y.mjs` was not extended. The live confirmation is its own script (`confirm-live.mjs`), because it writes and needs a fresh database.
+- The two throwaway volumes `hrm-s13_hrm-demo-pgdata` and `hrm-s13b_hrm-demo-pgdata` remain (removal was not permitted). The owner's demo stack and volumes were not touched.
+- Owed to S15: the new script names in `docs/sdd-profile.md` and `apps/web/AGENTS.md`.
+
 ## Deviations (W3)
 
 - `shared/api/auth-boundary-interceptor.ts`: a 403 on a write no longer reaches the session (SPEC-05-AC-56); the plan allowed only a clear hook in `shared/api`. `auth-session.ts` got that hook (`onPrincipalDiscard`) and `refreshCsrf()`.
@@ -115,3 +144,4 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | F2 | main session, W2 | WARNING | SPEC-05-AC-19, `ConfirmationTest.authenticationCsrfRoleAndScopeAreCheckedInOrder` | A literal dot-segment path (`/x/../...`, `/./`) is refused with 400 by the servlet container before the access filter, and the body is Spring Boot's default error JSON (`timestamp`, `status`, `error`, `path`), not the closed Problem. Nothing is written. The AC says 403. The default error body on that path is not in this slice's scope. Owner decided 2026-12-09: accept the 400, reword AC-19 | closed (SPEC-05-AC-19 reworded) | W2 |
 | F3 | main session, W2 | SUGGESTION | SPEC-01-AC-395, 396 | no test hook exists for an exception strictly before the transactional service without production code (D12) | open, owner | W2 |
 | F4 | main session, W3 | WARNING | SPEC-05-AC-58, `confirm/confirm-outcome.ts` | AC-58 makes the outcome unknown "only" for no response, 15 s, 500, 503 and a bad 2xx body. Any other status, for example 502 or 504 from the demo's proxy, is therefore handled as a definitive failure, and the window says the person was not assigned although the write may have committed. Implemented as the spec says | fixed 2026-12-10: the owner decided that 502 and 504 are unknown; AC-58 and AC-62 reworded, `UNKNOWN_STATUSES` in `confirm-outcome.ts`, two unit cases (red, then green: 374/374) | W3 |
+| F5 | main session, W4 | WARNING | SPEC-05-AC-144 vs AC-129, `ui/notification-region.ts` | At 1280×800 the success notification covers the pinned "Review assignment of {name}" action when the next candidate is chosen before it closes; the action cannot scroll, so a keyboard focus on it is entirely hidden (WCAG 2.2 SC 2.4.11). A fix changes the frozen position (AC-129) or timing (AC-132) | open, owner | W4 |

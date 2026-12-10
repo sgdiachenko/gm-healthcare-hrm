@@ -2,6 +2,12 @@
 
 Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL.md`.
 
+### 2026-12-10 — A press on a modal's scrim moves focus to the body
+- **Context:** the confirmation window must keep focus inside while it sends (SPEC-05-AC-43).
+- **Finding:** `mousedown` on a non-focusable scrim blurs the focused element, even when the click itself is ignored; `preventDefault` on that `mousedown` keeps it. The jsdom specs passed without it.
+- **Evidence:** `confirm.mjs` "while sending the window and the selection are locked" failed, then passed with `pressed()` in `confirm-window.ts`.
+- **Action:** a modal that is not dismissible needs the `mousedown` guard and a browser assertion on `document.activeElement`.
+
 ### 2026-12-06 — Placeholder data shows a cached week at once and mixes weeks unless the views read one frame
 - **Context:** the owner asked that the calendar stay on screen while the week or department changes.
 - **Finding:** `placeholderData` per query lets shifts of the new week meet the workload of the old one, and a week already in the cache answers at once, so the "kept" week can be the cached one, not the last one clicked. In the mock build the development server's `/@ng/` component requests also reach MSW and fail the suite unless passed through.
@@ -181,6 +187,8 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Action:** compare state boards (`coverage-state-*`) in the same pass as the ready views.
 
 ## Session Notes
+
+- 2026-12-10 — SPEC-05 W4 (S9–S13): panel block, window, all states, browser-mock and live runs. Initial bundle 589.07 kB, under 1 kB below the 590 kB warning. `ng serve` listens on `localhost` only; pass `HRM_LIVE_URL=http://localhost:4201/`.
 
 - 2026-12-09 — SPEC-05 W3 (S6–S8): feedback components, confirmation logic and controller; unit 372, intercepted coverage scripts pass. Initial bundle 587.77 kB against the 590 kB warning (584.83 before), so S9–S11 have about 2 kB of room.
 

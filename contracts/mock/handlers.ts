@@ -56,8 +56,10 @@ export function resetMockSequences(): void {
     else SEQUENCE_STATE.delete(ref); // the handler set was garbage-collected
   }
 }
-/** The write outcome of each handler set (CC-1), cleared by `resetMockState()`. */
-interface WriteState { outcome: WriteOutcome }
+/** What identifies one confirmation: the receipt must name these, or a client cannot take it as its answer. */
+interface Identity { readonly assignmentId: string; readonly shiftId: string; readonly employeeId: string }
+/** The write outcome of each handler set (CC-1) and the commands it confirmed, cleared by `resetMockState()`. */
+interface WriteState { outcome: WriteOutcome; readonly confirmed: Map<string, Identity> }
 const WRITE_STATE = new Set<WeakRef<WriteState>>();
 
 /**
@@ -68,7 +70,7 @@ export function resetMockState(): void {
   resetMockSequences();
   for (const ref of WRITE_STATE) {
     const state = ref.deref();
-    if (state) state.outcome = 'none';
+    if (state) { state.outcome = 'none'; state.confirmed.clear(); }
     else WRITE_STATE.delete(ref);
   }
 }
@@ -155,7 +157,7 @@ function defaultSelection(candidates: readonly Scenario[]): ScenarioKey {
   return chosen.key;
 }
 
-function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response | Promise<Response> {
+function respond(key: ScenarioKey, candidates: readonly Scenario[], identity?: Identity): Response | Promise<Response> {
   if (key === NETWORK_ERROR) return HttpResponse.error();
   if (key === NEVER_ANSWERS) return new Promise<Response>(() => undefined);
   const scenario = candidates.find((s) => s.key === key);
@@ -163,7 +165,18 @@ function respond(key: ScenarioKey, candidates: readonly Scenario[]): Response | 
   const headers = new Headers(scenario.headers);
   if (scenario.mediaType === undefined) return new HttpResponse(null, { status: scenario.status, headers });
   headers.set('Content-Type', scenario.mediaType);
-  return new HttpResponse(JSON.stringify(scenario.body), { status: scenario.status, headers });
+  const body = identity && scenario.status < 300 ? { ...(scenario.body as object), ...identity } : scenario.body;
+  return new HttpResponse(JSON.stringify(body), { status: scenario.status, headers });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The identity of a `confirmAssignment` request, or `undefined` when its body names no valid one. */
+async function commandIdentity(request: Request, shiftId: unknown): Promise<Identity | undefined> {
+  const body = (await request.clone().json().catch(() => undefined)) as Partial<Identity> | undefined;
+  const { assignmentId, employeeId } = body ?? {};
+  if (typeof shiftId !== 'string' || !UUID.test(shiftId) || !assignmentId || !employeeId || !UUID.test(assignmentId) || !UUID.test(employeeId)) return undefined;
+  return { assignmentId, shiftId, employeeId };
 }
 
 /** The answer of a matched read: the example listed for these parameters, otherwise a labelled 404 miss. */
@@ -192,7 +205,7 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
 
   const origin = config.origin === undefined ? '*' : new URL(config.origin).origin;
   if (origin === 'null' || !/^https?:/.test(origin === '*' ? 'http:' : origin)) throw new Error(`Mock origin must be an http(s) URL, got "${String(config.origin)}"`);
-  const write: WriteState = { outcome: 'none' };
+  const write: WriteState = { outcome: 'none', confirmed: new Map() };
   WRITE_STATE.add(new WeakRef(write));
   return [...byOperation.entries()].map(([operationId, candidates]) => {
     const selection = selections[operationId] ?? defaultSelection(candidates);
@@ -213,13 +226,23 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
     }
     const positions = new Map<string, number>();
     SEQUENCE_STATE.add(new WeakRef(positions));
-    return http[first.method](url, ({ request }) => {
+    return http[first.method](url, async ({ request, params }) => {
       const key = new URL(request.url).pathname;
       const call = positions.get(key) ?? 0;
       positions.set(key, call + 1);
       const chosen = sequence[Math.min(call, sequence.length - 1)] as ScenarioKey;
       // CC-1: the answer of a confirmation decides what the matched reads serve next. A request that fails, is rejected, is lost or never answers decides nothing.
-      if (operationId === 'confirmAssignment') write.outcome = outcomeOf(candidates.find((s) => s.key === chosen)) ?? write.outcome;
+      if (operationId === 'confirmAssignment') {
+        const scenario = candidates.find((s) => s.key === chosen);
+        write.outcome = outcomeOf(scenario) ?? write.outcome;
+        const identity = await commandIdentity(request, params['shiftId']);
+        if (identity && scenario && scenario.status < 300) write.confirmed.set(identity.assignmentId, identity);
+        return respond(chosen, candidates, identity);
+      }
+      if (operationId === 'getAssignment') {
+        const known = write.confirmed.get(String(params['assignmentId']));
+        return respond(chosen, candidates, known?.shiftId === params['shiftId'] ? known : undefined);
+      }
       return respond(chosen, candidates);
     });
   });

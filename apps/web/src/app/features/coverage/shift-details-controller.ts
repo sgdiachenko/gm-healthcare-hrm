@@ -67,6 +67,9 @@ export class ShiftDetailsController {
     void this.announcer.announce(`${person.name} selected`, 'polite');
   }
 
+  /** "Clear choice". */
+  clearOwnChoice(): void { this.coverage.selectCandidate(null); }
+
   private clearChoice(message: string): void {
     this.coverage.selectCandidate(null);
     void this.announcer.announce(message, 'polite');

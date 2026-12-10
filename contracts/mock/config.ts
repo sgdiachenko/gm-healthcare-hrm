@@ -5,6 +5,7 @@
  * `X-HRM-Data-Source: mock`. It establishes no persistence, security, authorization or concurrency
  * guarantee; those need `api-live` evidence. It is stateless apart from per-handler scenario sequences and the outcome of the last `confirmAssignment` (CC-1), which `resetMockState()` clears.
  * Path and query parameters choose the example only for the reads listed in `matches.ts`; request bodies never do.
+ * The receipt of a confirmation, and the read of a confirmed one, carry that command's IDs in place of the example's.
  */
 import type { ExampleSet } from './matches.ts';
 

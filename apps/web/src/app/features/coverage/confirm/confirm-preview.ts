@@ -1,0 +1,40 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Icon } from '../ui/icon';
+import { COPY } from './confirm-copy';
+import type { PreviewFigure } from './confirm-model';
+
+/** The panel's "If confirmed" block with the review action (SPEC-05-AC-84–87). Presentation only. */
+@Component({
+  selector: 'app-confirm-preview',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
+  template: `
+    <div class="head">
+      <h3>{{ copy.heading }}</h3>
+      <button type="button" class="clear" (click)="cleared.emit()"><app-icon name="close" [size]="14" />{{ copy.clear }}</button>
+    </div>
+    <dl>
+      @for (figure of figures(); track $index) {
+        <div><dt>{{ figure.label }}</dt><dd>@if (figure.before !== undefined) {{{ figure.before }} → }{{ figure.after }}</dd></div>
+      }
+    </dl>
+    <button type="button" class="review" (click)="reviewed.emit()">{{ copy.review(name()) }}</button>`,
+  styles: `
+    :host { display: flex; flex: none; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid #e1e6ee; background: #f8fafc; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h3 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
+    .clear { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: #124a96; font-size: 14px; line-height: 20px; font-weight: 500; }
+    dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; margin: 0; }
+    dl div { min-width: 0; }
+    dt { font-size: 12px; line-height: 16px; color: #526176; overflow-wrap: anywhere; }
+    dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .review { width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 6px; background: #175bb8; color: #fff; font-size: 14px; line-height: 20px; font-weight: 600; text-align: center; box-shadow: 0 1px 2px rgba(23, 35, 52, .16); overflow-wrap: anywhere; }
+  `,
+})
+export class ConfirmPreview {
+  readonly figures = input.required<readonly PreviewFigure[]>();
+  readonly name = input.required<string>();
+  readonly cleared = output<void>();
+  readonly reviewed = output<void>();
+  protected readonly copy = COPY.panel;
+}

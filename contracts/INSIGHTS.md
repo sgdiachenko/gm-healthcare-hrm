@@ -14,6 +14,12 @@ Maintenance: append-only. Entries are agent drafts reviewed by a person in Git. 
 
 ## What Works
 
+### 2026-12-10 — A static receipt makes every mock write look like someone else's
+- **Context:** first browser run of the confirmation flow against the mock build (SPEC-05 W4).
+- **Finding:** the client generates a new `assignmentId` per confirmation and treats a receipt with other IDs as an unknown outcome, so the example receipt of `confirmAssignment` could never be accepted. Contract tests that post the example's own ID did not show it.
+- **Evidence:** `test/mock.test.ts` "answers a confirmation with the identity of that command" failed before `commandIdentity` in `mock/handlers.ts`.
+- **Action:** for an operation whose response must echo a client-chosen ID, echo it in the mock and test it with an ID that is not the example's.
+
 ### 2026-11-29 — `ignore-scripts=true` is safe for the pinned toolchain
 - **Context:** slice 2 toolchain spike (T-A) and the `contracts/` install with `.npmrc` `ignore-scripts=true`.
 - **Finding:** of the installed packages, only `esbuild` declares an install script (`postinstall`). It is not needed: npm installs the platform binary package (for example `@esbuild/darwin-arm64`) as an optional dependency, and every script runs without the postinstall.

@@ -48,9 +48,11 @@ import { PersonEntry } from './person-entry';
     h3 { margin: 10px 0 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #526176; }
     .list { display: grid; gap: 8px; }
     .entry { min-width: 0; padding: 10px 12px; border: 1px solid #c5cdd8; border-radius: 8px; background: #fff; overflow-wrap: anywhere; }
-    .entry.chosen { border: 2px solid #1755ad; padding: 9px 11px; }
+    .entry.chosen { border: 2px solid #175bb8; padding: 9px 11px; }
     .pick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-    .pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #1755ad; }
+    .pick input { display: grid; flex: none; place-content: center; width: 20px; height: 20px; margin: 1px 0 0; border: 2px solid #526176; border-radius: 50%; appearance: none; background: #fff; }
+    .pick input:checked { border-color: #175bb8; }
+    .pick input:checked::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #175bb8; }
     .flat { gap: 0; }
     .flat .entry { padding: 12px 2px; border: 0; border-bottom: 1px solid #edf0f4; border-radius: 0; }
     .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }

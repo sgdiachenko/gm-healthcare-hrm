@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, output, viewChild } from '@angular/core';
+import { ConfirmController } from './confirm/confirm-controller';
+import { previewOf } from './confirm/confirm-model';
+import { ConfirmPreview } from './confirm/confirm-preview';
 import { DetailsTab, ShiftDetailsController } from './shift-details-controller';
 import { CandidateList } from './ui/candidate-list';
 import { DataRegion, RegionContent } from './ui/data-region';
@@ -15,7 +18,7 @@ import { PersonEntry } from './ui/person-entry';
   selector: 'app-shift-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ShiftDetailsController],
-  imports: [CandidateList, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
+  imports: [CandidateList, ConfirmPreview, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
   template: `
     @if (details.header(); as s) {
       <header class="top">
@@ -60,6 +63,7 @@ import { PersonEntry } from './ui/person-entry';
           </app-data-region>
         }
       </div>
+      @if (preview(); as p) { <app-confirm-preview [figures]="p.figures" [name]="p.name" (cleared)="clearChoice()" (reviewed)="confirm.open()" /> }
     }`,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
@@ -79,6 +83,7 @@ import { PersonEntry } from './ui/person-entry';
     .tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #334256; font-weight: 500; }
     .tab[aria-selected='true'] { border-bottom-color: #175bb8; color: #124a96; font-weight: 600; }
     .tab[aria-selected='true'] .n { background: #e8f0fb; }
+    .tab[data-ring] { outline: 2px solid #175bb8; outline-offset: -2px; border-radius: 6px 6px 0 0; }
     .n { padding: 0 7px; border-radius: 9px; background: #eaeef3; font-size: 12px; line-height: 16px; }
     .n i { font-size: 0; }
     app-name-search { padding: 10px 16px 8px; }
@@ -95,6 +100,23 @@ export class ShiftDetails {
   readonly closed = output<void>();
   protected readonly tabs = ['assigned', 'candidates'] as const;
   private readonly search = viewChild(NameSearch);
+  protected readonly confirm = inject(ConfirmController);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  protected readonly preview = computed(() => {
+    const offer = this.confirm.offer();
+    return offer && { figures: previewOf(offer), name: offer.candidate.employee.displayName };
+  });
+
+  /** The user's own change: no announcement; focus goes to the entry that was chosen (SPEC-05-AC-89, AC-90). */
+  protected clearChoice(): void {
+    const id = this.details.chosen();
+    this.details.clearOwnChoice();
+    afterNextRender(() => {
+      const entry = this.host.querySelector<HTMLElement>(`input[name="candidate"][value="${id}"]`);
+      (entry ?? this.host.querySelector<HTMLElement>('[role=tab][aria-selected=true]'))?.focus();
+    }, { injector: this.injector });
+  }
 
   protected clearSearch(): void { this.search()?.clear(); }
 

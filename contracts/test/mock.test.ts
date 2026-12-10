@@ -270,6 +270,20 @@ describe('CC-1: the matched reads follow the last confirmation (SPEC-05-AC-70)',
     fetch(`${ORIGIN}/api/v1/shifts/${shiftId('1')}/assignments`, { method: 'POST', body: JSON.stringify(body) });
   const use = (config: Partial<MockConfig> = {}) => server.use(...createHandlers({ dataSource: MOCK_DATA_SOURCE, ...config }));
 
+  it('answers a confirmation with the identity of that command, and the read of it with the same (SPEC-05-AC-44, -60)', async () => {
+    use();
+    const command = { assignmentId: '1c9d4a7e-5b2f-4c8a-9e3d-6f1a2b3c4d5e', employeeId: 'a1000000-0000-4000-8000-000000000002', expectedShiftVersion: '3' };
+    const identity = { assignmentId: command.assignmentId, shiftId: shiftId('1'), employeeId: command.employeeId };
+    const created = await post(command);
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject(identity);
+    expect(await read(`/shifts/${shiftId('1')}/assignments/${command.assignmentId}`)).toMatchObject(identity);
+    // Negative control: an identity that was never confirmed gets the example as written.
+    expect((await read(`/shifts/${shiftId('1')}/assignments/2d8e5b6f-4a3c-4d9b-8f2e-7a0b1c2d3e4f`)).assignmentId).toBe('7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10');
+    resetMockState();
+    expect((await read(`/shifts/${shiftId('1')}/assignments/${command.assignmentId}`)).assignmentId).toBe('7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10');
+  });
+
   it('serves the before-state until a confirmation, then the after-state of all three reads (201)', async () => {
     use();
     expect(await night()).toMatchObject({ assignedHeadcount: 2, staffingGap: 1, version: '3' });

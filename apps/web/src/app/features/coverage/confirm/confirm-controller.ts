@@ -2,6 +2,8 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthSession } from '../../../shared/api/auth-session';
 import type { AssignmentCommand } from '../../../shared/api/coverage-api';
+import { NavigationLock } from '../../../shared/layout/navigation-lock';
+import { Viewport } from '../../../shared/layout/viewport';
 import { CoverageController } from '../coverage-controller';
 import { Notifications } from '../ui/notifications';
 import { COPY } from './confirm-copy';
@@ -35,6 +37,7 @@ export class ConfirmController {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly notifications = inject(Notifications);
   private readonly pending = inject(PendingConfirmation);
+  private readonly lock = inject(NavigationLock);
 
   private readonly current = signal<ConfirmState>({ kind: 'closed' });
   readonly state = this.current.asReadonly();
@@ -46,12 +49,30 @@ export class ConfirmController {
   private readonly commits = signal(0);
   readonly committed = this.commits.asReadonly();
 
+  /**
+   * What can be reviewed now: the chosen candidate with the data on screen, or `undefined` when the view offers no
+   * confirmation (AC-33, AC-34). The panel's preview and the review show the same frame (AC-36).
+   */
+  readonly offer = computed<Intent | undefined>(() => {
+    if (this.coverage.refreshing() || !this.auth.principal()?.roles.includes('STAFFING_MANAGER')) return undefined;
+    const employeeId = this.coverage.candidateId(), shiftId = this.coverage.shiftId(), departmentId = this.coverage.departmentId();
+    const departmentName = this.coverage.departmentName(), shifts = this.coverage.shownShifts(), candidates = this.coverage.candidates.data();
+    if (!employeeId || !shiftId || !departmentId || !departmentName || !shifts || !candidates) return undefined;
+    return intentFrom({ departmentId, departmentName, weekStart: this.coverage.week(), shifts, candidates }, shiftId, employeeId);
+  });
+
   /** Raised by every close and reset: an answer that belongs to an earlier run changes nothing. */
   private run = 0;
 
   constructor() {
     const unregister = this.auth.onPrincipalDiscard(() => this.reset());
     inject(DestroyRef).onDestroy(() => { unregister(); this.reset(); });
+    const phone = inject(Viewport).phone;
+    // Narrowing to the phone view ends a review; a command in flight and its answer stay (AC-40).
+    effect(() => {
+      if (!phone()) return;
+      untracked(() => { const kind = this.state().kind; if (kind === 'review' || kind === 'changed') this.close(); });
+    });
     const userId = computed(() => (this.auth.status() === 'authenticated' ? this.auth.principal()?.userId : undefined));
     effect(() => {
       const user = userId();
@@ -65,12 +86,8 @@ export class ConfirmController {
 
   /** Opens the review for the chosen candidate with what is on screen; sends nothing (AC-37). */
   open(): void {
-    const employeeId = this.coverage.candidateId(), shiftId = this.coverage.shiftId(), departmentId = this.coverage.departmentId();
-    const departmentName = this.coverage.departmentName(), shifts = this.coverage.shownShifts(), candidates = this.coverage.candidates.data();
-    if (this.state().kind !== 'closed' || this.coverage.refreshing() || !this.auth.principal()?.roles.includes('STAFFING_MANAGER')) return;
-    if (!employeeId || !shiftId || !departmentId || !departmentName || !shifts || !candidates) return;
-    const intent = intentFrom({ departmentId, departmentName, weekStart: this.coverage.week(), shifts, candidates }, shiftId, employeeId);
-    if (intent) this.show({ kind: 'review', intent });
+    const intent = this.offer();
+    if (this.state().kind === 'closed' && intent) this.show({ kind: 'review', intent });
   }
 
   /** "Confirm assignment": a new identity for this confirmation, one request (AC-41, AC-42, AC-51). */
@@ -213,5 +230,6 @@ export class ConfirmController {
   private show(state: ConfirmState): void {
     this.current.set(state);
     this.coverage.confirmOpen.set(state.kind !== 'closed');
+    this.lock.held = state.kind === 'sending' || state.kind === 'checking';
   }
 }

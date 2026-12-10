@@ -11,6 +11,7 @@ import type { AssignmentAnswer, AssignmentCommand, CandidateResponse, ShiftSumma
 import { CoverageApi } from '../../shared/api/coverage-api';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { Viewport } from '../../shared/layout/viewport';
+import { unlockedEnter, unlockedLeave } from '../../shared/layout/navigation-lock';
 import type { CoverageController } from './coverage-controller';
 import { CoveragePage } from './coverage-page';
 import { CARDIOLOGY, ICU, departments, icuEmployees, icuShifts, icuWorkload, nightCandidates } from '../../shared/api/examples.testing';
@@ -43,7 +44,10 @@ export async function mount(options: MountOptions = {}) {
   const api = options.api ?? fakeApi();
   TestBed.configureTestingModule({ providers: [
     provideHttpClient(), provideHttpClientTesting(),
-    provideRouter([{ path: 'coverage', component: CoveragePage }, { path: 'home', children: [] }]),
+    provideRouter([
+      { path: 'coverage', component: CoveragePage, canActivate: [unlockedEnter], canDeactivate: [unlockedLeave], runGuardsAndResolvers: 'paramsOrQueryParamsChange' },
+      { path: 'home', children: [] },
+    ]),
     provideTanStackQuery(() => new QueryClient()),
     { provide: CoverageApi, useValue: api },
     { provide: DEMO_WEEK, useValue: WEEK },
