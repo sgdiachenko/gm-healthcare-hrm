@@ -1,12 +1,12 @@
 # Evidence: SPEC-05 design revision of 2026-12-10 and SPEC-02 R4
 
-Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: implement (W1, W2 done; S4 next)
+Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: verify (W1, W2, S4 checks done)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: single agent, commit and push per wave (D1)
 
 ## Environment
 
 - Claude Code (Sonnet 5.5) · OS: macOS (Darwin 27.2.0)
-- Runtimes used: Node 24.15.0; Playwright Chromium headless shell 1234
+- Runtimes used: Node 24.15.0; Playwright Chromium headless shell 1234; demo stack `hrm-s05rev` (PostgreSQL 19, ports 4210 and 5443)
 
 ## Checks run
 
@@ -25,12 +25,31 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single agent, comm
 | 11 | `test:browser-coverage-mock` | 0 | browser-mock | Chromium 1234 | W2: 8/8 |
 | 12 | `test:browser-mock`, `-a11y`, `-errors` | 0 | browser-mock | Chromium 1234 | W2 rerun |
 | 13 | One-off probe on the W1 tree: notification with a chosen candidate | n/a | browser-mock | Chromium 1234 | Failing run before the fix: bottom gap 218 px (required 24); shadow room 0 px below and left (required 32 and 24) |
+| 14 | `test:browser-live` (`HRM_LIVE_URL=http://127.0.0.1:4210`) | 0 | browser-live | demo stack `hrm-s05rev` | S4, commit 6ab1b6b |
+| 15 | `test:browser-confirm-live` | 0 | browser-live | same stack, fresh database | S4: 2/2 |
+| 16 | `npm --prefix evals run eval:static` | 0 | static | Node 24 | S4: 98 tests |
+
+## Visual parity (S4)
+
+App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `docs/design-frames.md`; compared by eye at 1×.
+
+| Frames | Differences |
+| --- | --- |
+| `confirm-1280-panel-preview`, `-review`, `-conflict-changed`, `-conflict-reason`, `-conflict-ineligible`, `-unknown-notfound`, `-failure-no-access`, `-shift-not-available`, `confirm-1024-review` | none beyond 1 px of vertical position |
+| `confirm-1280-failure-support-ref` | reference value comes from the test data |
+| `confirm-1280-sending`, `-unknown-checking` | spinner phase |
+| `confirm-1280-success` | focus ring on the "Candidates" tab, required by SPEC-05-AC-136 and not drawn |
+| `confirm-768-review`, `confirm-768-conflict-changed` | captured at 768 × 900, the frames are 768 × 1024, so the window stands higher |
+| `confirm-640-review-long-names` | the frame shows the window scrolled to the end, the capture its start |
+| `confirm-1280-review-zero-balance` | not captured; the window table did not change in this slice |
+| Sign-in refusal at 1280 and 390 | checked against SPEC-02-AC-60, not against a board image (the `Login-*-wrong-credentials` boards are not listed as assets); sizes stay those of R2 |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| `test:browser-live` (updated sign-in texts) | Planned for S4 on a fresh demo stack | this slice, S4 |
+| SPEC-05-AC-143 | Owner walkthrough, manual | this slice, owner |
+| SPEC-05-AC-81 | Screen reader pass, now also the card actions' description | owner (`ac-map.md`) |
 
 ## AC status
 
@@ -43,6 +62,8 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single agent, comm
 | SPEC-05-AC-155–162, NFR-7 | met | browser-mock | check 10, "the card animation" in `confirm.mjs` (see the limit in the log) |
 | SPEC-05-AC-76, -96, -104, -129, -130, -135, -144, -150 | met | browser-mock | check 10; check 13 for the failing run |
 | SPEC-05-AC-78, -79 | met | browser-mock | check 10, axe and keyboard flow |
+| SPEC-05-AC-71 (script update) | met | browser-live | check 15 |
+| SPEC-05-AC-143 | not verified | manual | owed to the owner |
 
 ## Log
 

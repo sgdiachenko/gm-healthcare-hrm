@@ -192,7 +192,21 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** 40 boards rendered beside app captures; `docs/plans/2026-12-04-shift-coverage-read.evidence.md`, S16 second part.
 - **Action:** compare state boards (`coverage-state-*`) in the same pass as the ready views.
 
+### 2026-12-10 — Playwright scrolls a list to reach a button that is still opening
+- **Context:** the animated candidate card of SPEC-05 (`confirm/confirm-card.ts`).
+- **Finding:** clicking a button whose card is still growing from zero height makes Playwright retry with other scroll alignments, so screenshots show a scrolled panel that no user sees. A key pressed less than one frame after an arrow key also meets the previous render, because Angular has not applied the choice yet.
+- **Evidence:** probe: `scrollTop` stayed 0 once the cards had settled; without a frame between ArrowUp and Tab focus went into the previous card. `scripts/coverage/confirm.mjs`, `choose` and `frame`.
+- **Action:** in browser checks wait for the card to finish opening before clicking in it, and one frame between a choice and the next key.
+
+### 2026-12-10 — Content that animates out is still there for focus code
+- **Context:** the window gives focus back to the control that opened it.
+- **Finding:** a closing card keeps its buttons in the DOM, inert, until the animation ends, so `opener.isConnected` is true while `focus()` does nothing in a browser (jsdom focuses it anyway).
+- **Evidence:** `confirm-window.spec.ts`, the "shift is full" case; fix in `confirm-window.ts`, `giveFocusBack`.
+- **Action:** when giving focus back, also reject a target inside `[inert]`.
+
 ## Session Notes
+
+- 2026-12-10 — SPEC-05 design revision and SPEC-02 R4: candidate card with animation, 32 px buttons, shared inline message in `shared/ui/`; unit 412, confirm script 51/51. Initial bundle 594.05 kB, over the 590 kB warning since the sign-in page loads the shared message.
 
 - 2026-12-10 — SPEC-05 W4 (S9–S13): panel block, window, all states, browser-mock and live runs. Initial bundle 589.07 kB, under 1 kB below the 590 kB warning. `ng serve` listens on `localhost` only; pass `HRM_LIVE_URL=http://localhost:4201/`.
 
