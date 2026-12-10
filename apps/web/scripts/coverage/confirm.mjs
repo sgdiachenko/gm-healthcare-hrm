@@ -507,7 +507,10 @@ await check(['AC-92', 'AC-93', 'AC-95', 'AC-96', 'AC-98', 'AC-100', 'AC-104'], '
   await css(row.locator('.arrow'), { color: '#526176' });
   await css(row.locator('.after'), { color: '#172334', 'font-weight': '600', 'white-space': 'nowrap' });
   const foot = page.locator(`${win} footer`);
-  await css(foot, { 'padding-top': 14, 'padding-left': 24, 'padding-bottom': 18, 'border-top-color': '#E1E6EE', 'background-color': '#F8FAFC', 'border-bottom-left-radius': 12, 'justify-content': 'flex-end', 'column-gap': 8, 'flex-wrap': 'wrap' });
+  await css(foot, { 'padding-top': 14, 'padding-left': 24, 'padding-bottom': 18, 'border-top-color': '#E1E6EE', 'background-color': '#F8FAFC', 'border-bottom-left-radius': 12, 'column-gap': 8, 'flex-wrap': 'wrap' });
+  // Right-aligned, measured: newer Chromium reports the computed value of "flex-end" under another name.
+  const [whole, last] = [await box(foot), await box(confirmButton(page))];
+  near(whole.x + whole.width - (last.x + last.width), 24, 'the actions stand at the right');
   await css(footer(page).first(), { height: 32, 'padding-left': 12, 'border-top-left-radius': 6, 'font-size': 14, 'background-color': '#FFFFFF', color: '#334256', 'border-top-width': 1, 'border-top-color': '#8792A2', 'font-weight': '500', 'white-space': 'nowrap' });
   await css(confirmButton(page), { 'background-color': '#175BB8', color: '#FFFFFF', 'border-top-width': 0, 'font-weight': '600', 'box-shadow': 'rgba(23, 35, 52, 0.16) 0px 1px 2px 0px' });
 }));
