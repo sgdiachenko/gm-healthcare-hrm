@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, a
 import { NotificationCard } from './notification-card';
 import { Notification, Notifications } from './notifications';
 
+/** The region's own padding above its highest notification, as its styles set it. */
+const TOP_PADDING_PX = 16;
+
 /**
  * The column of notifications at the bottom right, above the panel or drawer and under the window scrim. It never takes
  * focus by itself; when a focused notification is dismissed, focus goes to its neighbour, else back to where it came
@@ -56,7 +59,15 @@ export class NotificationRegion {
       if (covered) target.scrollIntoView({ block: 'center' });
     };
     document.addEventListener('focusin', uncover);
-    inject(DestroyRef).onDestroy(() => document.removeEventListener('focusin', uncover));
+    // The height changes with the number of notifications, their texts and the viewport.
+    const measure = () => this.notifications.covered.set(this.host.firstElementChild ? Math.max(0, Math.round(window.innerHeight - this.host.getBoundingClientRect().top - TOP_PADDING_PX)) : 0);
+    const resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    resized?.observe(this.host);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('focusin', uncover);
+      resized?.disconnect();
+      this.notifications.covered.set(0);
+    });
   }
 
   protected entered(event: FocusEvent): void {

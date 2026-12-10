@@ -19,6 +19,9 @@ export class Notifications {
   readonly all = this.list.asReadonly();
   private next = 0;
 
+  /** How much of the viewport's bottom the notifications cover, as the region measures it; a list under them needs that much scroll room (AC-144). */
+  readonly covered = signal(0);
+
   add(notification: Omit<Notification, 'id'>): void {
     this.list.update((list) => [...list, { ...notification, id: ++this.next }]);
   }

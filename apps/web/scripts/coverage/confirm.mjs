@@ -174,6 +174,12 @@ await check(['AC-84', 'AC-85', 'AC-86', 'AC-87', 'AC-88'], 'the chosen card open
   near(b.x + b.width, whole.x + whole.width, 'and ends with it');
   const line = await box(card.locator('.line'));
   near(a.y - (line.y + line.height), 8, 'line to actions');
+  await css(card.locator('.line'), { 'align-items': 'baseline' });
+  await card.locator('.line').evaluate((node) => { node.style.width = '180px'; });
+  const [above, below] = [await box(card.locator('.label')), await box(card.locator('.value'))];
+  near(below.y - (above.y + above.height), 2, 'where both do not fit, the value moves 2 px below the label');
+  near(below.x, above.x, 'and starts where the label does');
+  await card.locator('.line').evaluate((node) => { node.style.width = ''; });
   await css(entry, { 'border-top-width': 2, 'border-top-color': '#175BB8' });
   await css(page.locator('app-shift-details .entry:not(.chosen)'), { 'border-top-width': 1, 'border-top-color': '#C5CDD8' });
   await css(radio(page), { width: 20, height: 20, 'border-top-color': '#175BB8' });
@@ -283,6 +289,15 @@ await check(['AC-158'], 'under reduced motion the final layout is in the first f
   assert.ok(move[0].heights[0] < 0.5, 'closed at once');
   near(move[0].heights[1], move.at(-1).heights[1], 'open at once');
   assert.ok(move[0].heights[1] > 50);
+  const hidden = await page.evaluate(() => new Promise((done) => {
+    const region = document.querySelector('app-shift-details [role=tabpanel]');
+    const target = document.querySelectorAll('app-shift-details input[name=candidate]')[6];
+    const entry = target.closest('.entry');
+    region.scrollTop += entry.getBoundingClientRect().bottom - region.getBoundingClientRect().bottom;
+    target.click();
+    requestAnimationFrame(() => setTimeout(() => done(entry.getBoundingClientRect().bottom - region.getBoundingClientRect().bottom)));
+  }));
+  assert.ok(hidden <= 1, `scrolled into view in the first frame: ${hidden} px still below`);
 }));
 
 await check(['AC-159'], 'fast arrow keys open only the last choice, also back on the card that was closing', () => scene({}, async (page) => {
@@ -347,6 +362,12 @@ await check(['AC-161'], 'a card that opens below the edge is scrolled into view,
   assert.ok(after_.below <= 1 && after_.above <= 1, `the whole card is visible: ${JSON.stringify(after_)}`);
   near(after_.below, 0, 'by the least distance');
   assert.equal(await page.evaluate(() => window.scrollY), before);
+  assert.ok(await page.evaluate(() => document.activeElement === window.__focus), 'focus did not move');
+  // A card higher than the list shows its top.
+  await page.locator('app-shift-details [role=tabpanel]').evaluate((node) => { node.style.flex = 'none'; node.style.height = '100px'; });
+  await candidates(page).nth(8).evaluate((node) => node.click());
+  await page.waitForTimeout(900);
+  near((await seen()).above, 0, 'the top of a card that is higher than the list');
 }));
 
 await check(['AC-162'], 'closing alone takes 150 ms, and focus does not wait for it', () => scene({}, async (page) => {
@@ -636,6 +657,48 @@ await check(['AC-144'], 'the last card’s actions can be scrolled clear of a no
     const b = await box(button);
     assert.ok(b.y + b.height <= note.y || b.x + b.width <= note.x, `covered: ${JSON.stringify({ b, note })}`);
   }
+}));
+
+/** Whether the element lies entirely under the notifications' column, from the top of the highest one down. */
+const underNotes = (locator) => locator.evaluate((node) => {
+  const cards = [...document.querySelectorAll('app-notification-card')].map((c) => c.getBoundingClientRect());
+  const b = node.getBoundingClientRect();
+  return b.top >= Math.min(...cards.map((c) => c.top)) && b.bottom <= Math.max(...cards.map((c) => c.bottom));
+});
+
+await check(['AC-144'], 'a card action that takes focus under a notification is scrolled out by the page itself', () => scene({ answer: { confirm: { status: 201 } } }, async (page) => {
+  await send(page);
+  await toast(page).waitFor();
+  await candidates(page).nth(6).check();
+  await page.waitForTimeout(900);
+  const action = openCard(page).locator('.review');
+  await action.evaluate((node) => {
+    const region = node.closest('[role=tabpanel]');
+    const note = document.querySelector('app-notification-card').getBoundingClientRect();
+    region.scrollTop += node.getBoundingClientRect().top - (note.top + 10);
+  });
+  assert.ok(await underNotes(action), 'set up under the notification');
+  await action.evaluate((node) => node.focus({ preventScroll: true }));
+  await frame(page);
+  assert.ok(!(await underNotes(action)), 'scrolled clear');
+}));
+
+await check(['AC-144'], 'the last card’s actions can be scrolled clear of two tall notifications', () => scene({ set: longName(), answer: { confirm: { status: 201 } } }, async (page) => {
+  await send(page);
+  await toast(page).waitFor();
+  await candidates(page).first().check();
+  await page.waitForTimeout(450);
+  await reviewAction(page).click();
+  await confirmButton(page).click();
+  await toast(page).nth(1).waitFor();
+  await candidates(page).last().check();
+  await page.waitForTimeout(900);
+  // Without the "Excluded" group the last eligible card is the end of the list, which is the case that needs the room.
+  await page.locator('app-shift-details section[aria-labelledby=g-excluded]').evaluate((node) => { node.style.display = 'none'; });
+  await page.locator('app-shift-details [role=tabpanel]').evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  const top = (await box(toast(page).first())).y;
+  const b = await box(openCard(page).locator('.review'));
+  assert.ok(b.y + b.height <= top, `the action ends at ${b.y + b.height}, the notifications start at ${top}`);
 }));
 
 await check(['AC-129'], 'the notification stands 24 px from the bottom right with and without a chosen candidate', async () => {

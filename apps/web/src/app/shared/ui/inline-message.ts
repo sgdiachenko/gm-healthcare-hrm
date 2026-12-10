@@ -11,7 +11,8 @@ export type Tone = 'success' | 'information' | 'warning' | 'error';
   selector: 'app-inline-message',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
-  host: { '[class]': 'tone()', '[attr.role]': 'role()' },
+  // No `title` attribute on the host: a caller's `title="…"` sets the input, and the browser would also show it as a tooltip.
+  host: { '[class]': 'tone()', '[attr.role]': 'role()', '[attr.title]': 'null' },
   template: `
     <app-icon [name]="icon()" [size]="18" />
     <div class="body"><b>{{ title() }}</b>@if (text()) { <span class="text">{{ text() }}</span> }<ng-content /></div>`,

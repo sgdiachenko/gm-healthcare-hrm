@@ -1,7 +1,7 @@
 # Evidence: SPEC-05 design revision of 2026-12-10 and SPEC-02 R4
 
-Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: verify (W1, W2, S4 checks done)
-Verify round: 0/2 · Review round: 0/3 · Extra instructions: single agent, commit and push per wave (D1)
+Plan: `docs/plans/2026-12-10-spec05-design-revision.md` · Phase: review (round 1 findings fixed)
+Verify round: 1/2 · Review round: 1/3 · Extra instructions: single agent, commit and push per wave (D1)
 
 ## Environment
 
@@ -28,6 +28,8 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: single agent, comm
 | 14 | `test:browser-live` (`HRM_LIVE_URL=http://127.0.0.1:4210`) | 0 | browser-live | demo stack `hrm-s05rev` | S4, commit 6ab1b6b |
 | 15 | `test:browser-confirm-live` | 0 | browser-live | same stack, fresh database | S4: 2/2 |
 | 16 | `npm --prefix evals run eval:static` | 0 | static | Node 24 | S4: 98 tests |
+| 17 | `confirm.mjs` and unit tests with the new checks, before the fixes | 1 | browser-mock, unit | Chromium 1234 | Failing: F1 (4 sign-in tests, `title` attribute on the host); F3 (the last card's action ends at 662 px, two notifications start at 556 px) |
+| 18 | `typecheck`, `lint`, unit, `test:browser-coverage`, `-coverage-mock`, `test:browser-mock`, `-a11y`, `-errors` after the fixes | 0 | static, unit, browser-mock | Node 24, Chromium 1234 | 412 unit tests; confirm 53/53 |
 
 ## Visual parity (S4)
 
@@ -50,6 +52,7 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 | --- | --- | --- |
 | SPEC-05-AC-143 | Owner walkthrough, manual | this slice, owner |
 | SPEC-05-AC-81 | Screen reader pass, now also the card actions' description | owner (`ac-map.md`) |
+| Parity: `confirm-1280-review-zero-balance`, the two sign-in boards, and a by-eye comparison at 2× | Not done (see "Visual parity"); to be seen in the owner's walkthrough | this slice, owner |
 
 ## AC status
 
@@ -60,7 +63,9 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 | SPEC-05-AC-33, -35, -37, -82, -84–88, -90, -91, -111, -123, -139 | met | browser-mock | check 10, `apps/web/scripts/coverage/confirm.mjs` |
 | SPEC-05-AC-36, -89, -102, -142, -152, -73 | met | unit | check 9, `confirm-logic.spec.ts`, `confirm-window.spec.ts`, `confirm-controller.spec.ts` |
 | SPEC-05-AC-155–162, NFR-7 | met | browser-mock | check 10, "the card animation" in `confirm.mjs` (see the limit in the log) |
-| SPEC-05-AC-76, -96, -104, -129, -130, -135, -144, -150 | met | browser-mock | check 10; check 13 for the failing run |
+| SPEC-05-AC-76, -96, -104, -129, -130, -135, -150 | met | browser-mock | check 10; check 13 for the failing run |
+| SPEC-05-AC-144 | met | browser-mock | checks 17 and 18: focus under a notification, and two tall notifications |
+| SPEC-05-AC-86, -158, -161 | met | browser-mock | check 18: baseline and wrap; scroll in the first frame under reduced motion; focus stays, card higher than the list |
 | SPEC-05-AC-78, -79 | met | browser-mock | check 10, axe and keyboard flow |
 | SPEC-05-AC-71 (script update) | met | browser-live | check 15 |
 | SPEC-05-AC-143 | not verified | manual | owed to the owner |
@@ -76,3 +81,10 @@ App captures (browser-mock, intercepted, at 1× and 2×) beside the frames of `d
 
 | F# | Source | Sev | `file:line` | Summary | Status | Round |
 | --- | --- | --- | --- | --- | --- | --- |
+| F1 | architecture-reviewer | WARNING | `shared/ui/inline-message.ts` | `title="…"` left a browser tooltip on the whole message | fixed; unit test failed before (check 17) | 1 |
+| F2 | architecture-reviewer | SUGGESTION | `confirm/confirm-card.ts` | `reveal()` depends on `.entry` and `[role=tabpanel]` of other components | comment added; the AC-161 check covers it | 1 |
+| F3 | /code-review | WARNING | `shift-details.ts` | Fixed 112 px of scroll room was too little for two notifications | fixed: the room follows the measured height; browser check failed before (check 17) | 1 |
+| F4 | /code-review | SUGGESTION | `confirm/confirm-card.ts` | Returning to the "Candidates" tab replays the opening and scrolls to the chosen card | open, for the owner | 1 |
+| F5 | /code-review | SUGGESTION | `auth/sign-in.css` | "Retry" used 13/18, outside the sign-in type scale | fixed: 14/20 | 1 |
+| F6 | /code-review | SUGGESTION | `auth/sign-in.ts` | Initial bundle 594 kB, over the 590 kB warning budget | open, for the owner | 1 |
+| F7 | /code-review, plan-verifier | SUGGESTION | `scripts/coverage/confirm.mjs` | AC-161 did not assert that focus stays | fixed | 1 |

@@ -107,6 +107,7 @@ export class ConfirmCard {
 
   /** Scrolls the panel by the least distance that shows the whole card; its top, where the card is higher (AC-161). */
   private reveal(): void {
+    // The candidate list's card and the panel's scroll region: neither is this component's own.
     const card = this.host.closest('.entry');
     const region = this.host.closest('[role=tabpanel]');
     if (!card || !region) return;

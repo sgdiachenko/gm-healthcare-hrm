@@ -183,6 +183,8 @@ describe('a refused or failed sign-in (SPEC-02 R4)', () => {
     await csrf();
     const message = el.querySelector('app-inline-message')!;
     expect(message.getAttribute('role')).toBe('alert');
+    // A `title` attribute on the host would show the whole box a browser tooltip that repeats the heading.
+    expect(message.hasAttribute('title')).toBe(false);
     expect(message.querySelector('b')!.textContent).toBe(title);
     expect(message.querySelector('.text')!.textContent).toBe(text);
     if (status === 503) {

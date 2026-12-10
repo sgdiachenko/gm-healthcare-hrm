@@ -38,7 +38,7 @@ import { PersonEntry } from './ui/person-entry';
         }
       </div>
       <app-name-search [query]="details.query()" (queryChange)="details.setQuery($event)" [shown]="details.matchCount()" [total]="details.searchTotal()" [label]="details.tab() === 'assigned' ? 'Search assigned by name' : 'Search candidates by name'" />
-      <div class="body" [class.room]="notified()" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
+      <div class="body" [style.padding-bottom.px]="room()" id="tab-body" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'tab-' + details.tab()">
         @if (details.tab() === 'assigned') {
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
@@ -88,8 +88,6 @@ import { PersonEntry } from './ui/person-entry';
     .n i { font-size: 0; }
     app-name-search { padding: 10px 16px 8px; }
     .body { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
-    /* A notification stands over the bottom of the panel: enough room to scroll the last card's actions out from under it (SPEC-05-AC-144). */
-    .body.room { padding-bottom: 112px; }
     .list { margin: 0; padding: 0; list-style: none; }
     .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
@@ -106,7 +104,11 @@ export class ShiftDetails {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly notifications = inject(Notifications);
-  protected readonly notified = computed(() => this.notifications.all().length > 0);
+  /** Room below the list, so that its last card's actions can be scrolled out from under the notifications (SPEC-05-AC-144). */
+  protected readonly room = computed(() => {
+    const covered = this.notifications.covered();
+    return covered ? covered + 16 : null;
+  });
 
   /** What the card of this candidate can offer to review: only the chosen one's (SPEC-05-AC-84). */
   protected offerFor(employeeId: string) {
