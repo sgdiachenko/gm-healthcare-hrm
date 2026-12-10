@@ -59,7 +59,8 @@ import { Icon } from '../../shared/ui/icon';
     .all .names { position: relative; flex: 1 1 48px; min-height: 48px; }
     .all .list { display: block; position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c5cdd8 transparent; }
     .all .nm { display: flex; }
-    .all .status { margin-top: 3px; }
+    /* The list pushes the status down; with nobody assigned there is no list, and the status goes down by itself. */
+    .all:has(.names) .status { margin-top: 3px; }
     .nm { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
     .short { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nm.over { color: #b42318; font-weight: 600; }

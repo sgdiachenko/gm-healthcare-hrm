@@ -384,6 +384,18 @@ await at(['AC-175', 'AC-176'], 'one Tab stop; arrows move, Home and End go to th
   await page.keyboard.press('Tab');
   assert.equal((await active(page)).shift, null, 'one stop');
 });
+await check(['AC-366'], 'from 1280 a shift with nobody assigned keeps its status and end date at the bottom', async () => {
+  const set = exampleSet();
+  const empty = { ...set, shifts: set.shifts.map((s) => (s.id === WEDNESDAY_LATE ? { ...s, assignedHeadcount: 0, assignedEmployees: [], staffingGap: s.requiredHeadcount } : s)) };
+  await scene({ width: 1280, height: 800, set: empty }, async (page) => {
+    await loaded(page);
+    const element = shiftEl(page, WEDNESDAY_LATE);
+    const [whole, status] = [await box(element), await box(element.locator('.status'))];
+    const below = whole.bottom - status.bottom;
+    assert.ok(below <= 24, `the status ends ${below} px above the bottom of its element`);
+  });
+});
+
 await check(['AC-280', 'AC-282', 'AC-366'], 'from 1280 every name is listed and the mouse wheel scrolls it inside the element', async () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }]) await scene(size, async (page) => {
     await loaded(page);
