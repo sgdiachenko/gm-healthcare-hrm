@@ -2,6 +2,8 @@ import { Injectable, Signal, signal } from '@angular/core';
 
 export interface Notification {
   readonly id: number;
+  /** A warning stays until it is closed; a success, the default, closes by itself. */
+  readonly tone?: 'success' | 'warning';
   readonly title: string;
   readonly line: string;
   /** Whether the page shows the result; the time to close it runs only while it does (SPEC-05-AC-134). */
@@ -10,7 +12,7 @@ export interface Notification {
   readonly dispose?: () => void;
 }
 
-/** The success notifications on screen, oldest first. There is no limit on their number (SPEC-05-AC-150). */
+/** The notifications on screen, oldest first. There is no limit on their number (SPEC-05-AC-150). */
 @Injectable({ providedIn: 'root' })
 export class Notifications {
   private readonly list = signal<readonly Notification[]>([]);
@@ -29,7 +31,7 @@ export class Notifications {
     this.list.update((list) => list.filter((entry) => entry.id !== id));
   }
 
-  /** Principal-scoped state is dropped: every notification names an employee of a department (SPEC-05-AC-137). */
+  /** Principal-scoped state is dropped: a notification names an employee or a shift of a department (SPEC-05-AC-137). */
   clear(): void {
     for (const entry of this.list()) entry.dispose?.();
     this.list.set([]);

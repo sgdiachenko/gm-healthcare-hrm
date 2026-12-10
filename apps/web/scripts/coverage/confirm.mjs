@@ -658,6 +658,18 @@ await check(['AC-72'], 'each state keeps focus in the window; a removed or disab
   assert.equal(await page.locator(`${win} [role=alert]`).count(), 1);
 }));
 
+// ---- a shift that the week does not hold ----
+
+await check(['SPEC-04-AC-119'], 'a link to an unknown shift shows the week, cleans the URL and warns in a notification that stays', () => scene({ target: { shift: '5e000000-0000-4000-8000-0000000000ee' } }, async (page) => {
+  await toast(page).waitFor();
+  assert.equal(await flat(toast(page)), 'Shift not available The shift in this link is not available.');
+  assert.equal(await toast(page).getAttribute('role'), 'alert');
+  assert.ok(!new URL(page.url()).searchParams.has('shift'));
+  assert.ok(await page.locator('app-week-grid').count());
+  await axe(page, ['app-notification-region']);
+  await shot(page, 'unknown-shift');
+}));
+
 // ---- every state ----
 
 await check(['AC-72', 'AC-123'], 'each ended or interrupted state speaks once, keeps focus inside and leaves the panel as the choice allows', async () => {

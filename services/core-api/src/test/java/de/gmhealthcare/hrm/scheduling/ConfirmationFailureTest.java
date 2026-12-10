@@ -391,13 +391,37 @@ class ConfirmationFailureTest {
     assertThat(owner.queryForObject("SELECT count(*) FROM pg_constraint WHERE contype = 'x' "
         + "AND conrelid = 'assignment'::regclass", Integer.class)).isEqualTo(1);
 
+    // SPEC-01-AC-234, AC-235: the boundary starts the re-read with no transaction (it asks for a new connection), and
+    // the re-read's statement then runs inside a new, read-only one.
+    List<Boolean> activeAtStart = new java.util.concurrent.CopyOnWriteArrayList<>();
+    List<Boolean> activeAtStatement = new java.util.concurrent.CopyOnWriteArrayList<>();
+    AtomicBoolean inserted = new AtomicBoolean();
+    SqlProbe.beforeConnection(ignored -> {
+      if (inserted.get()) {
+        activeAtStart.add(org.springframework.transaction.support.TransactionSynchronizationManager
+            .isActualTransactionActive());
+      }
+    });
+    SqlProbe.beforeStatement(sql -> {
+      if (sql.contains("INSERT INTO assignment")) inserted.set(true);
+      else if (inserted.get() && sql.contains("FROM assignment WHERE id")) {
+        activeAtStatement.add(org.springframework.transaction.support.TransactionSynchronizationManager
+            .isActualTransactionActive());
+      }
+    });
+
     HttpResponse<String> rejected = confirm(mara, shift, Scene.id(), anna, "1");
 
+    assertThat(activeAtStart).containsExactly(false);
+    assertThat(activeAtStatement).containsExactly(true);
+    assertThat(SqlProbe.SEEN.getLast().readOnly()).as("a new transaction, not the failed write").isTrue();
     problem(rejected, 409, "CANDIDATE_INELIGIBLE");
     assertThat(json(rejected).path("reasonCodes").valueStream().map(JsonNode::asString)).containsExactly("OVERLAP");
     assertThat(scene.assignments(shift)).isZero();
     assertThat(scene.version(shift)).isEqualTo(1);
     assertThat(occurrences(output.getAll(), "locking_defect")).isEqualTo(1);
+    // SPEC-01-AC-244: the database's DETAIL text names the clashing row; none of it, and no name, reaches the log.
+    assertThat(output.getAll()).doesNotContain("Anna Test").doesNotContain("Detail:").doesNotContain("Key (");
   }
 
   @Test

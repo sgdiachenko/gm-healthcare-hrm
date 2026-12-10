@@ -1,6 +1,6 @@
 # Spec: Shift coverage, read side
 
-Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month); revision 11 of 2026-12-05 on the owner's instruction (AC-161 replaced by AC-369, AC-76 amended); revision 12 of 2026-12-06 on the owner's instruction after the review of PR #14 (AC-37 retired with the `/home` page; AC-102, AC-224, AC-290, AC-338 and AC-339 amended; AC-370–AC-376 added) · Supersedes: none
+Spec ID: SPEC-04 · Status: approved 2026-12-04 by the owner (revision 7, with the clarifications listed below); revision 8 of 2026-12-05 on the owner's instruction (AC-280 and AC-282 amended, AC-366 added); revision 9 of 2026-12-05 on the owner's instruction (AC-38 replaced by AC-367 and AC-368); revision 10 of 2026-12-05 on the owner's instruction (AC-145: one month name for a week within one month); revision 11 of 2026-12-05 on the owner's instruction (AC-161 replaced by AC-369, AC-76 amended); revision 12 of 2026-12-06 on the owner's instruction after the review of PR #14 (AC-37 retired with the `/home` page; AC-102, AC-224, AC-290, AC-338 and AC-339 amended; AC-370–AC-376 added) · Supersedes: none; revision 13 of 2026-12-10 on the owner's decision (AC-119 and AC-80 changed)
 Covers approved IDs: FR-002, FR-003, FR-004, FR-006, FR-007; BR-001–BR-011; AC-001 (department selection), AC-002, AC-003 (domain part), AC-004–AC-010, AC-018 (reads), AC-019, AC-020 (calendar, candidates, dashboard), AC-022 (these views); OPT-FR-01 (synthetic seed target only; product scope v0.2.2, CR-002). BR and AC wording is the v0.2.3 baseline (`docs/product/v0.2.3/`: BR-007, BR-010 and AC-019 reworded by CR-003).
 
 ## Context and covered requirements
@@ -149,7 +149,7 @@ AC-003: the shared shift and interval values reject invalid input; live persiste
 - SPEC-04-AC-47 [ubiquitous, must, verify: browser-mock; refines FR-003, BR-010] The week navigation shall consist of the selected week's date range and previous-week, next-week and current-week actions.
 - SPEC-04-AC-48 [event-driven, must, verify: unit; refines FR-004, BR-009] WHEN the user changes the department or week with the view's controls, the client shall clear the shift selection (including `shift` in the URL) and the candidate selection.
 - SPEC-04-AC-49 [unwanted behavior, must, verify: unit; refines FR-004, AC-020] IF a response arrives for a department, week or shift that is no longer selected, THEN the client shall not display it.
-- SPEC-04-AC-119 [unwanted behavior, must, verify: unit; refines AC-018, BR-001] IF the URL `shift` value is not the ID of a week shift in the successfully loaded shift response for the selected department and week (unknown, malformed, of another department or week), THEN the view shall show the not-available state of SPEC-04-AC-44.
+- SPEC-04-AC-119 [unwanted behavior, must, verify: unit; refines AC-018, BR-001] (Revision 13) IF the URL `shift` value is not the ID of a week shift in the successfully loaded shift response for the selected department and week (unknown, malformed, of another department or week), THEN the view shall show that week, remove `shift` from the URL in place of the current history entry, and show a warning notification that stays until closed: "This shift is no longer available" with the shift's type, day and time where the view had shown it (SPEC-04-AC-80), and otherwise "Shift not available" with "The shift in this link is not available.", which says nothing about whether such a shift exists. While a write holds the page (SPEC-05-AC-43) this happens when the write ends, and while a confirmation window is open no notification is added, because the window says it.
 - SPEC-04-AC-120 [ubiquitous, must, verify: unit; refines BR-001, FR-004] The client shall send a candidates request for a URL-named shift only after the loaded week shifts contain it.
 - SPEC-04-AC-121 [state-driven, must, verify: unit; refines AC-020, BR-011] WHILE the week shifts needed to resolve a URL-named shift are pending or failed without data, the view shall show the loading or error state of SPEC-04-AC-102 or -103 instead of the not-available state.
 - SPEC-04-AC-122 [event-driven, must, verify: unit; refines FR-002, FR-003] WHEN the user changes the selected department, week or shift, the client shall write the new URL by replacing the current browser history entry, so that one Back action leaves `/coverage`.
@@ -197,7 +197,7 @@ SPEC-04-AC-50–AC-53 (attribution and time) apply at all widths. SPEC-04-AC-54�
 - SPEC-04-AC-77 [unwanted behavior, must, verify: unit; refines BR-009, AC-020] IF the candidate `shiftVersion` differs (equality comparison only) from the listed shift `version`, THEN the client shall refetch both once.
 - SPEC-04-AC-78 [unwanted behavior, must, verify: unit; refines BR-009, AC-020] IF the versions still differ after that refetch, THEN the client shall show a data-changed state with retry and disable candidate selection.
 - SPEC-04-AC-79 [event-driven, should, verify: unit; refines FR-004, BR-009] WHEN a refetch changes `shiftVersion` or makes the selected candidate ineligible, the client shall clear the candidate selection and announce it. (Note, SPEC-05: during and after a confirmation the selection follows SPEC-05-AC-73.)
-- SPEC-04-AC-80 [unwanted behavior, must, verify: unit; refines FR-004, AC-020] IF a refetched week no longer contains the selected shift, THEN the client shall clear the shift selection.
+- SPEC-04-AC-80 [unwanted behavior, must, verify: unit; refines FR-004, AC-020] IF a refetched week no longer contains the selected shift, THEN the client shall clear the shift selection. (Revision 13: as AC-119 says, with the notification that names the shift.)
 
 ### Team hours for the week (full version)
 
@@ -858,3 +858,7 @@ No question is open.
 | BR-002–BR-007 | 17, 18, 21–35, 68, 69, 129, 130, 171, 248, 252, 253, 255–257, 264, 280, 282–288, 291, 294, 295, 297–299, 306, 322 |
 
 Evidence note: the approved U / L level of AC-005–AC-009 is met by SPEC-04-AC-23–31 plus api-live SPEC-04-AC-34 and -35. Mock evidence proves presentation only.
+
+### Revision 13 (owner decision, 2026-12-10)
+
+A shift that the selected week does not hold no longer replaces the whole page with the not-available state: the week stays, `shift` leaves the URL and a warning says so (AC-119, AC-80). The not-available state of AC-44 stays for a department that is not permitted and for a read that answers 404. Built with SPEC-05 (PR #17).

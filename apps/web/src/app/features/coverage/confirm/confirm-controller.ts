@@ -236,6 +236,6 @@ export class ConfirmController {
   private show(state: ConfirmState): void {
     this.current.set(state);
     this.coverage.confirmOpen.set(state.kind !== 'closed');
-    this.lock.held = state.kind === 'sending' || state.kind === 'checking';
+    this.lock.held.set(state.kind === 'sending' || state.kind === 'checking');
   }
 }

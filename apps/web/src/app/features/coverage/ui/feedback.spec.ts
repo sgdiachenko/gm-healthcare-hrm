@@ -187,3 +187,18 @@ describe('notifications (SPEC-05-AC-129, -132–135, -149)', () => {
     expect(document.activeElement).toBe(el.querySelector('h1'));
   });
 });
+
+describe('a warning notification (SPEC-04-AC-119)', () => {
+  it('is an alert with the warning icon and stays until it is dismissed', async () => {
+    const { el, tick } = render(NotificationRegion);
+    TestBed.inject(Notifications).add({ tone: 'warning', title: 'Shift not available', line: 'The shift in this link is not available.', resultVisible: signal(true) });
+    await tick();
+    await tick(60_000);
+    const card = el.querySelector('app-notification-card')!;
+    expect(card.getAttribute('role')).toBe('alert');
+    expect(card.querySelector('app-icon')!.getAttribute('data-name')).toBe('warning');
+    card.querySelector('button')!.click();
+    await tick();
+    expect(el.querySelector('app-notification-card')).toBeNull();
+  });
+});

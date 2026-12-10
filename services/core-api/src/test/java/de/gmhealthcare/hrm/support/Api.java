@@ -36,16 +36,20 @@ public final class Api {
     /** Signs a user in with the published synthetic demo password. */
     public static Api signedIn(int port, String username) throws Exception {
         Api api = new Api(port);
-        api.get("auth/csrf");
-        String token = api.cookies.getCookieStore().getCookies().stream()
-                .filter(cookie -> cookie.getName().equals("XSRF-TOKEN")).map(HttpCookie::getValue)
-                .findFirst().orElseThrow();
-        HttpResponse<String> login = api.http.send(api.request("auth/login")
-                .header("Content-Type", "application/x-www-form-urlencoded").header("X-XSRF-TOKEN", token)
+        assertThat(api.login(username).statusCode()).isEqualTo(204);
+        return api;
+    }
+
+    /** The answer of a sign-in with the demo password, whatever it is. */
+    public static HttpResponse<String> attemptSignIn(int port, String username) throws Exception {
+        return new Api(port).login(username);
+    }
+
+    private HttpResponse<String> login(String username) throws Exception {
+        return http.send(request("auth/login")
+                .header("Content-Type", "application/x-www-form-urlencoded").header("X-XSRF-TOKEN", csrfToken())
                 .POST(HttpRequest.BodyPublishers.ofString("username=" + username + "&password=demo-pass-2026"))
                 .build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(login.statusCode()).isEqualTo(204);
-        return api;
     }
 
     public HttpResponse<String> get(String path) throws Exception {
@@ -79,9 +83,9 @@ public final class Api {
                 csrfToken()), HttpResponse.BodyHandlers.ofString());
     }
 
-    /** A valid POST that asks for the answer in the given media type. */
-    public HttpResponse<String> postAccepting(String path, String json, String accept) throws Exception {
-        HttpRequest.Builder builder = request(path).header("Accept", accept);
+    /** A valid POST with one more header. */
+    public HttpResponse<String> postWithHeader(String path, String json, String name, String value) throws Exception {
+        HttpRequest.Builder builder = request(path).header(name, value);
         return http.send(jsonPost(builder, json, csrfToken()), HttpResponse.BodyHandlers.ofString());
     }
 

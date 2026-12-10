@@ -522,8 +522,8 @@ class ConfirmationTest {
     String anna = scene.fit("Anna Test");
     String assignmentId = Scene.id();
 
-    HttpResponse<String> refused = mara.postAccepting("shifts/" + shift + "/assignments",
-        command(assignmentId, anna, "1"), "text/html");
+    HttpResponse<String> refused = mara.postWithHeader("shifts/" + shift + "/assignments",
+        command(assignmentId, anna, "1"), "Accept", "text/html");
 
     assertThat(refused.statusCode()).isGreaterThanOrEqualTo(400);
     assertThat(scene.assignmentsWithId(assignmentId)).isZero();

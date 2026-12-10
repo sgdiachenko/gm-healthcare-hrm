@@ -4,25 +4,28 @@ import { Icon } from './icon';
 /** How long a success notification stays while it is neither hovered nor focused (SPEC-05-NFR-6). */
 export const NOTIFICATION_AUTOCLOSE_MS = 8_000;
 
-/** One success notification and its time to close (SPEC-05-AC-130, AC-132–135). */
+/** One notification; a success has a time to close (SPEC-05-AC-130, AC-132–135), a warning stays (SPEC-04-AC-119). */
 @Component({
   selector: 'app-notification-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   host: {
-    role: 'status',
+    '[attr.role]': "tone() === 'warning' ? 'alert' : 'status'",
+    '[class.warning]': "tone() === 'warning'",
     '(pointerenter)': 'hovered.set(true)',
     '(pointerleave)': 'hovered.set(false)',
     '(focusin)': 'focused.set(true)',
     '(focusout)': 'focusLeft($event)',
   },
   template: `
-    <app-icon class="mark" name="check" [size]="18" />
+    <app-icon class="mark" [name]="tone() === 'warning' ? 'warning' : 'check'" [size]="18" />
     <div class="body"><b>{{ title() }}</b><span>{{ line() }}</span></div>
     <button type="button" aria-label="Dismiss" (click)="dismissed.emit()"><app-icon name="close" /></button>`,
   styles: `
     :host { display: flex; flex: none; gap: 10px; padding: 12px 8px 12px 14px; border: 1px solid #8cc9b0; border-left: 4px solid #2e8a6c; border-radius: 8px; background: #e3f4ec; box-shadow: 0 8px 24px rgba(23, 35, 52, .18); pointer-events: auto; }
     .mark { color: #166b52; }
+    :host(.warning) { border-color: #e9c58f; border-left-color: #b86e12; background: #fdf4e7; }
+    :host(.warning) .mark { color: #7a4106; }
     .body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
     b { font-size: 14px; line-height: 20px; color: #172334; }
     span { font-size: 13px; line-height: 18px; color: #334256; }
@@ -30,6 +33,7 @@ export const NOTIFICATION_AUTOCLOSE_MS = 8_000;
   `,
 })
 export class NotificationCard {
+  readonly tone = input<'success' | 'warning'>('success');
   readonly title = input.required<string>();
   readonly line = input.required<string>();
   readonly resultVisible = input.required<boolean>();
@@ -37,7 +41,7 @@ export class NotificationCard {
   readonly expired = output<void>();
   protected readonly hovered = signal(false);
   protected readonly focused = signal(false);
-  private readonly running = computed(() => this.resultVisible() && !this.hovered() && !this.focused());
+  private readonly running = computed(() => this.tone() === 'success' && this.resultVisible() && !this.hovered() && !this.focused());
   private remaining = NOTIFICATION_AUTOCLOSE_MS;
 
   constructor() {

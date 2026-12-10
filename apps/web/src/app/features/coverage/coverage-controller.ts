@@ -11,6 +11,9 @@ import { coverageKeys, coverageQueries } from './coverage-queries';
 import { QueryState, RegionView, queryRegion, regionView } from './region-view';
 import { overLimitIds } from './workload-view';
 import { UrlSelection, selectedDepartment, selectedShift, selectedWeek } from './selection';
+import { NavigationLock } from '../../shared/layout/navigation-lock';
+import { notificationLine } from './confirm/confirm-model';
+import { Notifications } from './ui/notifications';
 
 export type PageState = 'loading' | 'error' | 'not-available' | 'not-in-mock' | 'no-department' | 'ready';
 /** Agreement of the candidate list with the listed shift version (SPEC-04-AC-77, -78). */
@@ -28,6 +31,8 @@ export class CoverageController {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthSession);
+  private readonly lock = inject(NavigationLock);
+  private readonly notifications = inject(Notifications);
   private readonly demoWeek = inject(DEMO_WEEK);
   private readonly queryClient = inject(QueryClient);
 
@@ -160,7 +165,7 @@ export class CoverageController {
       return kindOf(this.departments.error()) === 'not-in-mock' ? 'not-in-mock' : 'error';
     }
     if (department.state === 'none-permitted') return 'no-department';
-    if (department.state === 'not-permitted' || this.shiftSelection().state === 'unknown') return 'not-available';
+    if (department.state === 'not-permitted') return 'not-available';
     const failures = [this.shifts.error(), this.workload.error(), this.candidates.error(), this.employees.error()].map(kindOf);
     if (failures.includes('not-found') || this.refusedDirectories().has(this.departmentKey())) return 'not-available';
     return 'ready';
@@ -209,8 +214,10 @@ export class CoverageController {
 
   readonly candidateId = computed(() => (this.versionState() === 'ok' ? this.chosenCandidate() : null));
 
-  /** The shift the loaded week confirmed last, so that its disappearance clears the selection (AC-80). */
-  private confirmed: string | null = null;
+  /** The shift the loaded week confirmed last, so that its disappearance can be named (AC-80, AC-119). */
+  private confirmed: { readonly key: string; readonly shift: ShiftSummary } | null = null;
+  /** The selection already dropped, so that a second read before the URL has changed says nothing again. */
+  private dropped: string | null = null;
 
   /** The weeks the user has been shown (shifts and workload together). Others are not kept in the cache (AC-379). */
   private readonly seenWeeks = new Set<string>();
@@ -285,12 +292,11 @@ export class CoverageController {
       untracked(() => this.write({ department, week, shift: url.shift }));
     });
     effect(() => {
-      const selection = this.shiftSelection(), key = this.selectionKey();
-      if (selection.state === 'selected') this.confirmed = key;
-      else if (selection.state === 'unknown' && this.confirmed === key) {
-        this.confirmed = null;
-        untracked(() => this.selectShift(null));
-      }
+      const selection = this.shiftSelection(), key = this.selectionKey(), held = this.lock.held();
+      if (selection.state === 'selected') this.confirmed = { key, shift: selection.shift };
+      if (selection.state !== 'unknown') this.dropped = null;
+      // While a write holds the page the URL cannot change; this runs again when it is released.
+      else if (!held && this.dropped !== key) untracked(() => this.dropShift(key));
     });
     // A version mismatch refetches both reads once; a mismatch that stays is a data change (AC-77, -78).
     effect(() => {
@@ -303,6 +309,21 @@ export class CoverageController {
       if (!this.versionsDiffer() && !this.shifts.isFetching() && !this.candidates.isFetching()) {
         untracked(() => this.versionPhase.set('ok'));
       }
+    });
+  }
+
+  /** A shift the selected week does not hold leaves the URL; the week stays, and a warning says why (AC-119). */
+  private dropShift(key: string): void {
+    this.dropped = key;
+    const seen = this.confirmed?.key === key ? this.confirmed.shift : undefined;
+    this.selectShift(null);
+    // An open confirmation window says it itself.
+    if (this.confirmOpen()) return;
+    this.notifications.add({
+      tone: 'warning',
+      ...(seen ? { title: 'This shift is no longer available', line: notificationLine(seen) }
+        : { title: 'Shift not available', line: 'The shift in this link is not available.' }),
+      resultVisible: signal(false),
     });
   }
 

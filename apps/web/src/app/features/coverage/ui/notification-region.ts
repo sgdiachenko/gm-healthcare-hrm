@@ -19,7 +19,7 @@ import { Notification, Notifications } from './notifications';
   },
   template: `
     @for (entry of notifications.all(); track entry.id) {
-      <app-notification-card [attr.data-id]="entry.id" [title]="entry.title" [line]="entry.line" [resultVisible]="entry.resultVisible()" (dismissed)="dismiss(entry)" (expired)="notifications.remove(entry.id)" />
+      <app-notification-card [attr.data-id]="entry.id" [tone]="entry.tone ?? 'success'" [title]="entry.title" [line]="entry.line" [resultVisible]="entry.resultVisible()" (dismissed)="dismiss(entry)" (expired)="notifications.remove(entry.id)" />
     }`,
   styles: `
     :host { position: fixed; right: 24px; z-index: 45; display: flex; flex-direction: column; gap: 8px; width: 364px; max-width: calc(100vw - 48px); overflow-y: auto; pointer-events: none; }

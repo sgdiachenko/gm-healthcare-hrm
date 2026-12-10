@@ -2,7 +2,7 @@
 openapi: 3.1.1
 info:
   title: GM Healthcare HRM API
-  version: 1.1.1
+  version: 1.1.2
   summary: Shift coverage and schedule optimization for a fictional German healthcare network. Synthetic data only.
   description: |-
     Contract-first source for the generated Angular client, the Spring Boot API and the labelled mock (ADR-0001, ADR-0004).
@@ -1204,7 +1204,7 @@ components:
     ShiftVersion:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
-      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no arithmetic or ordering. A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
+      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no ordering and no arithmetic, with one exception, that one committed assignment raises the version of its shift by 1, so a client may show that next value after a verified 201 or 200 until it has read the shift again (SPEC-05-AC-152). A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
     AssignedEmployee:
       type: object
       additionalProperties: false
