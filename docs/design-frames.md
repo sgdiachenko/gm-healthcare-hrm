@@ -108,29 +108,30 @@ Removed from the canvas on 2026-12-04 and kept as assets (board sources, not ima
 | `sc03-state-conflict.dc.html` | `78fafdf42f9aa80db33181b7849405c0` | `5c095c9cbd95` |
 | `sc03-state-unknown.dc.html` | `9380e3a53f6ff43d67e819f25994730e` | `893e2abcb6ce` |
 
-## Assignment confirmation design frames (SPEC-05, frozen 2026-12-09)
+## Assignment confirmation design frames (SPEC-05, frozen 2026-12-09, redrawn 2026-12-10)
 
-Boards `confirm-*.dc.html` on the canvas page "SPEC-05 · Confirmation": the 14 frames of the SPEC-05 frame list and two added in review, `confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`. Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
+Boards `confirm-*.dc.html` on the canvas page "SPEC-05 · Confirmation": the 14 frames of the SPEC-05 frame list, two added in review (`confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`) and `confirm-1280-shift-not-available`, added on 2026-12-10 for the warning notification of SPEC-04-AC-119 (revision 13). Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
 
-Differences of the built screen left on purpose: while the "If confirmed" block is shown, notifications stand above it, not at the bottom of the panel column (SPEC-05-AC-129 as reworded 2026-12-10, ledger F5; no frame draws that case). The page behind the window follows the shipped SPEC-04 screen, whose headings and tile labels differ from the ones drawn behind these frames.
+Redrawn and recaptured 2026-12-10 after the owner's decisions on the panel: the chosen candidate's card opens (an accordion driven by the radio choice) and holds one line, "If confirmed, this shift 2 / 3 → 3 / 3", and the actions "Clear choice" (text with icon) and "Review assignment" (primary) in one row, each half the width with its label centred; the employee's hours and balance are not repeated because the card already shows them, and the block pinned to the bottom of the panel is gone. Every button, in the panel and in the window, is 32 px high like every control from 600 CSS px (SPEC-03 R2), in place of the 44 × 44 of SPEC-05-AC-76; the window on the "Feedback" board of the Components page follows. When to use a primary, secondary, outlined primary, text-with-icon or icon-only button is the "Which button" rule on the "Controls" board of the Components page. The page behind the window was taken from the built SPEC-04 screen in browser-mock mode, so its headings, tile labels, name lists and panel lines are the shipped ones; the windows and notifications were not changed. Until the SPEC-05 revision and its code land, the built panel still shows the pinned block with "Review assignment of <Name>", its notifications stand above that block (SPEC-05-AC-129 as reworded 2026-12-10, ledger F5), and its panel and window buttons are 44 px high.
 
-Recaptured 2026-12-09 after the owner's pass 2 decisions (SPEC-05 OQ-11 and FD-1): `confirm-1280-conflict-reason` and `confirm-1280-conflict-ineligible` gained the "Employee" fact row, and the ineligible message names the person instead of a pronoun. The earlier captures (`962d36b824feea81a9db1fb13d0fe289`, `adf6be2b6431e9f58ef5fe5d7039e467`) stay on the canvas and are superseded.
+The 2026-12-09 captures stay on the canvas as assets and are superseded; their ids are in the history of this file. So are the earlier captures of `confirm-1280-conflict-reason` and `confirm-1280-conflict-ineligible` (`962d36b824feea81a9db1fb13d0fe289`, `adf6be2b6431e9f58ef5fe5d7039e467`), replaced on 2026-12-09 after the owner's pass 2 decisions (SPEC-05 OQ-11 and FD-1).
 
 | Name | Asset id | sha256 (first 12) |
 | --- | --- | --- |
-| `confirm-1280-panel-preview.png` | `ff4b46b613fb83a24f72166ba45b47c9` | `50036405451b` |
-| `confirm-1280-review.png` | `0e0c5efda9411482fb893ede6d0e03a6` | `edc5dee5df4d` |
-| `confirm-1280-review-zero-balance.png` | `3acf4e0d430e8276a0f1f0c11625e4b0` | `156876af55af` |
-| `confirm-1280-sending.png` | `72c6e9acb1bbfc69d61f1dd3c4e36b7c` | `459b4232af2e` |
-| `confirm-1280-success.png` | `b7d4794eef6baedc1a772bcb20025978` | `356591fd4e0f` |
-| `confirm-1280-conflict-changed.png` | `1041f0cb85d9c2c6484cbfdb1c09ba2d` | `6dd715dc62c3` |
-| `confirm-1280-conflict-reason.png` | `cc028206d7cedc026d5886ee83d43c62` | `62c76f089c19` |
-| `confirm-1280-conflict-ineligible.png` | `e5229ec57f3159681fc83a8eb3b5f639` | `7124493540a1` |
-| `confirm-1280-unknown-checking.png` | `a181fbe5cb3d403158e1d23c2f2e008b` | `29edc7369d74` |
-| `confirm-1280-unknown-notfound.png` | `66e5a54564b4b9097d0b2e1e3c86b982` | `6d332da139c0` |
-| `confirm-1280-failure-support-ref.png` | `8c6c8b630a5fba7242403a5371982cf0` | `56498f19b29a` |
-| `confirm-1280-failure-no-access.png` | `160b138cc0a276a9dcd104b20b9c96d3` | `ea705149e629` |
-| `confirm-1024-review.png` | `5ca29ab06167a9d1aa57cf611af7aed3` | `17c8e2674426` |
-| `confirm-768-review.png` | `c8c3f9932938fb51a44e48f475124ea2` | `aeb0267cea90` |
-| `confirm-768-conflict-changed.png` | `6619ac96dfc49d50e644b72f330b4a59` | `1abada783325` |
-| `confirm-640-review-long-names.png` | `6201633b134126d2c3539e2eb0c501b2` | `762c60febbcc` |
+| `confirm-1280-panel-preview.png` | `2df0ed013378ccec14cf370ce09251f5` | `2ae164e41b79` |
+| `confirm-1280-review.png` | `3142ec61d47998e1e21fc064c901bece` | `17157a6594cf` |
+| `confirm-1280-review-zero-balance.png` | `d72a8513ef6d45ce6278149e8c4429b2` | `b6e70ef78a3a` |
+| `confirm-1280-sending.png` | `ecd8fabf73417599ccdefd7bd47a9910` | `10af7d726c94` |
+| `confirm-1280-success.png` | `2bc94f23fbd211b683c70da8569c23b6` | `1054e829981e` |
+| `confirm-1280-conflict-changed.png` | `5c060cda0a1a139b566e70723d1d632a` | `7bda98b8e745` |
+| `confirm-1280-conflict-reason.png` | `9a886cf3b889ca484214420fee753d00` | `2fb786a68f07` |
+| `confirm-1280-conflict-ineligible.png` | `820c2601a7d3c5760c5d3ea4498d51a9` | `25bb41c95ef8` |
+| `confirm-1280-unknown-checking.png` | `9830d16dc90edc26226db427e5dbf998` | `3ef271965641` |
+| `confirm-1280-unknown-notfound.png` | `3a56d9b6c11814938b5ca9445298f1a7` | `0ba3cd7ceb17` |
+| `confirm-1280-failure-support-ref.png` | `d314f44a78f16cd1d180e380bf457df2` | `10b259091e5b` |
+| `confirm-1280-failure-no-access.png` | `d3e5b2f02124fc43c706a9e905f4e3a8` | `fb2850b38fef` |
+| `confirm-1280-shift-not-available.png` | `47a7eb1393e47481ad5c1f12d8379296` | `4e159042a3d0` |
+| `confirm-1024-review.png` | `d4a87e2c9283d005317938ba3f2a0388` | `4720f5568fda` |
+| `confirm-768-review.png` | `4c9b41d1a38ca9ead5631dacf5e0d895` | `87d81d700de3` |
+| `confirm-768-conflict-changed.png` | `932b8b5dbc13eac00f38387b746a3679` | `ae84ce0251ab` |
+| `confirm-640-review-long-names.png` | `20950e9accf0b113d4f8b745fe2d725e` | `63b2d217773d` |
