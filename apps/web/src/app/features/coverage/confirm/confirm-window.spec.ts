@@ -107,7 +107,7 @@ describe('review window (SPEC-05-AC-37–40, -75, -83, -97–101)', () => {
     expect(m.all('app-confirm-table [role=rowheader]').map(text)).toEqual(['Assigned / required', 'Staffing gap', 'Planned hours', 'Balance', 'Coverage', 'Open slots', 'Shifts with gaps']);
     expect(windowButtons(m).map(text)).toEqual(['Cancel', 'Confirm assignment']);
     await m.until(() => expect(document.activeElement?.id).toBe('confirm-title'));
-    expect(m.q('.cv')!.hasAttribute('inert')).toBe(true);
+    await m.until(() => expect(m.q('.cv')!.hasAttribute('inert')).toBe(true));
     expect(m.api.confirmAssignment).not.toHaveBeenCalled();
   });
 
@@ -238,5 +238,18 @@ describe('a shift that leaves the week behind an open window (SPEC-04-AC-119)', 
     expect(m.q('app-notification-card')).toBeNull();
     windowButtons(m)[0]!.click();
     await m.until(() => expect(text(m.q('app-notification-card b'))).toBe('This shift is no longer available'));
+  });
+});
+
+describe('a browser that does not focus a clicked button, as Safari (SPEC-05-AC-75)', () => {
+  it('still gives focus back to "Review assignment"', async () => {
+    const m = await setup();
+    await choose(m);
+    await m.until(() => expect(button(m, 'Review assignment')).toBeDefined());
+    (m.q('#tab-body') as HTMLElement).focus();
+    button(m, 'Review assignment')!.click();
+    await m.until(() => expect(document.activeElement?.id).toBe('confirm-title'));
+    windowButtons(m)[0]!.click();
+    await m.until(() => expect(document.activeElement).toBe(button(m, 'Review assignment')));
   });
 });

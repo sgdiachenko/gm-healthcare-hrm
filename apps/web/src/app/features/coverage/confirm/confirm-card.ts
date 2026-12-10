@@ -34,7 +34,7 @@ let nextId = 0;
           <span [id]="nameId" hidden>{{ s.name }}</span>
           <div class="actions">
             <button type="button" class="clear" [attr.aria-describedby]="nameId" (click)="cleared.emit()"><app-icon name="close" [size]="14" />{{ copy.clear }}</button>
-            <button type="button" class="review" [attr.aria-describedby]="nameId" (click)="reviewed.emit()">{{ copy.review }}</button>
+            <button type="button" class="review" [attr.aria-describedby]="nameId" (click)="review($event)">{{ copy.review }}</button>
           </div>
         </div>
       </div>
@@ -114,6 +114,12 @@ export class ConfirmCard {
     this.host.style.transitionDelay = '';
     this.host.classList.remove('open');
     this.removal = setTimeout(() => this.shown.set(undefined), REMOVE_AFTER_MS);
+  }
+
+  /** Safari does not focus a clicked button; the window gives focus back to whatever had it when it opened (AC-75). */
+  protected review(event: Event): void {
+    (event.currentTarget as HTMLElement).focus();
+    this.reviewed.emit();
   }
 
   protected transitioned(event: TransitionEvent): void {

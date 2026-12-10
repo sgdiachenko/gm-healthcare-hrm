@@ -204,6 +204,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 - **Evidence:** `confirm-window.spec.ts`, the "shift is full" case; fix in `confirm-window.ts`, `giveFocusBack`.
 - **Action:** when giving focus back, also reject a target inside `[inert]`.
 
+### 2026-12-10 — Safari does not focus a clicked button, and VoiceOver can be left behind an opening dialog
+- **Context:** the owner's VoiceOver pass over the review window (SPEC-05-AC-81).
+- **Finding:** in WebKit a click on a button leaves focus on the nearest focusable ancestor (here the tab panel, `tabindex=0`), so a dialog that remembers `document.activeElement` returns focus there. VoiceOver stayed on that panel and called it empty once the background turned inert in the same task as the focus move. Chromium checks showed neither.
+- **Evidence:** WebKit focus trace; `confirm-card.ts` `review()`, `confirm-window.ts` `BLOCK_BACKGROUND_DELAY_MS`; unit test "a browser that does not focus a clicked button". The VoiceOver behaviour itself is confirmed only by the owner's run.
+- **Action:** a button that opens a dialog focuses itself on click; trace focus in Playwright WebKit for dialog changes.
+
 ## Session Notes
 
 - 2026-12-10 — SPEC-05 design revision and SPEC-02 R4: candidate card with animation, 32 px buttons, shared inline message in `shared/ui/`; unit 412, confirm script 51/51. Initial bundle 594.05 kB, over the 590 kB warning since the sign-in page loads the shared message.

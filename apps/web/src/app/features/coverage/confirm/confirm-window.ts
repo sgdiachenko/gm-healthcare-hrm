@@ -10,6 +10,9 @@ import { COPY } from './confirm-copy';
 import { WindowAction, windowView } from './confirm-states';
 import { ConfirmTable } from './confirm-table';
 
+/** How long after taking focus the new window makes the page behind it inert. */
+const BLOCK_BACKGROUND_DELAY_MS = 100;
+
 /**
  * The review window: a modal dialog over the whole page with one layout for every state (SPEC-05-AC-38, AC-43, AC-75,
  * AC-83, AC-92–98, AC-104, AC-105, AC-115, AC-127, AC-138). The controller decides what happens; this shows it, keeps
@@ -76,14 +79,22 @@ export class ConfirmWindow {
     const vp = inject(Viewport);
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const commits = this.confirm.committed();
-    afterNextRender(() => { this.blockBackground(); this.heading()?.nativeElement.focus(); });
+    // Focus first, block a moment later: VoiceOver loses its place if what it is on turns inert before it has followed
+    // the focus, and then stays behind the window, on an "empty" panel. The scrim and the focus trap hold meanwhile.
+    let opened = false;
+    let opening: ReturnType<typeof setTimeout> | undefined;
+    afterNextRender(() => {
+      this.heading()?.nativeElement.focus();
+      opening = setTimeout(() => { this.blockBackground(); opened = true; }, BLOCK_BACKGROUND_DELAY_MS);
+    });
     // A new state may remove or disable what has the focus; a new layout may bring a drawer that takes it (AC-72).
     effect(() => {
       this.confirm.state();
       vp.layout();
-      untracked(() => afterNextRender(() => queueMicrotask(() => { this.blockBackground(); this.keepFocus(); }), { injector }));
+      untracked(() => afterNextRender(() => queueMicrotask(() => { if (opened) this.blockBackground(); this.keepFocus(); }), { injector }));
     });
     inject(DestroyRef).onDestroy(() => {
+      clearTimeout(opening);
       for (const element of this.inerted) element.removeAttribute('inert');
       const committed = this.confirm.committed() !== commits;
       // After the render that removes the window and, for a cleared choice, the action that opened it.

@@ -456,7 +456,8 @@ await check(['AC-75', 'AC-105'], 'a named, described modal dialog; focus on the 
   assert.equal(await page.getByRole('dialog', { name: 'Review assignment' }).count(), 1);
   assert.equal(await dialog(page).getAttribute('aria-describedby'), 'confirm-body');
   await page.waitForFunction(() => document.activeElement?.id === 'confirm-title');
-  assert.ok(await page.locator('.cv').evaluate((node) => node.inert));
+  // The background turns inert a moment after the focus has moved.
+  await page.waitForFunction(() => document.querySelector('.cv').inert);
   assert.ok(await page.locator('header.top, app-shell header, header').first().evaluate((node) => !!node.closest('[inert]')));
   await page.keyboard.press('Shift+Tab');
   assert.equal((await focused(page)).text, 'Confirm assignment');
