@@ -4,6 +4,7 @@ import { shiftsAfterAssignment, workloadAfterAssignment } from './committed-writ
 import { COPY } from './confirm-copy';
 import { Intent, Refreshed, afterConflict, factsOf, intentFrom, notificationLine, previewOf, tableOf } from './confirm-model';
 import { RECONCILE_DELAYS_MS, reconciliationOutcome, writeOutcome } from './confirm-outcome';
+import { windowView } from './confirm-states';
 
 const ANNA = 'a1000000-0000-4000-8000-000000000001';
 const frame = { departmentId: ICU, departmentName: 'Intensive Care Unit', weekStart: '2026-11-30', shifts: icuShifts, candidates: nightCandidates };
@@ -171,5 +172,24 @@ describe('copy (SPEC-05-AC-67, -142)', () => {
     expect(COPY.full.now(3, 3)).toBe('3 / 3 · covered');
     expect(COPY.notFound.text('Anna Becker')).toBe('The answer did not arrive in time, and the assignment has not been found. Anna Becker is not shown as assigned. Try again sends the same assignment once more.');
     expect(COPY.panel.review('Anna Becker')).toBe('Review assignment of Anna Becker');
+  });
+});
+
+describe('window states that no browser run reaches (SPEC-05-AC-106, -114, -118)', () => {
+  it('has no text in the review beyond the title, the facts, the table and the actions', () => {
+    expect(Object.keys(windowView({ kind: 'review', intent }) ).sort()).toEqual(['actions', 'facts', 'table', 'title']);
+    expect(JSON.stringify(COPY)).not.toContain('Nothing is saved until you confirm');
+  });
+
+  it('speaks of "these rules" when two or more fail', () => {
+    const view = windowView({ kind: 'ineligible', intent, reasons: ['REST_VIOLATION', 'WORKLOAD_LIMIT'], minimumRestMinutes: 660 });
+    expect(view.message!.text).toContain('these rules');
+    expect(view.reasons).toHaveLength(2);
+  });
+
+  it('asks for no reference when the failure carries none', () => {
+    const view = windowView({ kind: 'failure', intent, traceId: undefined });
+    expect(view.message!.text).toBe(COPY.failure.withoutReference);
+    expect(view.message!.traceId).toBeUndefined();
   });
 });

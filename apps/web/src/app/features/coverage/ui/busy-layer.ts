@@ -13,9 +13,10 @@ export const BUSY_SLOW_NOTICE_MS = 10_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Spinner],
   host: { role: 'status' },
-  template: `<app-spinner /><span class="text">{{ text() }}</span>@if (slow()) { <span class="slow">This is taking longer than usual.</span> }`,
+  template: `<app-spinner /><span class="lines"><span class="text">{{ text() }}</span>@if (slow()) { <span class="slow">This is taking longer than usual.</span> }</span>`,
   styles: `
     :host { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; border-radius: 0 0 12px 12px; background: rgba(255, 255, 255, .86); text-align: center; }
+    .lines { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .text { font-size: 14px; line-height: 20px; font-weight: 600; color: #334256; }
     .slow { font-size: 13px; line-height: 18px; color: #526176; }
   `,

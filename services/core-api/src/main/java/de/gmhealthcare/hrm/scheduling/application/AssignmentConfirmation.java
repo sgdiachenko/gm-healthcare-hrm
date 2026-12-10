@@ -23,6 +23,8 @@ public class AssignmentConfirmation {
     private static final Logger LOG = LoggerFactory.getLogger(AssignmentConfirmation.class);
     /** Unique pair, exclusion constraint, composite key: the locks were meant to make these impossible. */
     private static final Set<String> CONSTRAINT_STATES = Set.of("23505", "23P01", "23503");
+    /** A deadlock and a lock wait that ran out: the lock order was meant to prevent them (SPEC-01-AC-110). */
+    private static final Set<String> LOCK_STATES = Set.of("40P01", "55P03");
 
     private final AssignmentConfirmationTransaction transaction;
     private final AssignmentReadService reads;
@@ -47,12 +49,13 @@ public class AssignmentConfirmation {
         if (!database) throw failure;
         String state = DatabaseFailure.sqlState(failure);
         if (state != null && CONSTRAINT_STATES.contains(state)) return reread(state, caller, command);
+        if (state != null && LOCK_STATES.contains(state)) lockingDefect(state, command);
         return failed(failure);
     }
 
     /** A constraint answered where a lock should have: log a locking defect, then answer from a fresh read. */
     private ConfirmOutcome reread(String state, CallerSnapshot caller, ConfirmCommand command) {
-        LOG.error("locking_defect sqlstate={} traceId={}", state, command.traceId());
+        lockingDefect(state, command);
         Optional<de.gmhealthcare.hrm.scheduling.persistence.AssignmentStore.Stored> stored;
         try {
             stored = reads.stored(command.assignmentId());
@@ -62,6 +65,10 @@ public class AssignmentConfirmation {
         if (stored.isPresent()) return AssignmentConfirmationTransaction.replayOrReused(caller, command, stored.get());
         return "23503".equals(state) ? new ConfirmOutcome.NotFound()
                 : new ConfirmOutcome.Ineligible(List.of(ReasonCode.OVERLAP));
+    }
+
+    private static void lockingDefect(String state, ConfirmCommand command) {
+        LOG.error("locking_defect sqlstate={} traceId={}", state, command.traceId());
     }
 
     private static ConfirmOutcome failed(RuntimeException failure) {

@@ -22,7 +22,7 @@ Answers three questions only: where does this file go, is this import allowed, a
 ## HRM state rules
 
 1. **Server state is TanStack Query.** Every read of server data is a query with a key factory in the feature (`<feature>-queries.ts`); every write is a mutation. No server data copied into signals or services.
-2. **No optimistic roster updates.** After a confirmed mutation or a 409, invalidate the affected keys (shift, coverage, candidates, workload) and refetch (API design section 11).
+2. **No optimistic roster updates.** Nothing is shown before the server verified it. After a verified write the cache may take the verified values at once, then the affected keys (shift, coverage, candidates, workload) are refetched; after a 409 refetch only (API design section 11; ADR-0011, SPEC-05-AC-152).
 3. **Frozen intent.** The confirmation dialog captures `expectedShiftVersion` and `assignmentId` when opened; a background refetch never replaces them silently (API design section 4).
 4. **Unknown outcome is a state.** A timeout or network loss on a mutation leads to a reconcile flow (GET by ID, refresh), not a retry with a new ID (AC-017).
 5. **UI state is signals.** Selection, dialog state, filters: private writable signals in a feature controller, exposed read-only; view state derived with `computed`.

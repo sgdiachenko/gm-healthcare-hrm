@@ -79,6 +79,12 @@ public final class Api {
                 csrfToken()), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** A valid POST that asks for the answer in the given media type. */
+    public HttpResponse<String> postAccepting(String path, String json, String accept) throws Exception {
+        HttpRequest.Builder builder = request(path).header("Accept", accept);
+        return http.send(jsonPost(builder, json, csrfToken()), HttpResponse.BodyHandlers.ofString());
+    }
+
     /** A POST that sends no CSRF header at all. */
     public HttpResponse<String> postWithoutCsrf(String path, String json) throws Exception {
         return http.send(jsonPost(request(path), json, null), HttpResponse.BodyHandlers.ofString());

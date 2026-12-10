@@ -42,6 +42,12 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## What Doesn't Work
 
+### 2026-12-10 — Per-element style assertions passed while three places differed from the frames
+- **Context:** the S14 visual parity gate of SPEC-05, after 82 browser-mock criteria had passed.
+- **Finding:** the computed-style checks read each element's own values, so they missed what the board sources express through structure: the error tone has its own icon (circle with "!", not the warning triangle); the busy layer's two lines are one group with a 2 px gap inside the 10 px column; the "If confirmed" header and figures are one 8 px group, and the header pulls `margin: -6px -10px -6px 0` so its 32 px button adds no height.
+- **Evidence:** boards `project/confirm-1280-{failure-no-access,unknown-checking,panel-preview}.dc.html` on the canvas against live-build captures on 2026-12-10.
+- **Action:** when building from a frame, copy the board's wrappers and margins, not only the leaf styles, and compare captures side by side before calling the look done.
+
 ### 2026-12-05 — The CDK live announcer keeps principal data after sign-out
 - **Context:** first live coverage run: after a session ended, the next user's page still held the last announcement.
 - **Finding:** `LiveAnnouncer` writes into a root-level element that no view destroys, and `clear()` does not cancel a pending announcement; `announce('')` does both.

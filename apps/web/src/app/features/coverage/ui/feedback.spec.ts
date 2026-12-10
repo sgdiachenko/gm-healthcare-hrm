@@ -66,6 +66,11 @@ describe('support reference (SPEC-05-AC-119–121)', () => {
 });
 
 describe('inline message (SPEC-05-AC-108, -109)', () => {
+  it.each<[Tone, string]>([['warning', 'warning'], ['error', 'error'], ['success', 'check'], ['information', 'info']])('%s shows the %s icon, as drawn', (tone, icon) => {
+    const { el } = render(InlineMessage, { tone, title: 'Title', text: 'Text' });
+    expect(el.querySelector('app-icon')!.getAttribute('data-name')).toBe(icon);
+  });
+
   it.each<[Tone, string]>([['warning', 'alert'], ['error', 'alert'], ['success', 'status'], ['information', 'status']])('%s has role %s, no close control, and stays', async (tone, role) => {
     const { el, tick } = render(InlineMessage, { tone, title: 'Title', text: 'Text' });
     expect(el.getAttribute('role')).toBe(role);
@@ -84,6 +89,8 @@ describe('busy layer (SPEC-05-AC-126)', () => {
     await tick(1);
     await tick(30_000);
     expect(el.querySelectorAll('.slow').length).toBe(1);
+    // Both lines are one group, apart from the spinner, as drawn.
+    expect(el.querySelector('.lines > .text + .slow')).not.toBeNull();
     expect(text(el.querySelector('.slow'))).toBe('This is taking longer than usual.');
     expect(BUSY_SLOW_NOTICE_MS).toBe(10_000);
   });

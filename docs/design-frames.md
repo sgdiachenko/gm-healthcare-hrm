@@ -112,6 +112,8 @@ Removed from the canvas on 2026-12-04 and kept as assets (board sources, not ima
 
 Boards `confirm-*.dc.html` on the canvas page "SPEC-05 · Confirmation": the 14 frames of the SPEC-05 frame list and two added in review, `confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`. Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
 
+Differences of the built screen left on purpose: while the "If confirmed" block is shown, notifications stand above it, not at the bottom of the panel column (SPEC-05-AC-129 as reworded 2026-12-10, ledger F5; no frame draws that case). The page behind the window follows the shipped SPEC-04 screen, whose headings and tile labels differ from the ones drawn behind these frames.
+
 Recaptured 2026-12-09 after the owner's pass 2 decisions (SPEC-05 OQ-11 and FD-1): `confirm-1280-conflict-reason` and `confirm-1280-conflict-ineligible` gained the "Employee" fact row, and the ineligible message names the person instead of a pronoun. The earlier captures (`962d36b824feea81a9db1fb13d0fe289`, `adf6be2b6431e9f58ef5fe5d7039e467`) stay on the canvas and are superseded.
 
 | Name | Asset id | sha256 (first 12) |

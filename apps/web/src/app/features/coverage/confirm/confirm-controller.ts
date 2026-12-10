@@ -68,10 +68,11 @@ export class ConfirmController {
     const unregister = this.auth.onPrincipalDiscard(() => this.reset());
     inject(DestroyRef).onDestroy(() => { unregister(); this.reset(); });
     const phone = inject(Viewport).phone;
-    // Narrowing to the phone view ends a review; a command in flight and its answer stay (AC-40).
+    // The phone view offers no confirmation: a review ends when the viewport narrows, and so does one that an answer
+    // leads to while it is narrow. A command in flight and its answer stay (AC-34, AC-40).
     effect(() => {
-      if (!phone()) return;
-      untracked(() => { const kind = this.state().kind; if (kind === 'review' || kind === 'changed') this.close(); });
+      const kind = this.state().kind;
+      if (phone() && (kind === 'review' || kind === 'changed')) untracked(() => this.close());
     });
     const userId = computed(() => (this.auth.status() === 'authenticated' ? this.auth.principal()?.userId : undefined));
     effect(() => {
@@ -131,10 +132,15 @@ export class ConfirmController {
   }
 
   private async send(intent: Intent, command: AssignmentCommand, ticket: () => boolean): Promise<void> {
+    // Kept from the start: a session that ends before the answer leaves the outcome unknown (AC-65).
+    const userId = this.auth.principal()?.userId;
+    if (userId) this.pending.keep({ userId, intent, command, traceId: undefined });
     this.show({ kind: 'sending', intent, command });
     const answer = await this.queries.confirm(intent.shift.id, command);
-    if (!ticket()) return;
     const outcome = writeOutcome(answer, intent.shift.id, command);
+    // A request refused for its session wrote nothing, so there is nothing to check later.
+    if (outcome.kind === 'unauthenticated') this.pending.discard();
+    if (!ticket()) return;
     if (outcome.kind === 'unknown') { await this.check(intent, command, outcome.traceId, ticket); return; }
     this.pending.discard();
     switch (outcome.kind) {

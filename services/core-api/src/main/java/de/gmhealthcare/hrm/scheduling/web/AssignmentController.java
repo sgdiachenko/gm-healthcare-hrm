@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,7 +45,9 @@ class AssignmentController {
         this.problems = problems;
     }
 
-    @PostMapping("/shifts/{shiftId}/assignments")
+    // `produces` refuses a request that accepts no JSON before the handler runs: otherwise the write commits and only
+    // the receipt fails to be written.
+    @PostMapping(value = "/shifts/{shiftId}/assignments", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AssignmentReceipt> confirm(@PathVariable String shiftId, @RequestBody JsonNode body,
                                               @RequestAttribute(CallerSnapshot.ATTRIBUTE) CallerSnapshot caller,
                                               HttpServletRequest request, HttpServletResponse response)

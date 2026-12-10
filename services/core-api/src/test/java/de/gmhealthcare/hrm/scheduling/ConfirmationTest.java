@@ -22,13 +22,11 @@ import de.gmhealthcare.hrm.support.SqlProbe;
 import java.net.http.HttpResponse;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -99,9 +97,6 @@ class ConfirmationTest {
   @Autowired AssignmentConfirmation boundary;
   private Scene scene;
   private Api mara;
-
-  @BeforeAll
-  static void noop() {}
 
   @BeforeEach
   void signIn() throws Exception {
@@ -223,6 +218,7 @@ class ConfirmationTest {
     assertThat(plannedMinutes(anna, "2026-12-07")).isEqualTo(480);
     JsonNode afterwards = mara.read("shifts/" + shift + "/candidates");
     assertThat(afterwards.path("shiftVersion").asString()).isEqualTo("4");
+    assertThat(candidate(shift, anna).path("eligible").asBoolean()).as("no longer offered").isFalse();
 
     // The lock statements: shift first, then employee, one statement each, FOR NO KEY UPDATE, READ COMMITTED.
     List<String> statements = SqlProbe.SEEN.stream().map(SqlProbe.Seen::sql).toList();
@@ -328,6 +324,12 @@ class ConfirmationTest {
     assertThat(withoutTrace(confirm(mara, shift, Scene.id(), foreign, "1"))).isEqualTo(reference);
     assertThat(withoutTrace(confirm(mara, foreignShift, Scene.id(), anna, "1"))).isEqualTo(reference);
     assertThat(reference.has("reasonCodes")).isFalse();
+    // SPEC-01-AC-252: a caller scoped to both departments gets the same answer for the other department's employee.
+    Api noah = Api.signedIn(port, "noah");
+    assertThat(withoutTrace(confirm(noah, shift, Scene.id(), foreign, "1"))).isEqualTo(reference);
+    // SPEC-01-AC-118: neither an unknown nor a foreign employee leaves an audit row or a version change.
+    assertThat(scene.audits(shift)).isZero();
+    assertThat(scene.version(shift)).isEqualTo(1);
     assertThat(scene.assignments(shift)).isZero();
     assertThat(scene.assignments(foreignShift)).isZero();
   }
@@ -408,6 +410,14 @@ class ConfirmationTest {
       problem(response, 409, "ASSIGNMENT_ID_REUSED");
       assertThat(withoutTrace(response)).isEqualTo(reference);
     }
+    // SPEC-01-AC-433: a manager of another department only, reusing the ID on a shift of that department.
+    String elsewhere = scene.shift("2026-12-11T06:00", "2026-12-11T14:00", 1, 1);
+    owner.update("UPDATE shift SET department_id = ?::uuid WHERE id = ?::uuid", OTHER, elsewhere);
+    String foreign = scene.fixtures.fit(Scene.id(), OTHER, "Foreign Test");
+    HttpResponse<String> otherDepartment = confirm(Api.signedIn(port, "lena"), elsewhere, assignmentId, foreign, "1");
+    problem(otherDepartment, 409, "ASSIGNMENT_ID_REUSED");
+    assertThat(withoutTrace(otherDepartment)).isEqualTo(reference);
+    assertThat(scene.assignments(elsewhere)).isZero();
     assertThat(reference.propertyNames()).containsExactlyInAnyOrder("type", "title", "status", "detail", "code");
     assertThat(scene.assignments(shift)).isEqualTo(1);
     assertThat(scene.assignments(otherShift)).isEqualTo(1);
@@ -430,6 +440,19 @@ class ConfirmationTest {
     problem(CAPTURES.add("confirmAssignment", timo.post(path, body)), 403, "ACCESS_DENIED");
     problem(timo.postWithoutCsrf(path, body), 403, "CSRF_INVALID");
     problem(timo.post(path, "not json"), 403, "ACCESS_DENIED");
+    // SPEC-01-AC-245: one and the same 403, whatever the ID or the body.
+    String foreignShift = scene.shift("2026-12-11T06:00", "2026-12-11T14:00", 1, 1);
+    owner.update("UPDATE shift SET department_id = ?::uuid WHERE id = ?::uuid", OTHER, foreignShift);
+    JsonNode refused = withoutTrace(timo.post(path, body));
+    for (String id : List.of(foreignShift, RANDOM_ID, "not-a-uuid")) {
+      assertThat(withoutTrace(timo.post("shifts/" + id + "/assignments", body))).as(id).isEqualTo(refused);
+    }
+    assertThat(withoutTrace(timo.post(path, "not json"))).isEqualTo(refused);
+    // SPEC-01-AC-247: a malformed body answers the same 400 for an in-scope, an out-of-scope and a random ID.
+    JsonNode malformed = withoutTrace(mara.post(path, "{not json"));
+    for (String id : List.of(foreignShift, RANDOM_ID)) {
+      assertThat(withoutTrace(mara.post("shifts/" + id + "/assignments", "{not json"))).as(id).isEqualTo(malformed);
+    }
     for (String variant : List.of("/api/v1/shifts/" + shift + "/%61ssignments", "/%61pi/v1/shifts/" + shift + "/assignments",
         "/api/v1/%73hifts/" + shift + "/assignments")) {
       HttpResponse<String> denied = timo.postRaw(variant, body);
@@ -437,7 +460,7 @@ class ConfirmationTest {
       assertThat(json(denied).path("code").asString()).as(variant).isEqualTo("ACCESS_DENIED");
     }
     // A literal dot segment never reaches the access filter: the servlet container's normalisation check refuses it
-    // with 400 before routing. Nothing is written; SPEC-05-AC-19 names 403 for it (owner decision owed, see evidence).
+    // with 400 before routing, and nothing is written (SPEC-05-AC-19 as reworded 2026-12-09).
     for (String variant : List.of("/api/v1/shifts/x/../" + shift + "/assignments",
         "/api/v1/shifts/./" + shift + "/assignments")) {
       assertThat(timo.postRaw(variant, body).statusCode()).as(variant).isEqualTo(400);
@@ -492,6 +515,22 @@ class ConfirmationTest {
     assertThat(scene.assignments(shift)).isZero();
   }
 
+  /** A command whose answer could never be sent must not be carried out. */
+  @Test
+  void aRequestThatAcceptsNoJsonWritesNothing() throws Exception {
+    String shift = scene.wednesday(2, 1);
+    String anna = scene.fit("Anna Test");
+    String assignmentId = Scene.id();
+
+    HttpResponse<String> refused = mara.postAccepting("shifts/" + shift + "/assignments",
+        command(assignmentId, anna, "1"), "text/html");
+
+    assertThat(refused.statusCode()).isGreaterThanOrEqualTo(400);
+    assertThat(scene.assignmentsWithId(assignmentId)).isZero();
+    assertThat(scene.version(shift)).isEqualTo(1);
+    assertThat(scene.audits(shift)).isZero();
+  }
+
   // ---- SPEC-05-AC-28: atomic audit -----------------------------------------------------------------------
 
   @Test
@@ -533,16 +572,30 @@ class ConfirmationTest {
   // ---- SPEC-05-AC-29: no names in logs --------------------------------------------------------------------
 
   @Test
-  void logsOfASuccessAndOfRejectionsHoldNoNameBodyOrDetail(CapturedOutput output) throws Exception {
+  void logsOfASuccessAndOfEveryRejectionHoldNoNameBodyOrDetail(CapturedOutput output) throws Exception {
     String shift = scene.wednesday(1, 1);
     String anna = scene.fit("Unmistakable Marker Name");
     String ben = scene.fit("Second Marker Name");
-    confirm(mara, shift, Scene.id(), anna, "1");
+    String assignmentId = Scene.id();
+    confirm(mara, shift, assignmentId, anna, "1");
     HttpResponse<String> full = confirm(mara, shift, Scene.id(), ben, "2");
     HttpResponse<String> stale = confirm(mara, shift, Scene.id(), ben, "1");
+    String open = scene.shift("2026-12-09T10:00", "2026-12-09T18:00", 1, 1);
+    String path = "shifts/" + shift + "/assignments";
+    List<HttpResponse<String>> rejections = List.of(full, stale,
+        confirm(mara, open, Scene.id(), anna, "1"),                      // CANDIDATE_INELIGIBLE
+        confirm(mara, shift, assignmentId, ben, "1"),                    // ASSIGNMENT_ID_REUSED
+        mara.post(path, command(Scene.id(), "Second Marker Name", "1")), // 400
+        Api.anonymous(port).post(path, command(Scene.id(), ben, "2")),   // 401
+        Api.signedIn(port, "timo").post(path, command(Scene.id(), ben, "2")), // 403
+        confirm(mara, RANDOM_ID, Scene.id(), ben, "1"));                 // 404
+    assertThat(rejections).extracting(HttpResponse::statusCode)
+        .containsExactly(409, 409, 409, 409, 400, 401, 403, 404);
 
-    assertThat(output.getAll()).doesNotContain("Marker Name").doesNotContain("expectedShiftVersion")
-        .doesNotContain(json(full).path("detail").asString()).doesNotContain(json(stale).path("detail").asString());
+    assertThat(output.getAll()).doesNotContain("Marker Name").doesNotContain("expectedShiftVersion");
+    for (HttpResponse<String> rejected : rejections) {
+      assertThat(output.getAll()).doesNotContain(json(rejected).path("detail").asString());
+    }
     assertThat(owner.queryForList("SELECT trace_id FROM audit_record WHERE assignment_id IN "
         + "(SELECT id FROM assignment WHERE shift_id = ?::uuid)", String.class, shift)).hasSize(1);
     assertThat(withoutTrace(full)).isNotEqualTo(json(full));
@@ -577,6 +630,15 @@ class ConfirmationTest {
         401, "AUTHENTICATION_REQUIRED");
     problem(CAPTURES.add("getAssignment", mara.get("shifts/" + shift + "/assignments/not-a-uuid")), 400,
         "VALIDATION_FAILED");
+
+    // SPEC-01-AC-250: an existing assignment of another department under an in-scope shift.
+    String elsewhere = scene.shift("2026-12-11T06:00", "2026-12-11T14:00", 1, 1);
+    owner.update("UPDATE shift SET department_id = ?::uuid WHERE id = ?::uuid", OTHER, elsewhere);
+    String foreign = scene.fixtures.fit(Scene.id(), OTHER, "Foreign Test");
+    String foreignAssignment = Scene.id();
+    assertThat(confirm(Api.signedIn(port, "lena"), elsewhere, foreignAssignment, foreign, "1").statusCode())
+        .isEqualTo(201);
+    assertThat(withoutTrace(mara.get("shifts/" + shift + "/assignments/" + foreignAssignment))).isEqualTo(reference);
 
     // A department manager may read, not write.
     assertThat(Api.signedIn(port, "timo").get("shifts/" + shift + "/assignments/" + assignmentId).statusCode())
@@ -615,7 +677,9 @@ class ConfirmationTest {
     CallerSnapshot elsewhere = new CallerSnapshot(java.util.UUID.fromString(LENA), "lena", "STAFFING_MANAGER", true,
         java.util.Set.of(java.util.UUID.fromString(OTHER)));
 
+    SqlProbe.reset();
     assertThatThrownBy(() -> boundary.confirm(manager, command)).isInstanceOf(ScopeGuard.RoleDeniedException.class);
+    assertThat(SqlProbe.SEEN).as("refused before any statement").isEmpty();
     assertThat(boundary.confirm(elsewhere, command)).isInstanceOf(ConfirmOutcome.NotFound.class);
     assertThat(scene.assignments(shift)).isZero();
   }
@@ -635,6 +699,13 @@ class ConfirmationTest {
         .isInstanceOf(DataIntegrityViolationException.class);
     assertThatThrownBy(() -> owner.update(insert, Scene.id(), anna, MARA, 0L, shift))
         .isInstanceOf(DataIntegrityViolationException.class);
+    // SPEC-01-AC-24: the missing actor is a check violation, for a manual and for an optimization row.
+    for (String source : List.of("MANUAL", "OPTIMIZATION")) {
+      Long version = source.equals("MANUAL") ? 1L : null; // an optimization row may not carry one
+      assertThatThrownBy(() -> owner.update(insert.replace("'MANUAL'", "'" + source + "'"), Scene.id(), anna, null,
+          version, shift)).as(source).rootCause().isInstanceOfSatisfying(SQLException.class,
+              cause -> assertThat(cause.getSQLState()).isEqualTo("23514"));
+    }
     assertThat(scene.assignments(shift)).isZero();
   }
 
@@ -649,10 +720,5 @@ class ConfirmationTest {
     problem(mara.post("shifts/" + shift + "/assignments", command(Scene.id(), anna, "1")), 401,
         "AUTHENTICATION_REQUIRED");
     assertThat(scene.assignments(shift)).isZero();
-  }
-
-  @SuppressWarnings("unused")
-  private List<String> unused() {
-    return new ArrayList<>();
   }
 }

@@ -1,3 +1,6 @@
+import { Notifications } from '../ui/notifications';
+import { TestBed } from '@angular/core/testing';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { vi } from 'vitest';
 import type { AssignmentAnswer } from '../../../shared/api/coverage-api';
 import { NIGHT, icuShifts } from '../../../shared/api/examples.testing';
@@ -55,11 +58,13 @@ describe('panel preview (SPEC-05-AC-33–35, -84–91)', () => {
     const m = await setup();
     await choose(m);
     await m.until(() => expect(button(m, 'Clear choice')).toBeDefined());
+    const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
     button(m, 'Clear choice')!.click();
     await m.until(() => expect(m.q('app-confirm-preview')).toBeNull());
     await m.until(() => expect(document.activeElement).toBe(m.q(`input[value="${ANNA}"]`)));
     expect((m.q(`input[value="${ANNA}"]`) as HTMLInputElement).checked).toBe(false);
     expect(m.api.confirmAssignment).not.toHaveBeenCalled();
+    expect(announce, 'the user made the change (SPEC-05-AC-89)').not.toHaveBeenCalled();
   });
 
   it('offers nothing to a reader, below 600 px, or without a gap', async () => {
@@ -204,5 +209,16 @@ describe('after the answer (SPEC-05-AC-44, -48, -113–118, -122, -153)', () => 
     expect(windowButtons(m).some((b) => b.classList.contains('primary'))).toBe(false);
     expect(m.q('app-confirm-table')).not.toBeNull();
     expect(m.q('app-support-reference')).not.toBeNull();
+  });
+});
+
+describe('room for notifications above the preview (SPEC-05-AC-129, -144)', () => {
+  it.each([[500, window.innerHeight - 500], [20, 0], [-300, 0]])('with the block at %i px keeps them on screen', async (top, floor) => {
+    const m = await setup();
+    await choose(m);
+    await m.until(() => expect(m.q('app-confirm-preview')).not.toBeNull());
+    vi.spyOn(m.q('app-confirm-preview')!, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+    window.dispatchEvent(new Event('resize'));
+    expect(TestBed.inject(Notifications).floor()).toBe(floor);
   });
 });

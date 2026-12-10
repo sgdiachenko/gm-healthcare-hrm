@@ -1,13 +1,13 @@
 # Kickoff
 
-**Current milestone:** shift coverage, read side (SPEC-04, [plan](plans/2026-12-04-shift-coverage-read.md), PR #14): live scoped reads, the `/coverage` screen and the grown synthetic seed. Nothing can be assigned yet. Merged before it: Data Model (SPEC-01, ADR-0001–0003), contract-first OpenAPI (PR #4), shared foundation (PR #7), Authentication & Sign-in (SPEC-02, PR #8) and the application shell (SPEC-03). Next: manual confirmation of one assignment (SPEC-05, to be written), then Timefold. Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
+**Current milestone:** manual confirmation of one assignment (SPEC-05, [plan](plans/2026-12-09-assignment-confirmation.md), PR #17): review window, server-side revalidated write with audit, 409 recovery and unknown-outcome reconciliation. Merged before it: Data Model (SPEC-01, ADR-0001–0003), contract-first OpenAPI (PR #4), shared foundation (PR #7), Authentication & Sign-in (SPEC-02, PR #8), the application shell (SPEC-03) and the shift coverage read side (SPEC-04, PR #14). Next: Timefold. Run every slice through the [HRM delivery workflow](harness/delivery.md) (`/hrm-delivery` in Claude Code, `$hrm-delivery` in Codex) and `docs/sdd-profile.md`. Stack and architecture decisions: [Architecture overview](architecture/overview.md).
 
 **Start the next slice from:**
 - `docs/plans/ac-map.md` — verdicts and owed checks per acceptance criterion.
-- `docs/adr/0002-transactional-scheduling-consistency.md` and `docs/adr/0008-shift-coverage-read-side.md` — write consistency and the read side it builds on.
-- `docs/plans/2026-12-04-shift-coverage-read.evidence.md` — log, review ledger and owed checks.
-- Seed rule: V005 must be on `main` before any runtime writer of assignments or proposals.
-- `AccessFilter` matches the decoded path (shift coverage ledger F11, fixed before SPEC-05). The next SPEC-01 revision corrects "Cross-module operations" to `REPEATABLE READ` for coverage reads.
+- `docs/adr/0002-transactional-scheduling-consistency.md` — write consistency; an optimization apply takes the same locks as a manual confirmation.
+- `docs/plans/2026-12-09-assignment-confirmation.evidence.md` — log, review ledger and owed checks.
+- Seed rule: V005 is on `main`; a dataset change that alters it needs a new migration.
+- The next SPEC-01 revision corrects "Cross-module operations" to `REPEATABLE READ` for coverage reads.
 - Cost rules: give agents section and ID anchors, not whole documents; repeat review rounds only for CRITICAL/WARNING (`/hrm-delivery` Phase 5).
 
 ## Goal and delivery order

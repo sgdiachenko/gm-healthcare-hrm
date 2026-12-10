@@ -11,6 +11,7 @@ import { FakeApi, ICU, MANAGER, USER, WEEK, fakeApi, mount, ready } from '../pag
 import { Notifications } from '../ui/notifications';
 import { ConfirmController } from './confirm-controller';
 
+import { PendingConfirmation } from './pending-confirmation';
 const ANNA = 'a1000000-0000-4000-8000-000000000001';
 const URL_NIGHT = `/coverage?department=${ICU}&week=${WEEK}&shift=${NIGHT}`;
 const TRACE = '4bf92f3577b34da6a3ce929d0e0e4736';
@@ -290,6 +291,17 @@ describe('unknown outcome (SPEC-05-AC-59–65)', () => {
   }
 
   it.each([
+    ['signed-out', false],
+    ['session-ended', true],
+  ] as const)('keeps a stored command through %s: %s', async (cause, kept) => {
+    await setup();
+    const pending = TestBed.inject(PendingConfirmation);
+    pending.keep({ userId: USER, intent: undefined as never, command: undefined as never, traceId: undefined });
+    (TestBed.inject(AuthSession) as unknown as { discard(c: string): void }).discard(cause);
+    expect(pending.take(USER) !== undefined).toBe(kept);
+  });
+
+  it.each([
     ['the same user', USER, 2],
     ['another user', 'd5000000-0000-4000-8000-000000000009', 1],
   ])('after an ended session checks the kept command once for %s', async (_name, user, reads) => {
@@ -326,5 +338,50 @@ describe('another authentication state (SPEC-05-AC-49, -137)', () => {
     expect(t.confirm.state().kind).toBe('closed');
     expect(t.notifications.all()).toEqual([]);
     expect(t.confirm.committed()).toBe(0);
+  });
+});
+
+describe('a phone-width window (SPEC-05-AC-34, -40)', () => {
+  it('offers no new confirmation when a command sent before narrowing ends in a conflict', async () => {
+    const t = await setup();
+    await t.review();
+    let answer!: (value: AssignmentAnswer) => void;
+    t.api.confirmAssignment.mockImplementation(() => new Promise<AssignmentAnswer>((resolve) => { answer = resolve; }));
+    t.confirm.confirm();
+    await t.state('sending');
+    t.vp.set(390, 800);
+    TestBed.tick();
+    expect(t.confirm.state().kind, 'the command in flight stays').toBe('sending');
+    changeShift(t.api, { requiredHeadcount: 4, staffingGap: 2 });
+    answer({ status: 409, code: 'SHIFT_VERSION_CONFLICT' } as AssignmentAnswer);
+    await t.state('closed');
+    expect(t.api.confirmAssignment).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a session that ends while the command is on its way (SPEC-05-AC-57, -65)', () => {
+  const session = { userId: USER, displayName: 'Someone (demo)', roles: MANAGER };
+  const signIn = () => { TestBed.inject(QueryClient).setQueryData(authSessionKey, session); TestBed.inject(AuthSession).status.set('authenticated'); };
+  const expire = () => TestBed.inject(AuthSession).handleProtectedError(new HttpErrorResponse({ status: 401, error: { code: 'AUTHENTICATION_REQUIRED' } }));
+
+  it.each<[string, AssignmentAnswer | undefined, number]>([
+    ['has no answer yet', undefined, 1],
+    ['is itself refused with 401', { status: 401 } as AssignmentAnswer, 0],
+  ])('checks after sign-in a command that %s: %#', async (_name, late, checks) => {
+    const t = await setup();
+    await t.review();
+    let answer!: (value: AssignmentAnswer) => void;
+    t.api.confirmAssignment.mockImplementation(() => new Promise<AssignmentAnswer>((resolve) => { answer = resolve; }));
+    t.api.assignment.mockImplementation(() => never<AssignmentAnswer>());
+    t.confirm.confirm();
+    await t.state('sending');
+    expire();
+    TestBed.tick();
+    if (late) answer(late);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    signIn();
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(t.api.assignment.mock.calls.length).toBe(checks);
   });
 });

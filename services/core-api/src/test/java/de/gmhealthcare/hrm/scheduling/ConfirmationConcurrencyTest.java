@@ -30,7 +30,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -79,6 +78,10 @@ class ConfirmationConcurrencyTest {
   private static final AtomicBoolean SKIP_POST_LOCK_REREAD = new AtomicBoolean();
   private static final AtomicReference<CyclicBarrier> RENDEZVOUS = new AtomicReference<>();
   private static final AtomicReference<Pause> PAUSE = new AtomicReference<>();
+  /** PRE_LOCK_ENTITY_LOAD: version and occupancy are those read with the scoped lookup, before the locks. */
+  private static final AtomicBoolean PRE_LOCK_ENTITY_LOAD = new AtomicBoolean();
+  /** Both requests pass the re-read after their locks before either inserts (they share no lock). */
+  private static final AtomicBoolean MEET_AFTER_REREAD = new AtomicBoolean();
   private static final ConcurrentLinkedQueue<String> LOCK_TIMEOUTS = new ConcurrentLinkedQueue<>();
 
   record Pause(CountDownLatch reached, CountDownLatch release) {}
@@ -149,7 +152,10 @@ class ConfirmationConcurrencyTest {
 
         @Override
         public Optional<Stored> findAfterLocks(UUID assignmentId) {
-          return SKIP_POST_LOCK_REREAD.get() ? Optional.empty() : super.findAfterLocks(assignmentId);
+          if (SKIP_POST_LOCK_REREAD.get()) return Optional.empty();
+          Optional<Stored> stored = super.findAfterLocks(assignmentId);
+          if (MEET_AFTER_REREAD.get()) rendezvous();
+          return stored;
         }
       };
     }
@@ -158,9 +164,19 @@ class ConfirmationConcurrencyTest {
     @Primary
     ShiftQueries pausableShiftQueries(JdbcTemplate jdbc) {
       return new ShiftQueries(jdbc) {
+        private final ThreadLocal<Occupancy> loaded = new ThreadLocal<>();
+
+        @Override
+        public Optional<Occupancy> occupancy(UUID shiftId) {
+          Occupancy early = loaded.get();
+          loaded.remove();
+          return early != null ? Optional.of(early) : super.occupancy(shiftId);
+        }
+
         @Override
         public Optional<ShiftRow> find(PermittedDepartments scope, UUID shiftId) {
           Optional<ShiftRow> row = super.find(scope, shiftId);
+          if (PRE_LOCK_ENTITY_LOAD.get()) loaded.set(super.occupancy(shiftId).orElse(null));
           Pause pause = PAUSE.getAndSet(null);
           if (pause != null) {
             pause.reached().countDown();
@@ -182,11 +198,6 @@ class ConfirmationConcurrencyTest {
   private Api first;
   private Api second;
 
-  @BeforeAll
-  static void deadlockTimeoutIsBelowTheLockWait() {
-    // Asserted on a connection of the application's pool before the first race (SPEC-01-AC-313).
-  }
-
   @BeforeEach
   void connect() throws Exception {
     scene = new Scene(owner);
@@ -202,6 +213,8 @@ class ConfirmationConcurrencyTest {
     SKIP_POST_LOCK_REREAD.set(false);
     RENDEZVOUS.set(null);
     PAUSE.set(null);
+    PRE_LOCK_ENTITY_LOAD.set(false);
+    MEET_AFTER_REREAD.set(false);
   }
 
   // ---- harness ---------------------------------------------------------------------------------------------
@@ -410,8 +423,9 @@ class ConfirmationConcurrencyTest {
 
   // ---- the passing runs (these count only after the failing runs above recorded their outcome) -----------------
 
+  /** First of all runs, the failing ones included (SPEC-01-AC-313). */
   @Test
-  @Order(10)
+  @Order(0)
   void deadlockTimeoutIsBelowTheLockWaitOnAPooledConnection() {
     String deadlock = application.queryForObject("SELECT current_setting('deadlock_timeout')", String.class);
     long deadlockMillis = application.queryForObject("SELECT extract(epoch FROM current_setting('deadlock_timeout')"
@@ -465,9 +479,10 @@ class ConfirmationConcurrencyTest {
 
   // ---- a paused confirmation meets the commit of another (SPEC-01-AC-286) ----------------------------------
 
-  @Test
-  @Order(17)
-  void aConfirmationPausedAfterItsScopedLookupAnswersAVersionConflictAfterTheOtherCommits() throws Exception {
+  private record Paused(String shift, HttpResponse<String> response) {}
+
+  /** One confirmation pauses after its scoped lookup, another commits on the same shift, then the first goes on. */
+  private Paused pausedWhileAnotherCommits() throws Exception {
     String shift = scene.wednesday(3, 1);
     String anna = scene.fit("Anna Race");
     String ben = scene.fit("Ben Race");
@@ -482,15 +497,56 @@ class ConfirmationConcurrencyTest {
       HttpResponse<String> other = request(second, shift, command(Scene.id(), ben, 1)).call();
       assertThat(other.statusCode()).as(other.body()).isEqualTo(201);
       pause.release().countDown();
-
-      HttpResponse<String> resumed = pausedAnswer.get(ITERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-      assertThat(resumed.statusCode()).as(resumed.body()).isEqualTo(409);
-      assertThat(Api.JSON.readTree(resumed.body()).path("code").asString()).isEqualTo("SHIFT_VERSION_CONFLICT");
-      assertThat(scene.assignments(shift)).isEqualTo(1);
-      assertThat(scene.version(shift)).isEqualTo(2);
+      return new Paused(shift, pausedAnswer.get(ITERATION_TIMEOUT_SECONDS, TimeUnit.SECONDS));
     } finally {
       pause.release().countDown();
       pool.shutdownNow();
+    }
+  }
+
+  @Test
+  @Order(6)
+  void failingRunWithDataLoadedBeforeTheLockMissesTheOtherCommit() throws Exception {
+    PRE_LOCK_ENTITY_LOAD.set(true);
+    Paused resumed = pausedWhileAnotherCommits();
+    assertThat(resumed.response().statusCode()).as("the stale version passes: " + resumed.response().body())
+        .isEqualTo(201);
+  }
+
+  @Test
+  @Order(17)
+  void aConfirmationPausedAfterItsScopedLookupAnswersAVersionConflictAfterTheOtherCommits() throws Exception {
+    Paused resumed = pausedWhileAnotherCommits();
+    assertThat(resumed.response().statusCode()).as(resumed.response().body()).isEqualTo(409);
+    assertThat(Api.JSON.readTree(resumed.response().body()).path("code").asString())
+        .isEqualTo("SHIFT_VERSION_CONFLICT");
+    assertThat(scene.assignments(resumed.shift())).isEqualTo(1);
+    assertThat(scene.version(resumed.shift())).isEqualTo(2);
+  }
+
+  // ---- one ID sent at once for two shifts: the primary key decides (ADR-0002 section 6, 23505) ----------------
+
+  @Test
+  @Order(18)
+  void oneIdentityForTwoShiftsAtOnceGivesOneAssignmentAndOneReusedConflict() throws Exception {
+    MEET_AFTER_REREAD.set(true);
+    for (int i = 0; i < ITERATIONS; i++) {
+      RENDEZVOUS.set(new CyclicBarrier(2));
+      String one = scene.wednesday(1, 1);
+      String two = scene.wednesday(1, 1);
+      String anna = scene.fit("Anna Race");
+      String ben = scene.fit("Ben Race");
+      String assignmentId = Scene.id();
+      List<Answer> answers = release(List.of(
+          request(first, one, command(assignmentId, anna, 1)), request(second, two, command(assignmentId, ben, 1))));
+
+      noTemporaryFailure(answers);
+      assertThat(answers).extracting(Answer::status).as("iteration " + i).containsExactlyInAnyOrder(201, 409);
+      Answer loser = answers.stream().filter(answer -> answer.status() == 409).findFirst().orElseThrow();
+      assertThat(loser.code()).isEqualTo("ASSIGNMENT_ID_REUSED");
+      assertThat(scene.assignmentsWithId(assignmentId)).isEqualTo(1);
+      assertThat(scene.audits(one) + scene.audits(two)).isEqualTo(1);
+      assertThat(scene.version(one) + scene.version(two)).as("only the winner's shift moved").isEqualTo(3);
     }
   }
 

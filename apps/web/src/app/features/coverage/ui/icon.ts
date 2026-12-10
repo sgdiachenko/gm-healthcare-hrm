@@ -14,6 +14,7 @@ const PATHS = {
   dash: 'M6 12h12',
   sort: 'M4 6h16M4 12h11M4 18h6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  error: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5V13m0 3.5v.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8.5v.01',
 } as const;
 export type IconName = keyof typeof PATHS;

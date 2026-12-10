@@ -1,7 +1,7 @@
 # Evidence: Manual confirmation of one assignment (SPEC-05)
 
-Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: implement (W1 to W4 done; next W5, S14 to S16, parity gate, docs, verification and reviews)
-Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
+Plan: `docs/plans/2026-12-09-assignment-confirmation.md` · Phase: verify (W1 to W4 done; W5: S14 and S15 done 2026-12-10, S16 in progress)
+Verify round: 2/2 · Review round: 1/3 · Extra instructions: `--from implement`
 
 ## Environment
 
@@ -41,6 +41,17 @@ Verify round: 0/2 · Review round: 0/3 · Extra instructions: `--from implement`
 | 23 | `test:browser-coverage-live`; `test:browser-live` against `hrm-s13` | 0 | browser-live | Docker, fresh database | 8/8; auth script passed |
 | 24 | `npm --prefix apps/web run test:browser-confirm-live` against a fresh `hrm-s13b` | 0 | browser-live | Docker, fresh database | 2/2 (SPEC-05-AC-71: 201, then 409 from a second tab with the shift-full window; AC-57: real 401 on the POST, sign-in, same URL) |
 | 25 | `grep -rnE 'WebSocket\|EventSource' apps/web/src --exclude-dir=generated`; `grep -n '@media' .../confirm-window.css` | no match | static | | SPEC-05-AC-74, AC-141 |
+| 27 | S16 on the integrated tree: `npm --prefix contracts run check`; `mvn -f services/core-api/pom.xml verify`; `validate-responses.mjs` for the five capture files; `check-uuids.mjs`; `docker compose config --quiet` (both) | 0 | contract / unit / api-live / static | JDK 25.0.5.1, PostgreSQL 19.0 | 126 core-api tests |
+| 28 | S16, web: `typecheck`, `lint`, `build`, `build:mock`, `test -- --watch=false`; `test:browser-coverage`, `test:browser-mock-errors` (4201); `test:browser-coverage-mock`, `test:browser-mock`, `test:browser-mock-a11y` (`start:mock` on 4300) | 0 | static / unit / browser-mock | headless Chromium 1234 | 394 unit tests; 82/82, 5/5, 7/7, 38/38, 8/8; 57 axe scans. `test:browser-confirm-live`, `test:browser-coverage-live` and `test:browser-live` not rerun after the S14 presentation fixes (they need a fresh database); the exploratory pass below ran the confirmation on a live image built with those fixes |
+| 29 | `npm --prefix evals ci`, `run typecheck`, `run eval:static` (S15) | 0 | static | Node 24.15.0 | 98 tests |
+| 30 | after verify round 1, new tests before the code fix: `mvn ... -Dtest=ConfirmationTest,ConfirmationFailureTest,ConfirmationZoneLimitTest test` | 1 | api-live | JDK 25.0.5.1, PostgreSQL 19.0 | 28 tests, exactly 2 failed: no `locking_defect` event for 55P03 and for 40P01 (SPEC-01-AC-110) |
+| 31 | after the fix: `mvn -f services/core-api/pom.xml verify`; `validate-responses.mjs` for the two confirmation capture files | 0 | unit / api-live | as above | 129 tests; 66 and 31 responses conform |
+| 32 | `npm --prefix apps/web test -- --watch=false`, `run typecheck`, `run lint`; `node scripts/coverage/confirm.mjs` (4201) | 0 | unit / static / browser-mock | headless Chromium 1234 | 399 tests; 43/43 (axe now over 13 window states at three widths) |
+| 33 | on a fresh `hrm-s16` demo stack built from the tree: `test:browser-coverage-live`, `test:browser-live`, `test:browser-confirm-live` | 0 | browser-live | Docker, fresh database | 8/8; auth passed; 2/2. All 16 parity captures retaken afterwards |
+| 34 | arch F1, new test before the fix: `npm --prefix apps/web test -- --watch=false` | 1, then 0 | unit | Node 24.15.0 | red: `expected 'changed' to be 'closed'` (1 of 400); green after the fix, 400/400 |
+| 35 | after review round 1 and verify round 2: `mvn -f services/core-api/pom.xml verify`; `npm --prefix apps/web run test:browser-coverage` (4201) | 0 | unit / api-live / browser-mock | JDK 25.0.5.1, PostgreSQL 19.0, headless Chromium 1234 | 131 tests (new: the `PRE_LOCK_ENTITY_LOAD` failing run, which answers 201, and the 20-iteration one-ID-two-shifts race); 82/82, 5/5, 7/7, 43/43 |
+| 36 | `/code-review` findings, new tests before the fixes: web unit; `mvn ... -Dtest=ConfirmationTest test` | 1 | unit / api-live | | 3 of 405 web tests red (command not checked after sign-in; notification floor 748 and 1068 px); `aRequestThatAcceptsNoJsonWritesNothing` red: the request wrote the assignment |
+| 37 | after the fixes: web unit, `typecheck`, `lint`, `build`, `build:mock`; `mvn ... verify`; five response captures; `test:browser-coverage`, `test:browser-mock-errors`, `test:browser-coverage-mock`; `test:browser-confirm-live` on a fresh `hrm-s16b` | 0 | static / unit / api-live / browser-mock / browser-live | JDK 25.0.5.1, PostgreSQL 19.0, headless Chromium 1234 | 405 web tests; 132 core-api tests; 82/82, 5/5, 7/7, 43/43, 8/8, 2/2; initial bundle 589.07 kB. A first live run on the used `hrm-s13` volume failed AC-71 because the shift was already full |
 | 26 | after F5: `npm --prefix apps/web test -- --watch=false`, `run typecheck`, `run lint`, `run build`; `run test:browser-coverage` (4201) | 0 | unit / static / browser-mock | Node 24.15.0, headless Chromium 1234 | 390 tests; initial 589.07 kB; 82/82, 5/5, 7/7, 38/38. The new placement assertion (1280, 1024, 640 px) failed before the fix. The `start:mock` and live scripts were not rerun |
 
 ### NFR-1 races (SPEC-05-AC-10, 11, 12, 15; image `postgres:19.0-alpine3.23`; 20 iterations per run, fresh data, barrier release, lock wait 2 s, 15 s iteration timeout)
@@ -63,7 +74,6 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | `docker compose config --quiet` | no compose file change in W1 | n/a |
-| `npm --prefix evals ...` | runs in S15 (harness docs sweep) | this slice, S15 |
 
 ## AC status
 
@@ -72,7 +82,7 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | SPEC-05-AC-45, AC-65, AC-152 (decision record) | met | static | `docs/adr/0011-post-write-cache-update.md` (Proposed), ADR-0008 note, `docs/adr/README.md` |
 | SPEC-05-AC-70 | met | contract | check #1: named examples for every `confirmAssignment` and `getAssignment` response already existed (matrix in `test/support/expected.ts`, coverage tests); new: `test/mock.test.ts` "CC-1" (stateful rule, 3 follow-ups, no-decision cases, reset, negative control) and "CC-2" |
 | SPEC-01 revision 3.11 (D12) | met (owner approved the texts 2026-12-09) | static | `specs/2026-11-28-data-model.md` header, "Fault-injection by test binding", NFR-4, AC-109 struck, AC-506; ADR-0002 section 12 |
-| SPEC-05-AC-1, 2, 5 to 9, 13, 14, 16 to 18, 20 to 23, 27, 28 | met | api-live | `ConfirmationTest` (check #7, 18 tests); captures conform (check #8) |
+| SPEC-05-AC-1, 2, 5 to 9, 13, 14, 16 to 18, 20 to 23, 27, 28 | met | api-live | `ConfirmationTest` (check #7, 16 tests); captures conform (check #8) |
 | SPEC-05-AC-19 | met (reworded 2026-12-09, F2) | api-live | encoded variants (`%61ssignments`, `/%61pi`, `%73hifts`) answer 403 `ACCESS_DENIED`; a literal dot segment (`/x/../`, `/./`) is refused with 400 by the servlet container before routing, and persists nothing (F2) |
 | SPEC-05-AC-3 | met (reworded 2026-12-09, F1) | api-live | `Cache-Control: no-store`, contract conformance and no mode label hold; the criterion says `X-HRM-Data-Source: live`, while the contract says the live API never sends that header (F1) |
 | SPEC-05-AC-3 (read), 24 to 26 | met | api-live | `theReconciliationReadReturnsTheReceiptAndOneNotFoundForEveryOtherCase` |
@@ -84,7 +94,7 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | SPEC-01-AC-395, 396, 397 | partial | api-live | the non-database failure is raised inside the write path through a binding of the shift lock and answers the static 500 with no marker in body, log or output; Spring's repository translator logs its class as `InvalidDataAccessApiUsageException`. A failure strictly before the transactional service has no hook without production code (F3) |
 | SPEC-01-AC-506 (replaces 109) | met | static | `NoFaultInjectionInMainTest`, with a negative control |
 | SPEC-01-AC-130, 132, 134, 135, 178 | met | api-live | race table; the failing runs are test bindings, `src/main` has none |
-| SPEC-01-AC-288 (JVM zone variation on the write path) | not run | api-live | `TimeZoneIndependenceTest` covers reads only; the write path uses `Instant` and `BerlinWeek` only. Owed to S16 |
+| SPEC-01-AC-288 (JVM zone variation on the write path) | met (S16, 2026-12-10) | api-live | `ConfirmationTest` (16 tests, with the DST and Sunday-night cases) passed with `TZ` and `-DargLine=-Duser.timezone=` set to `Pacific/Kiritimati` and to `America/Los_Angeles`, besides the default run |
 | SPEC-01-AC-232 | met | static | `ArchitectureTest`: the boundary class and its methods carry no `@Transactional` |
 | SPEC-05-AC-36, 41, 44, 47, 49, 54, 55, 58, 62, 63, 65, 73, 99, 101, 102, 131, 134, 137, 145, 152; NFR-2 | met (logic; not yet reachable in the UI) | unit | `confirm-logic.spec.ts`, `confirm-controller.spec.ts`, `coverage-api.spec.ts` (check #11) |
 | SPEC-05-AC-120, 121, 126, 132, 133; NFR-6 | met | unit | `ui/feedback.spec.ts`, fake clock |
@@ -100,6 +110,68 @@ No passing iteration ended in 503 or 500 (no `55P03`, no `40P01`). `deadlock_tim
 | SPEC-05-AC-69, 81, 143; NFR-5 | owed | manual | S14 |
 
 The earlier "partial" rows of W3 for browser proof are superseded by the rows above.
+
+## S14: visual parity gate (manual, 2026-12-10)
+
+16 captures of the live build with intercepted reads from the contract examples (headless Chromium, 1280×800, 1024×768, 768×1024, 640×400), each viewed next to its frozen frame from `docs/design-frames.md`. Captures are kept outside the repository. Live mode only: Mock differs by the header pill (checks #22).
+
+| Difference | Frames | Result |
+| --- | --- | --- |
+| Error message showed the warning triangle; the frames draw a circle with "!" | failure-support-ref, failure-no-access | fixed (`ui/icon.ts`, `ui/inline-message.ts`; unit test per tone, red without the change) |
+| Busy layer: 10 px between its two text lines instead of 2 px | unknown-checking | fixed (`ui/busy-layer.ts`; unit test of the grouping) |
+| "If confirmed" block: the header's 32 px button added height, so the heading sat 10 px higher relative to the figures | panel-preview and every frame with the panel | fixed (`confirm/confirm-preview.ts`, from the board source; browser assertion in `confirm.mjs`) |
+| Page behind the window: "Weekly shift plan", tile labels, more names per card, "Intensive Care Unit · Role…" | all | accepted by the main session as the shipped SPEC-04 screen, not part of this slice; named in `docs/design-frames.md`; for the owner to confirm |
+| Data values (support reference characters, coverage figures of the ineligible state) | failure-support-ref, conflict-ineligible | mock numbers, illustrative |
+
+All other frames match in layout, type, copy and states.
+
+## S14: exploratory pass on the live seed (manual, 2026-12-10)
+
+Throwaway Compose project `hrm-s13b` (web 4220), image built from the working tree with the S14 fixes; headless Chromium driven by an ad-hoc script. The owner's demo stack was not touched.
+
+| Probe | Result |
+| --- | --- |
+| 60-character name (injected into the candidates reply), widths 1280, 1024, 600: panel and window | wraps; no horizontal page scroll; the only element wider than its box is the screen-reader-only span |
+| 6 fast week changes with a chosen candidate | ends on the starting week with no choice, no window, no write, no page error |
+| Fast department changes | not possible with the live account (one department); run on the intercepted build instead: same clean result |
+| Keyboard only: 3 Tabs to the radio, Space, 2 Tabs to the review action, Enter twice | the window opens with focus on the heading, no write; Shift+Tab reaches "Confirm assignment"; Escape returns focus to the review action |
+| Escape and an outside click while sending | the window stays |
+| Request dropped before the server | "The assignment was not found yet", one POST |
+| Reply dropped after the server answered 201 | reconciled to "Clara Schulz is assigned", one POST, panel 32 / 32 |
+| Double click on "Confirm assignment" plus two Enter presses | one POST, panel 24 / 24 |
+| Widths 600, 1024, 1280 | covered by the first probe |
+
+Not run (owed to the owner): the copy review (SPEC-05-AC-69, AC-143) and the screen reader pass (SPEC-05-AC-81; tool and browser to be named); reduced motion on a real device (optional).
+
+## Verify round 1 (2026-12-10): what changed
+
+The report is `2026-12-09-assignment-confirmation.verification.md`. This table supersedes the earlier AC status rows where they differ.
+
+| Rows | Now | Mode | Evidence |
+| --- | --- | --- | --- |
+| SPEC-01-AC-110, 114 | met (code fix in `AssignmentConfirmation`) | api-live | `ConfirmationFailureTest`: one `locking_defect` event with the `traceId` for 55P03 and 40P01; checks #30, #31 |
+| SPEC-01-AC-288 | met | api-live | `ConfirmationZoneLimitTest`: JVM `America/New_York`, session `Asia/Kathmandu`, limit 500, `WORKLOAD_LIMIT` |
+| SPEC-01-AC-24, 118, 245, 246, 247, 250, 252, 313, 376, 383, 433, 458; SPEC-05-AC-22, 29 | met | api-live | added assertions in `ConfirmationTest`, `ConfirmationFailureTest`, `ConfirmationConcurrencyTest` (`@Order(0)`) |
+| SPEC-05-AC-40, 43, 56, 72, 78, 123 | met | browser-mock | new checks in `confirm.mjs`; AC-78 covers axe rules, not a separate non-text contrast measurement |
+| SPEC-05-AC-65, 89, 106, 114, 118 | met | unit | new cases in `confirm-controller.spec.ts`, `confirm-window.spec.ts`, `confirm-logic.spec.ts` |
+| SPEC-05-AC-148 | partial | unit + browser-mock | choice cleared and focus kept in the page; the out-of-date marks are not asserted |
+| SPEC-05-AC-57 | partial | browser-live + unit | a 401 on the reconciliation read is proven at unit only |
+| SPEC-05-AC-142 | partial | unit | spot checks and a read of the table; no full-table assertion |
+| SPEC-01-AC-185 | partial | api-live | a new session stands for the restart |
+| SPEC-01-AC-236, 398 | partial | api-live | not every ordering pair; message absence asserted for the lock, permission and temporary cases |
+| SPEC-01-AC-388, 455, 395 to 397 | partial | api-live | no `EXHAUST_POOL` run; the AC-455 failing runs are not recorded; ledger F3 |
+| SPEC-01-AC-123, 124, 126, 190, 229, 230, 231, 234, 235, 244, 258, 431, 436, 456 | not verified | api-live | manual-path criteria the plan missed (found by the verifier); owner decides: this PR or a follow-up (ledger F6) |
+
+## Verify round 2 (2026-12-10)
+
+Not closed by the verifier: 23 of 28 rows confirmed, 5 weaker than claimed. Fixed afterwards in the main session (check #35, no third verifier round): SPEC-01-AC-24 (the optimization row now passes a null version), AC-383 (bodies compared across causes), AC-398 (the assertion now names the marker the fault throws), AC-458 (member list for every temporary state), SPEC-05-AC-43 (an in-app history move while updating). SPEC-05-AC-78 stays **partial**: no measurement of non-text contrast or of an unobscured focus indicator in the window states, and not every SPEC-04 viewport is scanned.
+
+## Deviations (W5)
+
+- `docs/product/change-requests.md` (CR-004 addition, CR-005 and CR-006 drafts) is in the branch from the spec phase, on the owner's instruction; no plan step names it.
+- Canvas design sync for F5 was not drawn: the difference is named in `docs/design-frames.md` instead (retro R5 allows that).
+- `README.md` status text was updated although S15 did not list it (it said nothing can be assigned).
+- The live stack of the exploratory pass reused the `hrm-s13b` volume, so no new volume was created.
 
 ## Deviations (W4)
 
@@ -145,4 +217,25 @@ The earlier "partial" rows of W3 for browser proof are superseded by the rows ab
 | F2 | main session, W2 | WARNING | SPEC-05-AC-19, `ConfirmationTest.authenticationCsrfRoleAndScopeAreCheckedInOrder` | A literal dot-segment path (`/x/../...`, `/./`) is refused with 400 by the servlet container before the access filter, and the body is Spring Boot's default error JSON (`timestamp`, `status`, `error`, `path`), not the closed Problem. Nothing is written. The AC says 403. The default error body on that path is not in this slice's scope. Owner decided 2026-12-09: accept the 400, reword AC-19 | closed (SPEC-05-AC-19 reworded) | W2 |
 | F3 | main session, W2 | SUGGESTION | SPEC-01-AC-395, 396 | no test hook exists for an exception strictly before the transactional service without production code (D12) | open, owner | W2 |
 | F4 | main session, W3 | WARNING | SPEC-05-AC-58, `confirm/confirm-outcome.ts` | AC-58 makes the outcome unknown "only" for no response, 15 s, 500, 503 and a bad 2xx body. Any other status, for example 502 or 504 from the demo's proxy, is therefore handled as a definitive failure, and the window says the person was not assigned although the write may have committed. Implemented as the spec says | fixed 2026-12-10: the owner decided that 502 and 504 are unknown; AC-58 and AC-62 reworded, `UNKNOWN_STATUSES` in `confirm-outcome.ts`, two unit cases (red, then green: 374/374) | W3 |
+| F6 | plan-verifier, round 1 | WARNING | SPEC-01 criteria of the manual path | 14 criteria were missing from the plan and have no test (list in "Verify round 1") | open, owner | V1 |
+| F7 | architecture-reviewer F1 | WARNING | `confirm/confirm-controller.ts` | a conflict answered after narrowing below 600 px offered a new confirmation | fixed (check #34) | R1 |
+| F8 | architecture-reviewer F2 | WARNING | `confirm/committed-write.ts:31`, `coverage-controller.ts:199` vs `contracts/openapi.yaml` `ShiftVersion` | the client adds 1 to the shift version (SPEC-05-AC-152, ADR-0011); the contract and API design say versions are compared for equality only | open, owner decision | R1 |
+| F9 | domain-transaction-reviewer F1 | WARNING | `ConfirmationConcurrencyTest` | SPEC-01-AC-286 had no failing run | fixed (check #35) | R1 |
+| F10 | domain-transaction-reviewer F2 | WARNING | `AssignmentConfirmation` 23505 path | no test of one ID sent at once for two shifts | fixed (check #35) | R1 |
+| F11 | domain-transaction-reviewer F3 | SUGGESTION | `AssignmentConfirmation` | 23505/23503 are mapped by SQLSTATE, not by constraint name | open, owner | R1 |
+| F12 | domain-transaction-reviewer F4 | SUGGESTION | `AssignmentConfirmation` | the one-ID race logs `locking_defect` although no lock covers it | open, owner | R1 |
+| F13 | domain-transaction-reviewer F5 | SUGGESTION | `AssignmentConfirmationTransaction:86` | the comment overstates: shift requirement columns come from the pre-lock read | open, owner | R1 |
+| F14 | domain-transaction-reviewer F6 | SUGGESTION | `ConfirmationConcurrencyTest` | the overlap race cannot detect a missing employee lock | open, owner | R1 |
+| F15 | architecture-reviewer F3 | SUGGESTION | ADR-0011 decisions 5, 7; notification region | ADR omits 502/504 and says one app-level region; the 8 s restarts when the drawer toggles | open, owner | R1 |
+| F16 | architecture-reviewer F4 | SUGGESTION | `confirm-queries.ts` | cached candidate lists of other shifts stay until refetched | open, owner | R1 |
+| F17 | architecture-reviewer F5 | SUGGESTION | `confirm-controller.ts` | SPEC-05-AC-73 clearing runs only for the review states | open, owner | R1 |
+| F18 | architecture-reviewer F6 | SUGGESTION | `confirm-controller.ts`, `refreshCsrf` | no timeout while the window is busy | open, owner | R1 |
+| F19 | architecture-reviewer F7 | SUGGESTION | `contracts/mock` | a mock 201 for any shift switches the reads to the fixture night | open, owner | R1 |
+| F20 | architecture-reviewer F8 | SUGGESTION | `ArchitectureTest` | no rule that contexts reach each other only through `api` | open, owner | R1 |
+| F21 | security-reviewer F1 | SUGGESTION | `confirm-controller.spec.ts` | sign-out and user replacement are not tested through `logout()` / `revalidate()` | open, owner | R1 |
+| F22 | /code-review | WARNING | `confirm/confirm-controller.ts` | a session ending while the POST was in flight forgot the command (SPEC-05-AC-65) | fixed (checks #36, #37) | R1 |
+| F23 | /code-review | WARNING | `scheduling/web/AssignmentController.java` | a request accepting no JSON committed the assignment and answered 500 | fixed with `produces` (checks #36, #37); such a request still answers 500, now without a write | R1 |
+| F24 | /code-review | WARNING | `confirm/confirm-preview.ts` | notifications pushed off screen when the preview block sits high | fixed (checks #36, #37) | R1 |
+| F25 | /code-review | WARNING | `shared/layout/navigation-lock.ts` | the lock also refuses the page's own URL corrections during a write, and nothing retries them (a shift that vanished stays in the URL) | open, owner | R1 |
+| F26 | /code-review | SUGGESTION | `confirm-controller.ts`, no-access branch | after 403 `ACCESS_DENIED` the session is not re-read, so the action is still offered | open, owner | R1 |
 | F5 | main session, W4 | WARNING | SPEC-05-AC-144 vs AC-129, `ui/notification-region.ts` | At 1280×800 the success notification covers the pinned "Review assignment of {name}" action when the next candidate is chosen before it closes; the action cannot scroll, so a keyboard focus on it is entirely hidden (WCAG 2.2 SC 2.4.11). A fix changes the frozen position (AC-129) or timing (AC-132) | fixed 2026-12-10: the owner chose to move the notifications above the "If confirmed" block while it is shown; AC-129 and AC-150 reworded; `Notifications.floor`, measured by `confirm-preview.ts`. The canvas design sync is owed to S15 | W4 |

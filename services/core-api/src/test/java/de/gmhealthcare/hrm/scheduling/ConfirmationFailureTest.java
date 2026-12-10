@@ -184,11 +184,25 @@ class ConfirmationFailureTest {
     return Api.JSON.readTree(response.body());
   }
 
+  private static JsonNode withoutTrace(HttpResponse<String> response) throws Exception {
+    var body = (tools.jackson.databind.node.ObjectNode) json(response);
+    body.remove("traceId");
+    return body;
+  }
+
   private static void problem(HttpResponse<String> response, int status, String code) throws Exception {
     assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
     assertThat(json(response).path("code").asString()).isEqualTo(code);
     assertThat(json(response).path("traceId").asString()).matches("[0-9a-f]{32}");
     assertThat(response.headers().firstValue("Location")).isEmpty();
+  }
+
+  /** SPEC-01-AC-110: exactly one locking-defect event, carrying the request's trace ID. */
+  private static void lockingDefect(CapturedOutput output, String state, HttpResponse<String> response)
+      throws Exception {
+    assertThat(occurrences(output.getAll(), "locking_defect")).isEqualTo(1);
+    assertThat(output.getAll()).contains("locking_defect sqlstate=" + state + " traceId="
+        + json(response).path("traceId").asString());
   }
 
   private static long occurrences(String text, String fragment) {
@@ -222,7 +236,11 @@ class ConfirmationFailureTest {
     assertThat(scene.version(shift)).isEqualTo(1);
     assertThat(scene.audits(shift)).isZero();
     assertThat(occurrences(output.getAll(), "request_failure code=SERVICE_TEMPORARILY_UNAVAILABLE")).isEqualTo(1);
-    assertThat(output.getAll()).contains("cause=55P03").doesNotContain("canceling statement");
+    assertThat(output.getAll()).contains("cause=55P03").doesNotContain("canceling statement")
+        .doesNotContain("Anna Test");
+    assertThat(json(unavailable).propertyNames()).containsExactlyInAnyOrder("type", "title", "status", "detail", "code",
+        "traceId");
+    lockingDefect(output, "55P03", unavailable);
 
     problem(CAPTURES.add("getAssignment", mara.get("shifts/" + shift + "/assignments/" + assignmentId)), 404,
         "RESOURCE_NOT_FOUND");
@@ -249,7 +267,8 @@ class ConfirmationFailureTest {
     assertThat(scene.assignmentsWithId(assignmentId)).isZero();
     assertThat(scene.version(shift)).isEqualTo(1);
     assertThat(occurrences(output.getAll(), "request_failure code=INTERNAL_ERROR")).isEqualTo(1);
-    assertThat(output.getAll()).contains("cause=42501").doesNotContain("permission denied");
+    assertThat(output.getAll()).contains("cause=42501").doesNotContain("permission denied")
+        .doesNotContain("Anna Test");
   }
 
   @Test
@@ -269,6 +288,44 @@ class ConfirmationFailureTest {
     assertThat(scene.assignments(shift)).isZero();
   }
 
+  @Test
+  void aDeadlockAnswers503PersistsNothingAndLogsALockingDefect(CapturedOutput output) throws Exception {
+    String shift = scene.wednesday(2, 1);
+    String anna = scene.fit("Anna Test");
+    String assignmentId = Scene.id();
+    BeneathPoolFaults.arm("INSERT INTO assignment", "40P01");
+
+    HttpResponse<String> unavailable = confirm(mara, shift, assignmentId, anna, "1");
+
+    problem(unavailable, 503, "SERVICE_TEMPORARILY_UNAVAILABLE");
+    assertThat(scene.assignmentsWithId(assignmentId)).isZero();
+    assertThat(scene.version(shift)).isEqualTo(1);
+    assertThat(scene.audits(shift)).isZero();
+    assertThat(json(unavailable).propertyNames()).containsExactlyInAnyOrder("type", "title", "status", "detail", "code",
+        "traceId");
+    lockingDefect(output, "40P01", unavailable);
+  }
+
+  /** SPEC-01-AC-383: a database error that is not temporary stays a 500. */
+  @Test
+  void aDatabaseErrorThatIsNotTemporaryAnswers500AndPersistsNothing(CapturedOutput output) throws Exception {
+    String shift = scene.wednesday(2, 1);
+    String anna = scene.fit("Anna Test");
+    UNGRANTED_COLUMN.set(true);
+    JsonNode reference = withoutTrace(confirm(mara, shift, Scene.id(), anna, "1")); // 42501
+    UNGRANTED_COLUMN.set(false);
+    for (String state : List.of("53200", "57014")) {
+      BeneathPoolFaults.arm("INSERT INTO assignment", state);
+      HttpResponse<String> failed = confirm(mara, shift, Scene.id(), anna, "1");
+      problem(failed, 500, "INTERNAL_ERROR");
+      assertThat(withoutTrace(failed)).as(state).isEqualTo(reference);
+      assertThat(output.getAll()).contains("cause=" + state).doesNotContain("Anna Test");
+      BeneathPoolFaults.disarm();
+    }
+    assertThat(scene.assignments(shift)).isZero();
+    assertThat(scene.version(shift)).isEqualTo(1);
+  }
+
   // ---- SPEC-01-AC-388, 389, 455: temporary failures --------------------------------------------------------
 
   @Test
@@ -283,12 +340,15 @@ class ConfirmationFailureTest {
 
       problem(unavailable, 503, "SERVICE_TEMPORARILY_UNAVAILABLE");
       assertThat(unavailable.body()).doesNotContain(state);
+      assertThat(json(unavailable).propertyNames()).as(state)
+          .containsExactlyInAnyOrder("type", "title", "status", "detail", "code", "traceId");
       assertThat(scene.assignmentsWithId(assignmentId)).as(state).isZero();
       assertThat(scene.version(shift)).as(state).isEqualTo(1);
       assertThat(scene.audits(shift)).as(state).isZero();
       assertThat(output.getAll()).contains("cause=" + state);
       BeneathPoolFaults.disarm();
     }
+    assertThat(output.getAll()).doesNotContain("Anna Test").doesNotContain("sensitive-marker");
     assertThat(confirm(mara, shift, Scene.id(), anna, "1").statusCode()).isEqualTo(201);
   }
 
@@ -327,6 +387,9 @@ class ConfirmationFailureTest {
     String anna = scene.fit("Anna Test");
     scene.assign(busyShift, anna);
     HIDE_HELD_ASSIGNMENTS.set(true);
+    // SPEC-01-AC-376: the 23P01 below is real only while the exclusion constraint exists.
+    assertThat(owner.queryForObject("SELECT count(*) FROM pg_constraint WHERE contype = 'x' "
+        + "AND conrelid = 'assignment'::regclass", Integer.class)).isEqualTo(1);
 
     HttpResponse<String> rejected = confirm(mara, shift, Scene.id(), anna, "1");
 

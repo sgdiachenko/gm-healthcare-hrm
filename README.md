@@ -1,6 +1,6 @@
 # GM HWM
 
-**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming an assignment that the server rechecks is next. The current demo includes secure sign-in and a read-only shift coverage screen on synthetic data. Nothing can be assigned yet, and optimization is not built.
+**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming one assignment is rechecked by the server before it is saved. The current demo includes secure sign-in, the shift coverage screen and manual confirmation on synthetic data. Optimization is not built.
 
 Docker Compose is the only prerequisite; the first build downloads the application images and dependencies.
 
@@ -45,7 +45,7 @@ The harness gives each feature a structured path from requirements and an approv
 
 ### Sign-in and session foundation
 
-The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend applies each user's permitted departments to the shift coverage reads; authorization for assignment and optimization writes will come with those operations.
+The Angular sign-in uses a live Spring Security session behind an HttpOnly, SameSite cookie. Login and logout require a CSRF token; failed credentials receive the same message whether the username is unknown, disabled or paired with a wrong password. The app restores a valid session, protects navigation, clears user-specific client state on sign-out and labels simulated mock mode. After a server session expires from inactivity, the next protected API request or page reload requires sign-in again; the open page does not redirect at the timeout itself. The backend applies each user's permitted departments to the shift coverage reads; the same scope and the Staffing Manager role apply to confirming an assignment. Authorization for optimization will come with those operations.
 
 <img src="https://github.com/user-attachments/assets/6fdd3e17-8ff1-48ba-980f-f982e78418b4" alt="Desktop sign-in screen; the Sign in button stays grey until both fields are filled" width="600"> <img src="https://github.com/user-attachments/assets/9c12bb86-c0f9-4820-ad0a-f9332f25094c" alt="Mobile sign-in screen" width="200">
 
@@ -67,7 +67,7 @@ An executable OpenAPI contract generates the Angular client and contract-compati
 
 ### Confirming an assignment
 
-A manager will explicitly confirm one candidate, and the server will recheck qualifications, availability, rest, workload and current shift state before saving. Only a Staffing Manager will be able to confirm, within permitted departments. The image is a **design draft**, not a running feature.
+A Staffing Manager chooses one candidate, reviews what changes and confirms it, within permitted departments. The server rechecks qualifications, availability, rest, workload and the current shift state before it saves the assignment with an audit record. A conflict, a lost reply or a failure is explained in the same window. The image is an earlier **design draft**, not a screenshot of the running feature.
 
 <img src="https://github.com/user-attachments/assets/295c4c17-ccab-4972-bd92-5a76cce4a88a" alt="Planned shift coverage workspace design draft" width="720">
 

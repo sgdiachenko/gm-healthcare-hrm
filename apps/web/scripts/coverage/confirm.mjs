@@ -88,9 +88,13 @@ const states = {
   failure: { answer: { confirm: { status: 400, code: 'VALIDATION_FAILED' } }, run: async (page) => { await send(page); await message(page).waitFor(); } },
   noAccess: { answer: { confirm: { status: 403, code: 'ACCESS_DENIED' } }, run: async (page) => { await send(page); await message(page).waitFor(); } },
   unavailable: { answer: { confirm: { status: 404, code: 'RESOURCE_NOT_FOUND' } }, run: async (page) => { await send(page); await message(page).waitFor(); } },
+  unverified: { answer: { confirm: { status: 500, code: 'INTERNAL_ERROR' }, assignment: { status: 500, code: 'INTERNAL_ERROR' } }, run: async (page) => { await send(page); await message(page).waitFor({ timeout: 10000 }); } },
+  staleFigures: { answer: { confirm: () => ({ status: 409, code: 'SHIFT_VERSION_CONFLICT' }) }, run: async (page, control) => { await review(page); control.answer.shifts = 503; await confirmButton(page).click(); await message(page).waitFor(); } },
+  gone: { answer: { confirm: () => ({ status: 409, code: 'SHIFT_VERSION_CONFLICT', then: { ...exampleSet(), shifts: data.shifts.filter((s) => s.id !== NIGHT) } }) }, run: async (page) => { await send(page); await message(page).waitFor(); } },
+  updating: { answer: { confirm: () => ({ status: 409, code: 'SHIFT_VERSION_CONFLICT' }) }, run: async (page, control) => { await review(page); control.answer.shifts = 'hang'; await confirmButton(page).click(); await page.getByText('Updating the figures…').waitFor(); } },
 };
 const inState = (name, body, options = {}) => scene({ ...options, answer: { ...states[name].answer, ...options.answer } }, async (page, control, s) => {
-  await states[name].run(page);
+  await states[name].run(page, control);
   await body(page, control, s);
 });
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
@@ -144,6 +148,9 @@ await check(['AC-84', 'AC-85', 'AC-86', 'AC-87', 'AC-88'], 'the "If confirmed" b
   await css(clear, { 'min-height': 32, 'padding-left': 10, 'border-top-left-radius': 6, color: '#124A96', 'font-size': 14, 'font-weight': '500', 'column-gap': 6 });
   near((await box(clear.locator('svg'))).width, 14, 'clear icon');
   await css(block.locator('dl'), { 'row-gap': 8, 'column-gap': 12 });
+  // The header's button adds no height: the heading stays close to its figures, as drawn.
+  const heading = await box(block.locator('h3'));
+  near((await box(block.locator('dl'))).y - (heading.y + heading.height), 10, 'heading to figures');
   assert.deepEqual(await texts(block.locator('dt')), ['This shift', 'Staffing gap', 'Anna Becker, week 49', 'Balance after the shift']);
   assert.deepEqual(await texts(block.locator('dd')), ['2 / 3 → 3 / 3', '1 → 0', '24 h → 32 h', '8 h left']);
   await css(block.locator('dt'), { 'font-size': 12, 'line-height': 16, color: '#526176', 'overflow-wrap': 'anywhere' });
@@ -651,6 +658,65 @@ await check(['AC-72'], 'each state keeps focus in the window; a removed or disab
   assert.equal(await page.locator(`${win} [role=alert]`).count(), 1);
 }));
 
+// ---- every state ----
+
+await check(['AC-72', 'AC-123'], 'each ended or interrupted state speaks once, keeps focus inside and leaves the panel as the choice allows', async () => {
+  const keeps = { notFound: true, unverified: true, failure: true, noAccess: true, staleFigures: true, full: false, ineligible: false, gone: false, unavailable: false, changed: true };
+  for (const [name, kept] of Object.entries(keeps)) {
+    await inState(name, async (page) => {
+      assert.equal(await page.locator(`${win} [role=alert]`).count(), 1, `${name}: one alert`);
+      await page.waitForFunction(() => !!document.activeElement?.closest('app-confirm-window'));
+      // "Shift no longer available" removes the panel's shift, so there is nothing to be chosen.
+      assert.equal(await page.locator('app-shift-details input:checked').count(), kept ? 1 : 0, `${name}: choice`);
+      assert.equal(await page.locator('app-confirm-preview').count(), kept ? 1 : 0, `${name}: block`);
+    });
+  }
+});
+
+await check(['AC-40'], 'narrowing below 600 px leaves a command in flight and its window', () => inState('sending', async (page, control) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+  assert.equal(await busy(page).count(), 1);
+  assert.equal(writes(control), 1);
+}));
+
+await check(['AC-43'], 'while sending the department cannot be changed; while updating the window stays without a navigation block', async () => {
+  await inState('sending', async (page) => {
+    assert.equal(await page.getByRole('combobox', { name: 'Department', includeHidden: true }).getAttribute('aria-disabled'), 'true');
+  });
+  await inState('updating', async (page) => {
+    await page.keyboard.press('Escape');
+    await page.mouse.click(8, 8);
+    assert.equal(await dialog(page).count(), 1);
+    assert.deepEqual(await footer(page).evaluateAll((all) => all.map((b) => b.disabled)), [true, true]);
+    assert.equal(await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }), false);
+    // No navigation block: an in-app history move is not cancelled.
+    await page.evaluate((week) => { const here = location.href; history.replaceState(null, '', here.replace(week, '2026-12-07')); history.pushState(null, '', here); }, WEEK);
+    await page.goBack().catch(() => undefined);
+    await page.waitForTimeout(500);
+    assert.match(page.url(), /week=2026-12-07/);
+  });
+});
+
+await check(['AC-56'], 'a reused identity and a refused CSRF token end as the generic failure', async () => {
+  for (const answer of [{ status: 409, code: 'ASSIGNMENT_ID_REUSED' }, { status: 403, code: 'CSRF_INVALID' }]) {
+    await scene({ answer: { confirm: answer } }, async (page, control) => {
+      await send(page);
+      await message(page).waitFor();
+      assert.equal(await flat(title(page)), 'Assignment not completed');
+      assert.match(await flat(message(page)), /Something went wrong\..*Support reference: feedbeef/);
+      assert.equal(writes(control), 1, answer.code);
+    });
+  }
+});
+
+await check(['AC-148'], 'closing the figures-not-updated window clears the choice and keeps focus in the page', () => inState('staleFigures', async (page) => {
+  await footer(page).first().click();
+  await page.locator(win).waitFor({ state: 'detached' });
+  assert.equal(await page.locator('app-shift-details input:checked').count(), 0);
+  await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
+}));
+
 // ---- keyboard, accessibility, sizes ----
 
 await check(['AC-79'], 'the whole flow by keyboard: choose, review, conflict, unknown outcome, success', () => scene({ answer: { confirm: () => ({ status: 409, code: 'SHIFT_VERSION_CONFLICT', then: changed() }) } }, async (page, control) => {
@@ -743,7 +809,7 @@ await check(['AC-78'], 'no axe violation at WCAG 2.2 AA in the preview and every
     await scene({ width }, async (page) => { await choose(page); await axe(page, ['app-shift-details']); });
     for (const name of Object.keys(states)) {
       // Inactive components and what the busy layer covers are exempt while it is there.
-      await inState(name, (page) => axe(page, [win], name === 'sending' ? [`${win} .scroll`, `${win} header button`] : []), { width }).catch((error) => { throw new Error(`${name} at ${width}: ${error.message}`); });
+      await inState(name, (page) => axe(page, [win], name === 'sending' || name === 'updating' ? [`${win} .scroll`, `${win} header button`] : []), { width }).catch((error) => { throw new Error(`${name} at ${width}: ${error.message}`); });
     }
     await scene({ width, answer: { confirm: committed } }, async (page) => { await send(page); await toast(page).waitFor(); await axe(page, ['app-notification-region']); });
   }

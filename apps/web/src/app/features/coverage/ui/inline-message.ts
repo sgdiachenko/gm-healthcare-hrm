@@ -35,5 +35,5 @@ export class InlineMessage {
   readonly title = input.required<string>();
   readonly text = input('');
   protected readonly role = computed(() => (this.tone() === 'warning' || this.tone() === 'error' ? 'alert' : 'status'));
-  protected readonly icon = computed(() => (this.tone() === 'success' ? 'check' as const : this.tone() === 'information' ? 'info' as const : 'warning' as const));
+  protected readonly icon = computed(() => (this.tone() === 'success' ? 'check' as const : this.tone() === 'information' ? 'info' as const : this.tone() === 'error' ? 'error' as const : 'warning' as const));
 }
