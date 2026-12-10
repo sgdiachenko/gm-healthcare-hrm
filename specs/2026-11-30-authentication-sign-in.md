@@ -1,6 +1,8 @@
 # Spec: Authentication and sign-in UI flow
 
-Spec ID: SPEC-02 · Status: approved (owner decisions 2026-11-30; username correction 2026-12-01); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner; revision R3 on the owner's instruction of 2026-12-06 (AC-4 and AC-7 amended; AC-55–AC-57 added) · Supersedes: none
+Spec ID: SPEC-02 · Status: approved (owner decisions 2026-11-30; username correction 2026-12-01); revision R1 approved 2026-12-03 by the owner; revision R2 approved 2026-12-04 by the owner; revision R3 on the owner's instruction of 2026-12-06 (AC-4 and AC-7 amended; AC-55–AC-57 added); revision R4 approved 2026-12-10 by the owner · Supersedes: none
+
+> Revision R4 (approved 2026-12-10 by the owner): sign-in refusals use the shared inline error message as title plus text, and the typed values stay in the fields. It retires no criterion and amends none; it adds AC-60–AC-63 and records one temporary deviation from AC-52. See "Revision R4".
 
 > Revision R2 (approved 2026-12-04 by the owner): sign-in breakpoints and small text follow the app-wide design decisions of 2026-12-04. It retires no criterion and changes no approved R1 text; see "Revision R2".
 
@@ -239,3 +241,32 @@ The owner asked that the sign-in button stay disabled, and look disabled, while 
 - SPEC-02-AC-57 [event-driven, must, verify: browser-mock; refines FR-007] (R3, amends AC-7) WHEN both fields are valid, Enter in either field and the button shall each start exactly one login attempt.
 - SPEC-02-AC-59 [event-driven, must, verify: browser-mock; refines FR-007] (R3, amends AC-55 and AC-57) WHEN the username or password was filled by the browser or a password manager without an input event, the form shall use those values: the submit button shall be enabled within 0.5 s, and Enter in a field shall sign in at once.
 - SPEC-02-AC-58 [ubiquitous, must, verify: unit; refines FR-007] (R3) Wherever AC-40–AC-47 and the state table name `/home` as the default destination, the destination is `/coverage`. The paths `/`, `/home` and any unknown path shall lead to `/coverage` (for an anonymous user, through sign-in with the return target of AC-42).
+
+## Revision R4 (approved 2026-12-10)
+
+Owner design decisions of 2026-12-10 (D7, D8 and D10 of `docs/plans/2026-12-10-spec05-design-revision.brief.md`; boards `Login-1280-wrong-credentials` and `Login-mobile-wrong-credentials`). The R2 control sizes stay (AC-53), although those boards still draw 48 and 44 px. No change of behavior toward the API.
+
+- SPEC-02-AC-60 [ubiquitous, must, verify: browser-mock; refines FR-007] (R4) Every sign-in refusal of the table below shall be shown above the fields by the same inline message component as the inner pages use for errors (SPEC-05-AC-107, -108): `role=alert`, an 18 px icon, a title at 14/20 #172334 and a text at 13/18 #334256, a 1 px border #F5C2BD, background #FEF3F2 and radius 8 px.
+- SPEC-02-AC-61 [unwanted behavior, must, verify: browser-mock; refines FR-007] (R4, refines AC-23) IF login returns 401 `AUTHENTICATION_FAILED`, THEN the message shall have the title "Sign-in failed" and the text "Check your username and password, then try again.".
+- SPEC-02-AC-62 [unwanted behavior, must, verify: unit; refines FR-007] (R4) IF a login attempt is refused or fails, THEN the username and the password fields shall hold the typed values when the form is shown (AC-37 still clears the password after success and on leaving sign-in; neither value is written to storage or a URL, AC-20).
+- SPEC-02-AC-63 [unwanted behavior, must, verify: browser-mock; refines FR-007] (R4; OQ-R4-1) IF a sign-in attempt ends in `CSRF_INVALID`, `ACCESS_DENIED`, or a network error, 500 or 503, THEN the message shall carry the title and text of that row of the table, with the "Retry" action of AC-27 inside the message in the service-unavailable case.
+
+| Refusal | Title | Text | Today's copy in `sign-in.html` |
+| --- | --- | --- | --- |
+| Wrong username or password (decided, D10) | "Sign-in failed" | "Check your username and password, then try again." | "Sign-in failed. Check your username and password, then try again." |
+| Expired security token | "Your security token expired" | "It has been refreshed. Select Sign in to retry." | "Your security token expired. It has been refreshed. Select Sign in to retry." |
+| Access denied | "Access denied" | "Sign-in is not allowed. Contact your administrator if you need access." | "Access denied." |
+| Service unavailable | "The service is unavailable" | "Your sign-in status could not be confirmed." and "Retry" | "The service is unavailable. Your sign-in status could not be confirmed." and "Retry" |
+
+Temporary deviation from AC-52 (owner, 2026-12-10): the type scale agreed on 2026-12-04 (12/16, 14/20, 16/24, 20/28) is unchanged and 13/18 is not added to it. The 13/18 text of the shared message (AC-60) departs from it until SPEC-05 moves to the scale, which is done during the work on removing staff (CR-006); the message on sign-in is fixed in the same change.
+
+Field validation messages (AC-4, -55) and the unconfirmed sign-out state (AC-38) are not sign-in refusals and do not change. In the service-unavailable state the fields stay hidden as today, because the session is not known (AC-27); AC-62 applies when the form returns after "Retry".
+
+Open questions (none open):
+
+- OQ-R4-1 (resolved by the owner 2026-12-10): the three titles and texts of the table are accepted.
+
+| R4 criteria | Approved source | Evidence |
+| --- | --- | --- |
+| AC-60, 61, 63 | FR-007 | browser-mock (presentation only) |
+| AC-62 | FR-007 | unit |
