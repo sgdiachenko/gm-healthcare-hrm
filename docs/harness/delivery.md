@@ -15,7 +15,8 @@ Input: a slice slug or plan path, an optional resume phase, and extra owner inst
 5. **Every fix carries a test** that fails without it, or one line saying why none is possible. "Finding no longer applies" is not a done condition.
 6. **Integrate early.** Put the first live check (PostgreSQL, contract generation) in the first wave where it can run, not at the end.
 7. **Bounded loops.** Verify at most 2 rounds, review at most 3 rounds; then ask the owner. A further review round runs only for open `CRITICAL`/`WARNING` findings; `SUGGESTION`s never trigger one (Phase 5).
-8. **Small fixes here.** At most 3 files, no new module or contract change: fix in the main session and rerun the touched module's checks.
+8. **Check before you recommend.** Before proposing an alternative to a planner's proposal or an accepted decision, search accepted ADRs and approved specs for the topic and cite what you found. (Retro 2026-12-10, R3.)
+9. **Small fixes here.** At most 3 files, no new module or contract change: fix in the main session and rerun the touched module's checks.
 
 ## Agents per phase
 
@@ -41,7 +42,7 @@ Claude Code resolves the named phase agents from `.claude/agents/`. Codex resolv
 
 ## Phase 1 — Plan
 
-Run `implementation-planner` with the scope and the brief, answer its questions (execution mode included), then save the plan from `.claude/skills/hrm-delivery/templates/plan.md`: scope and IDs, decisions, owned paths, ordered steps with `done-when` and evidence mode, checks, routing with `n/a` reasons, owed checks, risks. Keep AC IDs not covered by this slice in `docs/plans/ac-map.md`. Write `<slug>.brief.md` only when agents will run (it lists the paths every agent needs). Stop for owner approval.
+Run `implementation-planner` with the scope and the brief; the brief asks for the list of criteria in scope from every source the plan relies on (the data-model spec included), and the main session compares the planner's `Not checked` with those sources before saving the plan (Retro 2026-12-10, R2). Answer its questions (execution mode included), then save the plan from `.claude/skills/hrm-delivery/templates/plan.md`: scope and IDs, decisions, owned paths, ordered steps with `done-when` and evidence mode, checks, routing with `n/a` reasons, owed checks, risks. Keep AC IDs not covered by this slice in `docs/plans/ac-map.md`. Write `<slug>.brief.md` only when agents will run (it lists the paths every agent needs). Stop for owner approval.
 
 ## Phase 2 — Implement
 
@@ -52,6 +53,8 @@ Execute only the approved steps. Single-agent: implement in the main session, lo
 ## Phase 3 — Checks
 
 Run the profile's commands for touched modules. Record in `<slug>.evidence.md` (from `.claude/skills/hrm-delivery/templates/evidence.md`): command, exit code, evidence mode, runtime (JDK, PostgreSQL image tag, browser), and what was skipped and why. For a fix, record the failing run before the fix.
+
+**UI slices: owner look first.** After the first wave that runs in the mock build, show the owner the built screen (a few minutes, mock build) and record their remarks in the evidence file before verification, review and the parity gate; a design change then costs one wave, not a verification and review round. (Retro 2026-12-10, R1.)
 
 **UI slices: visual parity gate.** When the slice changes what a user sees and a mockup exists, capture the running app (Mock and Live where both differ) at the viewports the plan names, and put each capture next to its mockup frame. List every visible difference (icons, avatars, type, spacing, states) and close or accept each one before the PR. Give the planner the mockup image paths in Phase 1 and the verifier both sets of image paths in Phase 4; a text description of a mockup is not enough. Before the PR is opened, also run a short exploratory pass in a real browser on the live seed (not a scripted assertion): a name longer than the column, autofilled fields and Enter, a fast sequence of week or department changes, keyboard only, and widths 600, 1024 and 1280. Record each probe and its result in the evidence file; a behaviour not probed there is reported as not run. (Retro 2026-12-06, R1.)
 
@@ -65,7 +68,7 @@ Route by the profile's triggers, in parallel in one message: specialist reviewer
 
 `SUGGESTION`s do not start a review round. The owner picks which to apply; the main session applies them in one pass after the last round, reruns the touched module's checks and records them in the ledger. A SUGGESTION that needs a spec change goes into the same spec revision as the round's WARNING fixes, or waits for the next slice.
 
-Anchors, not whole documents: give each agent the section headings and criterion IDs (for example `Lifecycle, item 3`, `SPEC-01-AC-459–AC-467`) its task needs, not line numbers, which move after every revision; the agent finds them by search and reads only those parts. Large documents (a spec or design doc over about 800 lines): give each reviewer full-read line ranges so that together they cover the whole file, besides each reviewer's own focus, and record the coverage (reviewer → ranges read) in the evidence file. A range no one read is a `GAP` the main session owns, not a silent hole. The reviewers' output format lives in `docs/harness/reviewers/*.md`: do not restate it in the launch prompt. Reviewers have no command access: put what they cannot compute into the brief or name its path (the contract diff against `main`, `git diff --stat`, the test-result files), so they do not report it as a gap. (Retro 2026-12-06, R4 and R6.)
+Anchors, not whole documents: give each agent the section headings and criterion IDs (for example `Lifecycle, item 3`, `SPEC-01-AC-459–AC-467`) its task needs, not line numbers, which move after every revision; the agent finds them by search and reads only those parts. Large documents (a spec or design doc over about 800 lines): give each reviewer full-read line ranges so that together they cover the whole file, besides each reviewer's own focus, and record the coverage (reviewer → ranges read) in the evidence file. A range no one read is a `GAP` the main session owns, not a silent hole. The reviewers' output format lives in `docs/harness/reviewers/*.md`: do not restate it in the launch prompt. Reviewers have no command access: put what they cannot compute into the brief or name its path (the contract diff against `main`, `git diff --stat`, the test-result files such as the surefire summaries and the outputs of the browser scripts; list these paths in every reviewer brief, Retro 2026-12-10, R4), so they do not report it as a gap. (Retro 2026-12-06, R4 and R6.)
 
 A commit made after the last review round that changes web data flow (queries, cache, cancellation, placeholder data) gets an independent review before the merge; otherwise the PR description lists it as not independently reviewed. (Retro 2026-12-06, R3.)
 
