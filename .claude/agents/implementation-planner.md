@@ -36,6 +36,7 @@ You own HOW the work is split and verified. Requirements come from `docs/product
 - ADR task (for `doc-writer`) when a dependency is added or the state, data-flow, caching, persistence or transaction approach changes; ADR stays `Proposed` until the owner accepts it.
 - Routing per profile triggers, with `n/a` reasons; owed checks with owner slice.
 - Out-of-scope IDs remain in `docs/plans/ac-map.md`.
+- List, under `## Requirements review`, the criteria in scope from every spec or ADR the plan relies on (the data-model spec included), and name in `## Not checked` each such source you did not read. (Retro 2026-12-10, R2.)
 
 ## 4. Output
 
