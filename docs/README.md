@@ -5,7 +5,7 @@ Engineering documentation for GM Healthcare HRM. Notion is the business source o
 | Need | Location | Diátaxis type |
 | --- | --- | --- |
 | Current milestone and reading paths | [Kickoff](kickoff.md) | how-to |
-| Approved requirement snapshots (FR, BR, AC) | [product/v0.2.1/](product/v0.2.1/) (feature specification), [product/v0.2/](product/v0.2/) (product scope, business rules) | reference |
+| Approved requirement snapshots (FR, BR, AC) | [product/v0.2.4/](product/v0.2.4/) (current baseline; earlier folders are history) | reference |
 | Changes to approved requirements | [Change requests](product/change-requests.md) | reference |
 | API design and agreed decisions | [API design v0.2](architecture/api-design-v0.2.md) | reference |
 | Architecture decisions | [adr/](adr/README.md) | explanation |
