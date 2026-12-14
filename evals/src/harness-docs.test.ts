@@ -116,6 +116,17 @@ describe("Codex discovery and shared reviewer instructions", () => {
     expect(read(".claude/skills/hrm-delivery/SKILL.md")).not.toContain("## Phase 1 — Plan");
   });
 
+  test.each([
+    "brainstorm", "doc-writer", "implementation-planner", "implementer",
+    "plan-verifier", "researcher", "spec-creator", "test-writer",
+  ])("%s has a current Codex phase-agent entry point", (role) => {
+    const codex = read(`.codex/agents/${role}.toml`);
+    expect(codex).toMatch(new RegExp(`^name = "${role}"$`, "m"));
+    expect(codex).toMatch(/^description = ".+"$/m);
+    expect(codex).toMatch(/^developer_instructions = """$/m);
+    expect(codex).not.toMatch(/docs\/product\/v0\.2\.[23]\/|\.Codex\//);
+  });
+
   test.each(Object.entries(REVIEWER_DOCS))("%s has one checklist and two native entry points", (role, slug) => {
     const shared = `docs/harness/reviewers/${slug}.md`;
     const claude = read(`.claude/agents/${role}.md`);
@@ -196,8 +207,11 @@ describe("project settings and SDD artifacts", () => {
     expect(read("docs/harness/delivery.md")).toContain("If `/review` is unavailable, delegate an independent general correctness review");
   });
 
-  test("acceptance map lists all 29 approved acceptance criteria", () => {
-    const rows = read("docs/plans/ac-map.md").split("\n").filter((l) => /^\| (OPT-)?AC-/.test(l));
-    expect(rows).toHaveLength(29);
+  test("acceptance map covers every approved baseline acceptance criterion", () => {
+    const ids = (path: string) => read(path).split("\n")
+      .flatMap((line) => line.match(/^\| ((?:OPT-)?AC-\d+) \|/)?.slice(1) ?? []);
+    const approved = ids("docs/product/v0.2.4/feature-specification-v0.2.4.md");
+    expect(approved).toHaveLength(36);
+    expect(ids("docs/plans/ac-map.md")).toEqual(approved);
   });
 });
