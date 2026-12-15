@@ -13,7 +13,7 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 
 | What | Path |
 | --- | --- |
-| Approved baseline | `docs/product/v0.2.4/` (feature specification, business rules and product scope; business decision source: Notion CR-006) |
+| Approved baseline | `docs/product/v0.2.4/` (feature specification, business rules and product scope; business decision source: Notion CR-006). This row is the one place that defines the current baseline for agents, skills and templates; they refer to it and do not name a version folder. When a change request issues a new snapshot folder, change this row and the pointers listed in `evals/src/harness-docs.test.ts` (baseline pointers) together |
 | Changes to approved requirements | `docs/product/change-requests.md` |
 | Technical specs | `specs/` |
 | Documentation index | `docs/README.md` |

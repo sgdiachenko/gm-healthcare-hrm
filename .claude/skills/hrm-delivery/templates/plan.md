@@ -1,7 +1,7 @@
 # Plan: <slice title>
 
 Slug: `<YYYY-MM-DD>-<slug>` · Type: design | code · Status: draft | approved | in progress | done
-Baseline: `docs/product/v0.2.3/`, `docs/product/v0.2.2/` · API design sections: <§…>
+Baseline: <the folder in the "Approved baseline" row of `docs/sdd-profile.md`> · API design sections: <§…>
 
 ## Scope
 
