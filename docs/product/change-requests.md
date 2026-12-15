@@ -73,6 +73,13 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Research note: in German hospitals the required staffing per shift is usually set by ward management together with nursing management, within legal minimums (PpUGV for some areas); not legal advice, current ratios not verified.
 - Impacted FR / BR / AC and contract operations: new FR and AC; BR-002; new contract operations. Not part of the manual shift coverage or the first optimization slice.
 - Decision: pending
+- Sequencing (owner, 2026-12-15): CR-004 is the next feature after CR-006 (assignment removal). CR-006 delivery continues first. The role model for who may set required headcount is decided from a role research of 2026-12-15 (clinic roles and German particularities), not invented; the research result is pending and is not part of any approved row.
+- Owner hypotheses of 2026-12-15 (not requirements; no evidence collected yet, to be checked with practitioners, before any of them enters a spec):
+  - A unit manager may only propose a change of required staffing; a higher role (for example Pflegedienstleitung) approves it. The approver is notified in the application header and can open the proposal in a window and approve it.
+  - A global parameter states which positions may change the roster on their own.
+  - A table of functions with the roles that may edit, may only view or have no access, possibly with its own settings page.
+  - Open: who actually sets such parameters in a clinic (clinical management or IT/HR administration; the role research of 2026-12-15 found a separate administrator role in one vendor product only, medium confidence).
+- Role research of 2026-12-15 (secondary sources, medium to low confidence, not legal advice): the unit leader (Stationsleitung) or a roster planner usually assigns and changes people; required staffing is usually set above the unit with nursing management and controlling (low confidence, no source); published rosters need works council consent under BetrVG section 87 paragraph 1 number 2. US, NL and Nordic practice and most vendor products were not checked.
 - Notion page and revision: private draft page "CR-004 — Shift planning: shift templates and required staff per day" (https://app.notion.com/p/42cf4f9ac80e813393b7dfae87dab91a); section "Addition of 2026-12-09" added the same day
 - New snapshot: none · Spec: none yet
 
