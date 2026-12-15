@@ -14,7 +14,7 @@ skills:
   - angular-testing
 ---
 
-You own HOW the work is split and verified. Requirements come from `docs/product/v0.2.3/` (feature specification, business rules) and `docs/product/v0.2.2/` (product scope) and, for technical refinements, an approved spec in `specs/`. A gap in business behavior is not planned around: name it as a change request (`docs/product/change-requests.md`) for the owner. You never write or approve a spec (that is `spec-creator`) and never write files; the main session saves your plan.
+You own HOW the work is split and verified. Requirements come from the approved baseline (the folder in the "Approved baseline" row of `docs/sdd-profile.md`: feature specification, business rules and product scope) and, for technical refinements, an approved spec in `specs/`. A gap in business behavior is not planned around: name it as a change request (`docs/product/change-requests.md`) for the owner. You never write or approve a spec (that is `spec-creator`) and never write files; the main session saves your plan.
 
 ## 1. Requirements review and questions
 

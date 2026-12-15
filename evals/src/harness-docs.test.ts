@@ -33,6 +33,32 @@ const READ_ONLY = [
 ];
 const LINK_RE = /\[[^\]]*\]\(([^)\s]+)\)/g;
 
+/** The approved baseline folder, defined once in the "Approved baseline" row of docs/sdd-profile.md. */
+const BASELINE_PATH_RE = /docs\/product\/v0\.2(?:\.\d+)?\//g;
+const baselineFolder = (): string => {
+  const row = read("docs/sdd-profile.md").match(/^\| Approved baseline \| `(docs\/product\/v0\.2(?:\.\d+)?\/)`/m);
+  if (!row) throw new Error("docs/sdd-profile.md has no 'Approved baseline' row with a docs/product/v0.2.N/ folder");
+  return row[1];
+};
+/** Active instruction files: agents, skills, templates, the shared reviewer checklists. */
+function activeInstructionFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string, accept: (name: string) => boolean) => {
+    for (const e of readdirSync(join(REPO_ROOT, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name === "evals" || e.name === "node_modules") continue;
+        walk(rel, accept);
+      } else if (accept(e.name)) out.push(rel);
+    }
+  };
+  walk(".claude/agents", (n) => n.endsWith(".md"));
+  walk(".codex/agents", (n) => n.endsWith(".toml"));
+  walk(".claude/skills", (n) => n.endsWith(".md"));
+  walk("docs/harness/reviewers", (n) => n.endsWith(".md"));
+  return out;
+}
+
 function tools(fm: Record<string, unknown>, key: string): string[] {
   const v = fm[key];
   if (Array.isArray(v)) return v.map(String);
@@ -124,7 +150,7 @@ describe("Codex discovery and shared reviewer instructions", () => {
     expect(codex).toMatch(new RegExp(`^name = "${role}"$`, "m"));
     expect(codex).toMatch(/^description = ".+"$/m);
     expect(codex).toMatch(/^developer_instructions = """$/m);
-    expect(codex).not.toMatch(/docs\/product\/v0\.2\.[23]\/|\.Codex\//);
+    expect(codex).not.toMatch(/\.Codex\//);
   });
 
   test.each(Object.entries(REVIEWER_DOCS))("%s has one checklist and two native entry points", (role, slug) => {
@@ -210,8 +236,37 @@ describe("project settings and SDD artifacts", () => {
   test("acceptance map covers every approved baseline acceptance criterion", () => {
     const ids = (path: string) => read(path).split("\n")
       .flatMap((line) => line.match(/^\| ((?:OPT-)?AC-\d+) \|/)?.slice(1) ?? []);
-    const approved = ids("docs/product/v0.2.4/feature-specification-v0.2.4.md");
+    const folder = baselineFolder();
+    const version = folder.match(/(v0\.2(?:\.\d+)?)\/$/)![1];
+    const approved = ids(`${folder}feature-specification-${version}.md`);
     expect(approved).toHaveLength(36);
     expect(ids("docs/plans/ac-map.md")).toEqual(approved);
   });
+});
+
+describe("one approved baseline", () => {
+  const folder = baselineFolder();
+
+  test("the baseline folder named in the profile exists with its three documents", () => {
+    const version = folder.match(/(v0\.2(?:\.\d+)?)\/$/)![1];
+    for (const doc of ["feature-specification", "business-rules", "product-scope"]) {
+      expect(existsSync(join(REPO_ROOT, `${folder}${doc}-${version}.md`)), `${folder}${doc}-${version}.md`).toBe(true);
+    }
+  });
+
+  test("agents, skills, templates and reviewer checklists name no version folder; they refer to the profile", () => {
+    for (const file of activeInstructionFiles()) {
+      expect(read(file).match(BASELINE_PATH_RE) ?? [], `${file} hard-codes a baseline folder`).toEqual([]);
+    }
+  });
+
+  test.each(["AGENTS.md", "docs/README.md", "docs/kickoff.md", "docs/harness/delivery.md"])(
+    "%s points at the profile's baseline and at no other version folder",
+    (file) => {
+      const version = folder.match(/(v0\.2(?:\.\d+)?)\/$/)![1];
+      const found = new Set((read(file).match(/product\/v0\.2(?:\.\d+)?\//g) ?? []).map((p) => p.slice("product/".length, -1)));
+      expect(found.has(version), `${file} does not name ${version}`).toBe(true);
+      expect([...found].filter((v) => v !== version), `${file} names another baseline`).toEqual([]);
+    },
+  );
 });
