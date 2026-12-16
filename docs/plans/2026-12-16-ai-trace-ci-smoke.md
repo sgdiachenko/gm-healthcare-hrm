@@ -1,0 +1,107 @@
+# Plan: KAN-2 AI-TRACE-01 — validate Claude Code on GitHub-hosted CI
+
+Slug: `2026-12-16-ai-trace-ci-smoke` · Type: design (CI and harness; no product code) · Status: in progress
+Baseline: the folder in the "Approved baseline" row of `docs/sdd-profile.md` (the smoke test reads it; this slice does not change it) · API design sections: n/a
+
+Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted brief of 2026-12-16). Input from root `INSIGHTS.md`, 2026-12-15 "Specification drift".
+
+## Scope
+
+- In scope: one manual workflow that runs Claude Code on a GitHub-hosted runner with the environment-scoped subscription token, reads `docs/sdd-profile.md`, returns the approved baseline as structured output, and is checked deterministically against the profile.
+- Out of scope: Notion webhooks, Jira writes, requirements synchronization, automatic post-merge traceability (the full AI-TRACE pipeline), any FR/BR/AC verdict. No approved requirement IDs apply; `docs/plans/ac-map.md` is unchanged. PR #22 and its branch are untouched.
+
+## Decisions
+
+- D1 Official action: `anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23` (tag `v1`, committed 2026-12-12). Verified by `gh api` against the upstream tag object and `base-action/action.yml` at that commit; its inputs (`claude_code_oauth_token`, `claude_args`, `prompt`, `show_full_output`, `plugins`) and `structured_output` output were read there. Owner-given reference confirmed.
+- D2 Authentication: the environment secret `CLAUDE_CODE_OAUTH_TOKEN` only, passed as the action input on that one step (not job or workflow `env`). No `anthropic_api_key`, Bedrock, Vertex or Foundry input: no paid API fallback.
+- D3 Trusted main: the lock is the `ai-trace` environment's deployment branch policy (`main` only; read with `gh api`, not changed here), together with the active `main-protection` ruleset (changes reach `main` by pull request only; no direct push, force push, deletion or bypass actor; 0 required approvals). The job `if` (`workflow_dispatch` on `refs/heads/main`) is defense in depth only: a dispatch runs the workflow file of the ref it starts from, so a branch could carry a copy without it.
+- D4 Environment selector: `workflow_dispatch` input of type `environment`, default `ai-trace`, used at job level.
+- D5 Isolation: sparse checkout of `/docs/` and `/evals/scripts/` only (cone mode off), so no `CLAUDE.md`, `.claude/` hooks or plugins load. The session also gets `--setting-sources user`, `--strict-mcp-config` with an empty MCP config, `--disable-slash-commands` and no `plugins` input.
+- D6 Tools: `--tools "Read,Glob,Grep"`, allowed as `Read(./docs/**)`, `Glob(./docs/**)`, `Grep(./docs/**)`, with `.git` denied and shell, write, network and delegation tools denied by name. Path scoping chosen because a local run showed unscoped `Read` reads `/etc/hosts`. Measured limit: the rules keep the tools out of paths outside the checkout (`/etc`, a symlink out of `docs/`, the parent directory), but not out of the rest of the checkout; a `Grep` without a path and a `Read` of a file in the checkout root succeeded. The sparse checkout holds only `docs/` and `evals/scripts/` (public repository content), `persist-credentials: false` leaves no token in `.git`, and the subscription token is only in the process environment, which the CLI refuses to read (`/proc`).
+- D7 Model and bounds: `claude-haiku-5-5`, `--max-turns 8`, job timeout 10 minutes: the task is trivial and must not burn subscription quota.
+- D8 Output: no `show_full_output`; the action prints only a sanitized summary. The execution file stays on the runner and is not uploaded. Answer shape: `baseline_path`, `revision`, `directory_exists`, enforced by `--json-schema`.
+- D9 Deterministic validation: `evals/scripts/ai-trace-smoke-check.mjs` reads the "Approved baseline" row of the profile (same row `harness-docs.test.ts` uses), compares path, revision and `directory_exists`, and checks the folder on disk; it receives the model answer through an environment variable. A final step fails if the working tree is not clean.
+- D10 Static guard: `evals/src/ai-trace-smoke.test.ts` pins these properties in `eval:static`, in the style of PR #21.
+- ADR tasks: none. No new product dependency or architecture state; the action version is recorded here and in the workflow.
+
+## Owned paths
+
+- `.github/workflows/ai-trace-smoke.yml` — new workflow
+- `.github/workflows/harness-static.yml` — trigger on the new workflow
+- `evals/scripts/ai-trace-smoke-check.mjs` — deterministic checker
+- `evals/src/ai-trace-smoke.test.ts` — static guard and checker tests
+- `docs/sdd-profile.md` — one Paths row for the smoke workflow
+- `INSIGHTS.md` — verified findings
+- `docs/plans/2026-12-16-ai-trace-ci-smoke.md` and `.evidence.md` — this slice
+
+## Steps
+
+### S1 — Verify the action and its inputs against upstream
+- files: none
+- skills: `security` (supply chain)
+- covers: D1, D2, D8
+- done-when: tag `v1` dereferences to the given commit; every input used exists in `action.yml` at that commit; the `claude_args` parser at that commit turns the workflow arguments into the intended tool lists
+- evidence: static — `gh api` reads; the upstream `parse-sdk-options.ts` run on the workflow's `claude_args`
+
+### S2 — Checker and its tests
+- files: `evals/scripts/ai-trace-smoke-check.mjs`, `evals/src/ai-trace-smoke.test.ts`
+- skills: `engineering-insights`
+- covers: D9
+- done-when: the checker accepts the real profile's baseline and rejects a stale folder, wrong revision, extra or missing key, non-boolean, missing folder and malformed JSON; changing the profile row changes the expected value
+- evidence: unit — `npm --prefix evals run eval:static`
+
+### S3 — Workflow
+- files: `.github/workflows/ai-trace-smoke.yml`, `.github/workflows/harness-static.yml`
+- skills: `security`
+- covers: D1–D8, D10
+- done-when: the static guard passes, and fails when the main guard is removed, the action pin is loosened or `show_full_output` is added
+- evidence: static — `eval:static` and a mutation run
+
+### S4 — Local Claude Code run with the same flags
+- files: none
+- covers: D5–D8
+- done-when: the CLI, started with the workflow's flags in a copy that holds only `docs/`, returns the baseline as structured output with no permission denial and no change, and refuses a read outside `docs/`
+- evidence: manual (local run, model-backed, `claude` 2.1.348; the action installs 2.1.345) — not a runner run
+
+### S5 — Docs and close
+- files: `docs/sdd-profile.md`, `INSIGHTS.md`, evidence file
+- done-when: profile row and insight added; `npm --prefix evals run typecheck` and `eval:static` pass; `pr-self-review` report written; owner reviews before merge
+- evidence: static
+
+## Checks
+
+| Check | Module | Command (from profile) | Mode | Runs in this slice |
+| --- | --- | --- | --- | --- |
+| Typecheck | harness | `npm --prefix evals run typecheck` | static | yes |
+| Static evals | harness | `npm --prefix evals run eval:static` (no model calls) | static | yes |
+| Docs links and IDs | docs | targeted `grep`; diff review | static | yes |
+| Workflow on a runner | — | `workflow_dispatch` on `main` after merge | manual | owed (see below) |
+
+## Review routing
+
+| Role | Applies | Reason / brief focus |
+| --- | --- | --- |
+| plan-verifier | n/a | No FR, BR or AC row in scope; acceptance is the owner's list in KAN-2, checked in the evidence file |
+| domain-transaction-reviewer | n/a | No scheduling rule, persistence or transaction |
+| architecture-reviewer | n/a | No contract, client, module boundary or product dependency |
+| security-reviewer | yes | Workflow permissions, secret, trigger and third-party action. Ran 2026-12-16 at the owner's request (hand-back in the evidence ledger) |
+| /code-review | n/a | No product code slice; the self-review applies the `security` skill's CI invariants |
+
+## Owed checks
+
+| AC | Missing mode | Owner slice | Reason |
+| --- | --- | --- | --- |
+| KAN-2: Claude Code runs on a GitHub-hosted runner | manual (runner) | KAN-2, after merge | GitHub lists a `workflow_dispatch` workflow only once it is on the default branch, and the `ai-trace` environment accepts `main` only, so this run cannot happen from the PR branch |
+
+## Documentation and Notion impact
+
+- Technical docs updated: `docs/sdd-profile.md` (Paths row), root `INSIGHTS.md`. Approved snapshots, ADRs, contract, `docs/kickoff.md`, `ac-map.md`: not applicable (no behavior, contract or requirement change).
+- Notion impact: status update after merge (pilot feature: smoke result, action commit, run link); no change request.
+
+## Risks and open questions
+
+- R1 First real run can fail on something a local run cannot show: the runner's Claude Code is 2.1.345 and the OAuth token may have different model access than the local login. Mitigation: it is a smoke test with a clear step-level failure; model is a one-line change.
+- R2 A repository or organization `ACTIONS_STEP_DEBUG` setting makes the action print the full transcript (read from its source). Do not enable step debugging for this workflow. Today the repository has no Actions variables and no repository-level secrets (read with `gh api`); an organization-level setting is not visible from here. After the first runner run, read the job log and summary and record that they hold no tool results.
+- R3 The repository is public and anyone with write access can dispatch the workflow; the main-only guard, the environment policy and read-only tools bound the exposure, but token usage counts against the owner's subscription.
+- R4 The static guard and the workflow can be weakened in one PR; the repository has no CODEOWNERS. `main` requires a PR but no approval (0). Owner's decision whether to add code-owner review for these three files.
+- Q1 Should the `ai-trace` environment also require a reviewer? It is the only control that stops a dispatch by another collaborator from spending the token. Not changed here (settings are the owner's).
