@@ -404,7 +404,7 @@ class RemovalSchemaTest {
     int rows = demo.queryForObject("SELECT count(*) FROM assignment", Integer.class);
     assertThat(rows).as("the seed holds assignments").isGreaterThan(0);
 
-    Databases.flyway(postgres, demoUrl, Databases.SCHEMA, Databases.SEED).load().migrate();
+    Databases.flyway(postgres, demoUrl, Databases.SCHEMA, Databases.SEED).target("7").load().migrate();
 
     assertThat(demo.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version = '007'",
         Integer.class)).isEqualTo(1);

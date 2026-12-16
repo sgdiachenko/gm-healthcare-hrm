@@ -91,7 +91,7 @@ class SeedSteppingTest {
     JdbcTemplate jdbc = Databases.owner(postgres, url);
 
     assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank", String.class))
-        .containsExactly("001", "002", "003", "004", "005", "006", "007");
+        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008");
     assertThat(count(jdbc, "SELECT count(*) FROM department")).isEqualTo(3);
     assertThat(count(jdbc, "SELECT count(*) FROM employee")).isEqualTo(108);
     assertThat(count(jdbc, "SELECT count(*) FROM employee WHERE department_id = '" + ICU + "'")).isEqualTo(96);
@@ -108,11 +108,13 @@ class SeedSteppingTest {
 
     // SPEC-01-AC-502: Cardiology week 2026-11-30 is a small week with every coverage state.
     assertThat(starting(jdbc, CARDIOLOGY, ICU_DEMO_WEEK.monday())).isEqualTo(9);
-    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + CARDIOLOGY + "'")).isEqualTo(9);
     assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + CARDIOLOGY
-        + "' AND required_headcount NOT BETWEEN 1 AND 4")).isZero();
+        + "' AND starts_at < '2026-12-07T00:00:00Z'")).isEqualTo(9);
+    assertThat(count(jdbc, "SELECT count(*) FROM shift WHERE department_id = '" + CARDIOLOGY
+        + "' AND starts_at < '2026-12-07T00:00:00Z' AND required_headcount NOT BETWEEN 1 AND 4")).isZero();
     assertThat(jdbc.queryForList("SELECT s.required_headcount - count(a.id) FROM shift s LEFT JOIN assignment a "
-        + "ON a.shift_id = s.id WHERE s.department_id = '" + CARDIOLOGY + "' GROUP BY s.id ORDER BY s.id", Integer.class))
+        + "ON a.shift_id = s.id WHERE s.department_id = '" + CARDIOLOGY + "' AND s.starts_at < '2026-12-07T00:00:00Z' "
+        + "GROUP BY s.id ORDER BY s.id", Integer.class))
         .containsExactly(0, 1, 0, 0, 2, 2, 0, 0, 0);
 
     // SPEC-01-AC-503: ICU week 2026-12-07 is populated, with filled shifts and gaps; Emergency has no shift.
@@ -124,7 +126,21 @@ class SeedSteppingTest {
     assertThat(count(jdbc, nextWeek.formatted(">"))).isPositive();
     assertThat(count(jdbc, "SELECT count(*) FROM assignment WHERE department_id = '" + ICU
         + "' AND shift_starts_at >= '2026-12-06T23:00:00Z'")).isGreaterThan(150);
-    assertThat(count(jdbc, "SELECT count(*) FROM shift")).isEqualTo(28);
+    assertThat(count(jdbc, "SELECT count(*) FROM shift")).isEqualTo(64);
+
+    // V008: ICU and Cardiology weeks 2026-12-14 and 2026-12-21 are new department-weeks, each with shifts to fill and
+    // shifts to remove from; the ICU week 2026-12-14 has gaps, the week 2026-12-21 repeats the staffing of week 2026-12-07.
+    for (UUID department : List.of(ICU, CARDIOLOGY)) {
+      for (LocalDate monday : List.of(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 21))) {
+        assertThat(starting(jdbc, department, monday)).as("shifts %s %s", department, monday).isEqualTo(9);
+      }
+    }
+    String laterIcu = "SELECT count(*) FROM shift s WHERE department_id = '" + ICU + "' AND starts_at >= '%s' AND starts_at < '%s' "
+        + "AND required_headcount %s (SELECT count(*) FROM assignment a WHERE a.shift_id = s.id)";
+    assertThat(count(jdbc, laterIcu.formatted("2026-12-13T23:00:00Z", "2026-12-20T23:00:00Z", ">"))).isPositive();
+    assertThat(count(jdbc, laterIcu.formatted("2026-12-20T23:00:00Z", "2026-12-27T23:00:00Z", "="))).isPositive();
+    assertThat(count(jdbc, "SELECT count(*) FROM assignment WHERE source = 'SEED' AND confirmed_at = '2026-12-13T12:00:00Z'"))
+        .isGreaterThan(300);
 
     List<OffsetDateTime> starts = jdbc.queryForList("SELECT starts_at FROM shift WHERE department_id = '" + ICU
         + "' AND starts_at < '2026-12-06T23:00:00Z'", OffsetDateTime.class);
