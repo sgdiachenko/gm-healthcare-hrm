@@ -5,7 +5,8 @@
  * no transcript in the public log, and a deterministic check of the model's answer.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,7 +18,7 @@ const read = (p: string) => readFileSync(join(REPO_ROOT, p), "utf8");
 const WORKFLOW = ".github/workflows/ai-trace-smoke.yml";
 const ACTION = "anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23";
 
-type Step = { name?: string; id?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, string> };
+type Step = { name?: string; id?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, string> };
 const text = read(WORKFLOW);
 // gray-matter bundles js-yaml but does not type its engines; reuse it instead of a new dependency.
 const parseYaml = (matter as unknown as { engines: { yaml: { parse(s: string): unknown } } }).engines.yaml.parse;
@@ -87,7 +88,12 @@ describe("ai-trace-smoke workflow: third-party actions and secrets", () => {
 
   test("the transcript stays out of the public log and is not uploaded", () => {
     expect(code).not.toMatch(/show_full_output/);
-    expect(code).not.toMatch(/upload-artifact|execution_file|ACTIONS_STEP_DEBUG/);
+    expect(code).not.toMatch(/upload-artifact|ACTIONS_STEP_DEBUG|ACTIONS_RUNNER_DEBUG|continue-on-error/);
+    // The execution file path is allowed in exactly one place: the failure-only diagnostic step,
+    // which hands it to a script that prints allowlisted values only.
+    const users = job.steps.filter((s) => JSON.stringify(s).includes("execution_file"));
+    expect(users.map((s) => s.run)).toEqual(["node evals/scripts/ai-trace-smoke-diagnose.mjs"]);
+    expect(code.match(/execution_file/g)).toHaveLength(2); // the `if` and the env value of that step
   });
 
   test("the model answer reaches the checker through the environment, never through script text", () => {
@@ -145,6 +151,195 @@ describe("ai-trace-smoke workflow: Claude Code is read-only and isolated", () =>
     expect(claudeStep.with?.prompt).toContain("docs/sdd-profile.md");
     expect(claudeStep.with?.prompt).toContain('"Approved baseline"');
     expect(claudeStep.with?.prompt).not.toMatch(/product\/v\d/);
+  });
+});
+
+describe("ai-trace-smoke workflow: failure-only diagnostic", () => {
+  const diag = job.steps.find((s) => s.run?.includes("ai-trace-smoke-diagnose.mjs"))!;
+  const check = job.steps.find((s) => s.run?.includes("ai-trace-smoke-check.mjs"))!;
+  const index = (s: Step) => job.steps.indexOf(s);
+
+  test("runs only after a failure and only when the action left an execution file", () => {
+    expect(diag).toBeDefined();
+    expect(diag.if).toBe("${{ failure() && steps.claude.outputs.execution_file != '' }}");
+    expect(diag.env).toEqual({ EXECUTION_FILE: "${{ steps.claude.outputs.execution_file }}" });
+  });
+
+  test("sits between the Claude step and the check, with Node available after a failure", () => {
+    expect(index(claudeStep)).toBeLessThan(index(diag));
+    expect(index(diag)).toBeLessThan(index(check));
+    const node = job.steps.find((s) => s.uses?.startsWith("actions/setup-node@"))!;
+    expect(index(node)).toBeLessThan(index(diag));
+    expect(node.if).toBe("${{ !cancelled() }}");
+  });
+
+  test("deterministic validation stays: the check runs on success only and the failed Claude step fails the job", () => {
+    expect(check.if).toBeUndefined();
+    expect(claudeStep).not.toHaveProperty("continue-on-error");
+    expect(diag).not.toHaveProperty("continue-on-error");
+    expect(code).not.toMatch(/continue-on-error/);
+  });
+
+  test("the diagnostic step gets no secret and no network-capable action", () => {
+    expect(JSON.stringify(diag)).not.toMatch(/secrets\./);
+    expect(diag.uses).toBeUndefined();
+  });
+});
+
+describe("ai-trace-smoke-diagnose: safe classification of a failed Claude Code step", () => {
+  type Diag = { class: string; fields: Record<string, string | number | boolean> };
+  type Mod = {
+    diagnose(file: string | undefined, runnerTemp: string | undefined): Diag;
+    classify(result: object | undefined): string;
+    formatLine(d: Diag): string;
+    EXECUTION_FILENAME: string;
+    CLASSES: Record<string, string>;
+  };
+  const SCRIPT = join(REPO_ROOT, "evals/scripts/ai-trace-smoke-diagnose.mjs");
+  const loaded = import(pathToFileURL(SCRIPT).href) as Promise<Mod>;
+  const dirs: string[] = [];
+  afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+  /** A runner temp directory holding an execution file with `messages`. */
+  function runnerTemp(messages: unknown, filename = "claude-execution-output.json"): { dir: string; file: string } {
+    const dir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(dir);
+    const file = join(dir, filename);
+    writeFileSync(file, typeof messages === "string" ? messages : JSON.stringify(messages));
+    return { dir, file };
+  }
+  const result = (over: object) => ({
+    type: "result", subtype: "success", is_error: true, duration_ms: 26, num_turns: 1, total_cost_usd: 0,
+    modelUsage: {}, permission_denials: [], ...over,
+  });
+  const init = { type: "system", subtype: "init", model: "claude-haiku-5-5" };
+
+  test.each([
+    // The failed run of 2026-12-16: 26 ms, one turn, no cost, no model used. The CLI answers
+    // "Not logged in" in about 25 ms when it holds no credential; a network error takes ~2 s.
+    ["no credential reached the CLI (the observed run)", result({ result: "Not logged in · Please run /login" }), "not-logged-in"],
+    ["a rejected token", result({ api_error_status: 401, duration_ms: 2100, result: "Failed to authenticate. API Error: 401 OAuth access token is invalid." }), "credentials-rejected"],
+    ["a subscription usage limit", result({ api_error_status: 429, duration_ms: 300, result: "You've hit your session limit · resets 1:10am (UTC)" }), "usage-or-rate-limit"],
+    ["a model the token cannot use", result({ api_error_status: 404, result: "There's an issue with the selected model. It may not exist or you may not have access to it." }), "model-unavailable"],
+    ["a rejected request", result({ api_error_status: 400, result: "x" }), "request-rejected"],
+    ["an overloaded service", result({ api_error_status: 529, result: "x" }), "service-unavailable"],
+    ["an error nobody has seen", result({ result: "something new" }), "unclassified-error"],
+    ["the turn limit", result({ subtype: "error_max_turns", is_error: false, num_turns: 9 }), "max-turns"],
+    ["a clean result without structured output", result({ is_error: false, num_turns: 3, total_cost_usd: 0.004, modelUsage: { "claude-haiku-5-5": {} } }), "no-structured-output"],
+    ["a clean result with structured output", result({ is_error: false, structured_output: { a: 1 } }), "completed"],
+  ])("classifies %s", async (_name, res, cls) => {
+    const { diagnose } = await loaded;
+    const { dir, file } = runnerTemp([init, res]);
+    expect(diagnose(file, dir).class).toBe(cls);
+  });
+
+  test("reads the last result message and reports only numbers, booleans and allowlisted codes", async () => {
+    const { diagnose, formatLine } = await loaded;
+    const { dir, file } = runnerTemp([init, result({ result: "Not logged in · Please run /login", terminal_reason: "api_error" })]);
+    const d = diagnose(file, dir);
+    expect(formatLine(d)).toBe(
+      "class=not-logged-in subtype=success is_error=true api_error_status=none terminal_reason=api_error num_turns=1 duration_ms=26 cost_usd=0 models_used=0 permission_denials=0 structured_output=false",
+    );
+  });
+
+  test("a missing result message is reported, not guessed", async () => {
+    const { diagnose } = await loaded;
+    const { dir, file } = runnerTemp([init]);
+    expect(diagnose(file, dir).class).toBe("no-result-message");
+  });
+
+  test.each([
+    ["undefined path", undefined, "missing"],
+    ["a path outside the runner temp directory", "/etc/hosts", "outside-runner-temp"],
+    ["a different file name in the temp directory", "other.json", "outside-runner-temp"],
+  ])("refuses %s", async (_name, path, reason) => {
+    const { diagnose } = await loaded;
+    const { dir } = runnerTemp([init]);
+    const file = path === undefined ? undefined : path.startsWith("/") ? path : join(dir, path);
+    const d = diagnose(file, dir);
+    expect(d.class).toBe("execution-file-unusable");
+    expect(d.fields.reason).toBe(reason);
+  });
+
+  test.each([
+    ["JSON that is not an array", '{"type":"result"}', "not-an-array"],
+    ["text that is not JSON", "not json", "unreadable"],
+  ])("refuses %s", async (_name, body, reason) => {
+    const { diagnose } = await loaded;
+    const { dir, file } = runnerTemp(body);
+    expect(diagnose(file, dir).fields.reason).toBe(reason);
+  });
+
+  test("a missing file and a missing runner temp directory are reported", async () => {
+    const { diagnose, EXECUTION_FILENAME } = await loaded;
+    const dir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(dir);
+    expect(diagnose(join(dir, EXECUTION_FILENAME), dir).fields.reason).toBe("unreadable");
+    expect(diagnose(join(dir, EXECUTION_FILENAME), undefined).fields.reason).toBe("missing");
+  });
+
+  test("nothing the model, a tool or a server wrote reaches the output", async () => {
+    const { diagnose, formatLine } = await loaded;
+    const canary = "canary-leak-sk-ant-oat01-abc123";
+    const messages = [
+      { type: "system", subtype: "init", model: canary, session_id: canary },
+      { type: "assistant", message: { content: [{ type: "text", text: canary }, { type: "tool_use", name: canary, input: { file_path: canary } }] } },
+      { type: "user", message: { content: [{ type: "tool_result", content: canary }] } },
+      result({
+        subtype: canary, result: `Failed to authenticate. ${canary}`, api_error_status: canary, terminal_reason: canary,
+        num_turns: canary, duration_ms: canary, total_cost_usd: canary, modelUsage: { [canary]: {} },
+        permission_denials: [canary], errors: [canary], structured_output: canary,
+      }),
+    ];
+    const { dir, file } = runnerTemp(messages);
+    const d = diagnose(file, dir);
+    const printed = `${formatLine(d)}\n${JSON.stringify(d)}`;
+    expect(printed).not.toMatch(/canary|sk-ant|abc123/);
+    expect(formatLine(d)).toMatch(/^[a-z0-9_=. -]+$/);
+    expect(d.class).toBe("credentials-rejected");
+    expect(d.fields).toMatchObject({ subtype: "other", api_error_status: "other", terminal_reason: "other", num_turns: 0, models_used: 1 });
+  });
+
+  test("numbers are clamped so a hostile file cannot print a huge or odd value", async () => {
+    const { diagnose, formatLine } = await loaded;
+    const { dir, file } = runnerTemp([result({ num_turns: 1e12, duration_ms: -5, total_cost_usd: 1e12, result: "x" })]);
+    const line = formatLine(diagnose(file, dir));
+    expect(line).toContain("num_turns=1000 duration_ms=0 cost_usd=1000");
+  });
+
+  test("the unsafe-output guard replaces a line that leaves the safe alphabet", async () => {
+    const { formatLine } = await loaded;
+    expect(formatLine({ class: "x", fields: { reason: "[a](http://e.example)" } })).toBe("class=unclassified-error reason=unsafe-output");
+  });
+
+  test("every class has a fixed hint, and no hint quotes a value", async () => {
+    const { CLASSES } = await loaded;
+    expect(Object.keys(CLASSES).length).toBeGreaterThanOrEqual(13);
+    for (const [name, hint] of Object.entries(CLASSES)) expect(hint, name).toMatch(/^[A-Z].*[.]$/);
+  });
+
+  test("the CLI prints the class line, writes the job summary, never the transcript, and exits 0", async () => {
+    const canary = "canary-transcript-sk-ant-oat01-abc123";
+    const { dir, file } = runnerTemp([init, { type: "assistant", message: { content: [{ type: "text", text: canary }] } }, result({ result: "Not logged in · Please run /login" })]);
+    const summary = join(dir, "summary.md");
+    const out = execFileSync("node", [SCRIPT], { env: { PATH: process.env.PATH, EXECUTION_FILE: file, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: summary }, encoding: "utf8" });
+    expect(out).toContain("ai-trace-smoke diagnostic: class=not-logged-in");
+    const written = readFileSync(summary, "utf8");
+    expect(written).toContain("Class: `not-logged-in`");
+    expect(out + written).not.toMatch(/canary|sk-ant|abc123/);
+  });
+
+  test("the CLI still exits 0 when the file cannot be used", () => {
+    const out = execFileSync("node", [SCRIPT], { env: { PATH: process.env.PATH, EXECUTION_FILE: "/etc/hosts", RUNNER_TEMP: tmpdir() }, encoding: "utf8" });
+    expect(out).toContain("class=execution-file-unusable reason=outside-runner-temp");
+  });
+
+  test("a symlink named like the execution file is refused, not followed", async () => {
+    const { diagnose, EXECUTION_FILENAME } = await loaded;
+    const { dir } = runnerTemp([init, result({ result: "x" })], "elsewhere.json");
+    symlinkSync(join(dir, "elsewhere.json"), join(dir, EXECUTION_FILENAME));
+    expect(diagnose(join(dir, EXECUTION_FILENAME), dir).fields.reason).toBe("not-a-regular-file");
+    expect(diagnose(join(tmpdir(), "..", EXECUTION_FILENAME), dir).fields.reason).toBe("outside-runner-temp");
   });
 });
 

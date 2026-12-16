@@ -85,11 +85,26 @@ jobs:
                - revision: the version label contained in that folder name
                - directory_exists: true only if Glob found the folder
 
-      # The model answer is data: compare it with the profile and the file system.
-      # The value goes through the environment, never into the script text.
+      # Node for the scripts below. It also runs after a failed Claude step, which is when the
+      # diagnostic needs it.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: ${{ !cancelled() }}
         with:
           node-version: 24
+
+      # Failure only. The 2026-12-16 run failed with `subtype: success, is_error: true` and the
+      # action hides the reason. The script reads the execution file on the runner and prints a
+      # class plus numbers and allowlisted codes only: never the transcript, never the error text.
+      # The file is not uploaded. The step cannot turn a failure into a pass: the Claude step has
+      # already failed the job, and the script always exits 0.
+      - name: Diagnose the failed Claude Code step (class and safe numbers only)
+        if: ${{ failure() && steps.claude.outputs.execution_file != '' }}
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: node evals/scripts/ai-trace-smoke-diagnose.mjs
+
+      # The model answer is data: compare it with the profile and the file system.
+      # The value goes through the environment, never into the script text.
       - name: Check the answer against docs/sdd-profile.md
         env:
           STRUCTURED_OUTPUT: ${{ steps.claude.outputs.structured_output }}

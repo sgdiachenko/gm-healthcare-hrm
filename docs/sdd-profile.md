@@ -26,7 +26,7 @@ Project profile for the GM Healthcare HRM harness. The [HRM delivery workflow](h
 | Spring Boot API | `services/core-api/` |
 | Flyway migrations | `services/core-api/src/main/resources/db/migration/`; demo seed in `db/seed/` |
 | Local PostgreSQL | `compose.yaml`, service `postgres`, named volume `hrm-pgdata`; `demo` profile has `hrm-demo-pgdata` |
-| Claude Code CI smoke (KAN-2) | `.github/workflows/ai-trace-smoke.yml` (manual dispatch, `main` only, environment-scoped subscription token, read-only tools); deterministic checker `evals/scripts/ai-trace-smoke-check.mjs`; static guard `evals/src/ai-trace-smoke.test.ts`; plan `docs/plans/2026-12-16-ai-trace-ci-smoke.md`. Not a product check: the runner run is manual and owed until the workflow is on `main` |
+| Claude Code CI smoke (KAN-2) | `.github/workflows/ai-trace-smoke.yml` (manual dispatch, `main` only, environment-scoped subscription token, read-only tools); deterministic checker `evals/scripts/ai-trace-smoke-check.mjs`; failure-only diagnostic `evals/scripts/ai-trace-smoke-diagnose.mjs`; static guard `evals/src/ai-trace-smoke.test.ts`; plan `docs/plans/2026-12-16-ai-trace-ci-smoke.md`. Not a product check: the runner run is manual and owed until the workflow is on `main` |
 | Browser acceptance | `apps/web/scripts/browser-mock-smoke.mjs`, `browser-mock-a11y.mjs`, `browser-mock-errors.mjs`, `browser-live-auth.mjs`, `coverage/{acceptance,volume,shell,confirm,mock,live,confirm-live}.mjs` |
 
 ## Stack versions

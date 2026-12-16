@@ -1,6 +1,6 @@
 # Plan: KAN-2 AI-TRACE-01 — validate Claude Code on GitHub-hosted CI
 
-Slug: `2026-12-16-ai-trace-ci-smoke` · Type: design (CI and harness; no product code) · Status: in progress
+Slug: `2026-12-16-ai-trace-ci-smoke` · Type: design (CI and harness; no product code) · Status: follow-up 1 in review (PR #23 merged; the first hosted run failed, see Follow-up 1)
 Baseline: the folder in the "Approved baseline" row of `docs/sdd-profile.md` (the smoke test reads it; this slice does not change it) · API design sections: n/a
 
 Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted brief of 2026-12-16). Input from root `INSIGHTS.md`, 2026-12-15 "Specification drift".
@@ -22,6 +22,7 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 - D8 Output: no `show_full_output`; the action prints only a sanitized summary. The execution file stays on the runner and is not uploaded. Answer shape: `baseline_path`, `revision`, `directory_exists`, enforced by `--json-schema`.
 - D9 Deterministic validation: `evals/scripts/ai-trace-smoke-check.mjs` reads the "Approved baseline" row of the profile (same row `harness-docs.test.ts` uses), compares path, revision and `directory_exists`, and checks the folder on disk; it receives the model answer through an environment variable. A final step fails if the working tree is not clean.
 - D10 Static guard: `evals/src/ai-trace-smoke.test.ts` pins these properties in `eval:static`, in the style of PR #21.
+- D11 (follow-up 1) Failure-only diagnostic: after a failed Claude step, `evals/scripts/ai-trace-smoke-diagnose.mjs` reads the action's `execution_file` on the runner and prints one line: a class from a fixed list plus numbers, booleans and allowlisted codes (`subtype`, `api_error_status`, `terminal_reason`). The free-text `result` only selects the class and is never printed; the file is not uploaded; the script always exits 0. It does not replace D9: the check step still runs on success only, and the failed Claude step still fails the job. Alternatives rejected: `show_full_output` or step debugging (print the transcript); `upload-artifact` (artifacts of a public repository are readable by anyone); printing the error text (server-written free text); a pre-flight step that receives the secret (a second place the token is exposed).
 - ADR tasks: none. No new product dependency or architecture state; the action version is recorded here and in the workflow.
 
 ## Owned paths
@@ -29,6 +30,7 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 - `.github/workflows/ai-trace-smoke.yml` — new workflow
 - `.github/workflows/harness-static.yml` — trigger on the new workflow
 - `evals/scripts/ai-trace-smoke-check.mjs` — deterministic checker
+- `evals/scripts/ai-trace-smoke-diagnose.mjs` — failure-only diagnostic (follow-up 1)
 - `evals/src/ai-trace-smoke.test.ts` — static guard and checker tests
 - `docs/sdd-profile.md` — one Paths row for the smoke workflow
 - `INSIGHTS.md` — verified findings
@@ -68,6 +70,33 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 - done-when: profile row and insight added; `npm --prefix evals run typecheck` and `eval:static` pass; `pr-self-review` report written; owner reviews before merge
 - evidence: static
 
+## Follow-up 1 — the first hosted run failed (2026-12-16)
+
+Run `https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/49881687617` (workflow `ai-trace-smoke`, `main` at `dd1913f`, Claude Code 2.1.345, Agent SDK 0.3.337): the Claude step failed after 26 ms with `subtype: success`, `is_error: true`, 1 turn, `total_cost_usd: 0`, empty `modelUsage`, 0 permission denials; the action then raised "`--json-schema` was provided but Claude did not return structured_output".
+
+Finding (evidence #12–#19): the structured-output message is a consequence, not the cause. The result carried no model call at all. A 26 ms answer is what Claude Code 2.1.345 gives **locally when it holds no usable credential** (`Not logged in · Please run /login`, 8–27 ms in reproductions). Every network failure takes a round trip (about 2 s here for a rejected token; 220–580 ms in third-party reports of usage limits), and a working login with the same flags, model and schema succeeds. The result text and `api_error_status` are not in the public log, so this is inference from the signature, not a direct reading; the diagnostic below exists to read it on the next run.
+
+| Hypothesis | Verdict | Why |
+| --- | --- | --- |
+| Structured output (`--json-schema`) incompatibility | ruled out | Same flags, schema and model succeed locally on 2.1.345; the schema error is raised after any failed result |
+| Subscription usage limit (upstream issue 1720, 429) | unlikely | Needs a network round trip; 26 ms is below any round trip seen. Not excluded by a direct reading |
+| Rejected or expired token (401) | unlikely | Same reason; reproduced at about 2.1 s with `api_error_status` 401 |
+| Model `claude-haiku-5-5` unavailable (404) | unlikely | Same reason; the model works with a login on the same CLI |
+| `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, the empty variables the action sets, `--setting-sources user`, SDK launch path | ruled out | Each reproduced locally with a fake token: they reach the network (401), none gives 26 ms |
+| No credential reached the CLI (the secret value is blank-like, mis-pasted or otherwise unusable) | **leading** | Only state that reproduces the 26 ms signature. The secret is non-empty to the action (it passed the action's own check and is masked in the log), so the stored value itself is the suspect. Not verifiable from the repository: secret values cannot be read |
+
+Corrective change (smallest): the repository change is observability only: the failure-only diagnostic (D11), `setup-node` made to run after a failure, and regression tests. The flags, model, schema, permissions, environment protection and tool restrictions are unchanged. The fix for the leading hypothesis is the owner's: re-create `CLAUDE_CODE_OAUTH_TOKEN` in the `ai-trace` environment from a fresh `claude setup-token`, then dispatch again.
+
+### F1-S1 — Diagnose from the logs, the action source and local reproductions
+- files: none; done-when: hypotheses table above filled from evidence; evidence: manual + static (#12–#17)
+### F1-S2 — Diagnostic script
+- files: `evals/scripts/ai-trace-smoke-diagnose.mjs`; done-when: classes, allowlists, path and symlink guard, clamped numbers, always exit 0; evidence: unit (#18)
+### F1-S3 — Workflow and guard
+- files: `.github/workflows/ai-trace-smoke.yml`, `evals/src/ai-trace-smoke.test.ts`; done-when: step runs on failure only, no secret, no upload, check step unchanged, `continue-on-error` absent; evidence: static (#18, mutations #19)
+### F1-S4 — Docs
+- files: plan, evidence, root `INSIGHTS.md`, `docs/sdd-profile.md` row; evidence: static
+
+
 ## Checks
 
 | Check | Module | Command (from profile) | Mode | Runs in this slice |
@@ -91,7 +120,7 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 
 | AC | Missing mode | Owner slice | Reason |
 | --- | --- | --- | --- |
-| KAN-2: Claude Code runs on a GitHub-hosted runner | manual (runner) | KAN-2, after merge | GitHub lists a `workflow_dispatch` workflow only once it is on the default branch, and the `ai-trace` environment accepts `main` only, so this run cannot happen from the PR branch |
+| KAN-2: Claude Code runs on a GitHub-hosted runner | manual (runner) | KAN-2 follow-up 1 | First run failed (see Follow-up 1). Next run: after this follow-up is merged and the owner has re-created the secret; a dispatch runs from `main` only |
 
 ## Documentation and Notion impact
 
@@ -100,8 +129,10 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 
 ## Risks and open questions
 
-- R1 First real run can fail on something a local run cannot show: the runner's Claude Code is 2.1.345 and the OAuth token may have different model access than the local login. Mitigation: it is a smoke test with a clear step-level failure; model is a one-line change.
+- R1 (realized 2026-12-16) First real run can fail on something a local run cannot show: the runner's Claude Code is 2.1.345 and the OAuth token may have different model access than the local login. Mitigation: it is a smoke test with a clear step-level failure; model is a one-line change.
 - R2 A repository or organization `ACTIONS_STEP_DEBUG` setting makes the action print the full transcript (read from its source). Do not enable step debugging for this workflow. Today the repository has no Actions variables and no repository-level secrets (read with `gh api`); an organization-level setting is not visible from here. After the first runner run, read the job log and summary and record that they hold no tool results.
 - R3 The repository is public and anyone with write access can dispatch the workflow; the main-only guard, the environment policy and read-only tools bound the exposure, but token usage counts against the owner's subscription.
 - R4 The static guard and the workflow can be weakened in one PR; the repository has no CODEOWNERS. `main` requires a PR but no approval (0). Owner's decision whether to add code-owner review for these three files.
 - Q1 Should the `ai-trace` environment also require a reviewer? It is the only control that stops a dispatch by another collaborator from spending the token. Not changed here (settings are the owner's).
+- R5 The leading cause (an unusable secret value) is inferred from the failure signature, not read: the action hides the error text. If the next run's diagnostic names another class, the table in Follow-up 1 is updated, not the flags guessed at.
+- R6 The diagnostic reads a file that holds the full transcript. It stays on the runner and prints allowlisted values only; the tests plant canary strings in every free-text field to keep it so. Any future change to the script needs the same review as the workflow.
