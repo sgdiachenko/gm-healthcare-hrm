@@ -6,6 +6,7 @@ on:
       - ".claude/**"
       - ".agents/**"
       - ".codex/**"
+      - ".github/workflows/ai-trace-smoke.yml"
       - ".github/workflows/harness-static.yml"
       - "AGENTS.md"
       - "contracts/**"

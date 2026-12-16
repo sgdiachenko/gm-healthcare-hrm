@@ -1,0 +1,106 @@
+name: ai-trace-smoke
+
+# KAN-2 / AI-TRACE-01: prove that Claude Code runs on a GitHub-hosted runner with the
+# subscription token stored in a GitHub Environment. An infrastructure smoke test only:
+# it reads docs/sdd-profile.md and returns the approved baseline. Plan:
+# docs/plans/2026-12-16-ai-trace-ci-smoke.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub Environment that holds CLAUDE_CODE_OAUTH_TOKEN
+        type: environment
+        required: true
+        default: ai-trace
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-trace-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    # Trusted main only. This `if` is defense in depth: a dispatch runs the workflow file of the
+    # ref it was started from, so a branch could carry a copy without it. The lock is the
+    # environment's deployment branch policy (main only), and main takes changes by pull request
+    # only (ruleset main-protection).
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+    steps:
+      # Only the docs and the checker are checked out: no CLAUDE.md, no .claude/ hooks or
+      # plugins and no other module can steer the session.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /docs/
+            /evals/scripts/
+          sparse-checkout-cone-mode: false
+
+      # Official Claude Code Base Action, release v1 (commit verified against
+      # anthropics/claude-code-action tag v1, 2026-12-12).
+      # Subscription token only: no anthropic_api_key, no Bedrock, Vertex or Foundry input.
+      # No show_full_output: the transcript stays out of the public log. The execution file stays
+      # on the runner and is not uploaded.
+      - name: Ask Claude Code for the approved baseline
+        id: claude
+        uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        env:
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Read-only inspection: only Read, Glob and Grep exist. The allow rules keep them out of
+          # paths outside the checkout (a read of /etc, a symlink out of docs/ and a parent
+          # directory were refused in local runs); inside the checkout the tools can still see
+          # the sparse files, which are public repository content, and .git is denied. Every
+          # other tool is denied by name. No MCP server (strict, empty config), no repository
+          # settings, no slash commands or skills, no plugins (none are listed).
+          claude_args: |
+            --disable-slash-commands
+            --strict-mcp-config
+            --mcp-config '{"mcpServers":{}}'
+            --setting-sources user
+            --model claude-haiku-5-5
+            --max-turns 8
+            --tools "Read,Glob,Grep"
+            --allowedTools "Read(./docs/**)" "Glob(./docs/**)" "Grep(./docs/**)"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Agent,TodoWrite,Skill,SlashCommand" "Read(./.git/**)" "Grep(./.git/**)" "Glob(./.git/**)"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["baseline_path","revision","directory_exists"],"properties":{"baseline_path":{"type":"string"},"revision":{"type":"string"},"directory_exists":{"type":"boolean"}}}'
+          prompt: |
+            This is a read-only smoke test. You may only read files. Do not change anything.
+
+            1. Read docs/sdd-profile.md.
+            2. In its Paths table, find the row named "Approved baseline" and take the snapshot
+               folder that row names. Use no other file to decide which folder is current.
+            3. Use Glob to confirm that the folder exists in the repository.
+            4. Answer only through the structured output:
+               - baseline_path: the folder path exactly as the profile writes it, with the trailing slash
+               - revision: the version label contained in that folder name
+               - directory_exists: true only if Glob found the folder
+
+      # The model answer is data: compare it with the profile and the file system.
+      # The value goes through the environment, never into the script text.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      - name: Check the answer against docs/sdd-profile.md
+        env:
+          STRUCTURED_OUTPUT: ${{ steps.claude.outputs.structured_output }}
+        run: node evals/scripts/ai-trace-smoke-check.mjs
+
+      - name: Check that the repository is unchanged
+        if: ${{ !cancelled() }}
+        run: |
+          changes="$(git status --porcelain --untracked-files=all)"
+          if [ -n "$changes" ]; then
+            echo "Claude Code changed the working tree:"
+            echo "$changes"
+            exit 1
+          fi
