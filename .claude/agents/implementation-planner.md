@@ -37,6 +37,7 @@ You own HOW the work is split and verified. Requirements come from the approved 
 - Routing per profile triggers, with `n/a` reasons; owed checks with owner slice.
 - Out-of-scope IDs remain in `docs/plans/ac-map.md`.
 - List, under `## Requirements review`, the criteria in scope from every spec or ADR the plan relies on (the data-model spec included), and name in `## Not checked` each such source you did not read. (Retro 2026-12-10, R2.)
+- When a rule depends on "now" (start-time or deadline), list under risks the demo seed dates against the system clock and how a live run gets a future shift; order a seed step before the live check. (Retro 2026-12-16, R2.)
 
 ## 4. Output
 
