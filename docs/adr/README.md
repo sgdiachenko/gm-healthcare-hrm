@@ -35,3 +35,4 @@ Requirements: <FR/BR/AC IDs> · Sources: <API design sections, docs>
 | [0009](0009-shell-and-sign-in-revisions.md) | Shell and sign-in revisions | Accepted |
 | [0010](0010-keep-the-last-read-week-on-screen.md) | Keep the last read week on screen while the next one loads | Accepted |
 | [0011](0011-post-write-cache-update.md) | Post-write cache update and refetch after a confirmed assignment | Proposed |
+| [0012](0012-assignment-removal-active-flag.md) | Assignment removal by active-flag columns with partial uniqueness and overlap guards | Accepted |

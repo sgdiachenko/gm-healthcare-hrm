@@ -114,7 +114,7 @@ Removed from the canvas on 2026-12-04 and kept as assets (board sources, not ima
 
 ## Assignment confirmation design frames (SPEC-05, frozen 2026-12-09, redrawn 2026-12-10)
 
-Boards `confirm-*.dc.html` on the canvas page "SPEC-05 · Confirmation": the 14 frames of the SPEC-05 frame list, two added in review (`confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`) and `confirm-1280-shift-not-available`, added on 2026-12-10 for the warning notification of SPEC-04-AC-119 (revision 13). Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
+Boards `confirm-*.dc.html` on the canvas page "Shift Coverage - Add Assignment" (renamed 2026-12-15 from "SPEC-05 · Confirmation"): the 14 frames of the SPEC-05 frame list, two added in review (`confirm-1280-conflict-ineligible` and `confirm-1280-failure-no-access`) and `confirm-1280-shift-not-available`, added on 2026-12-10 for the warning notification of SPEC-04-AC-119 (revision 13). Captured at 1× without discussion markers. The decisions behind them are on the notes under each board, marked "Узгоджено". The shared parts (message, notification, busy layer, support reference, window) are on the "Feedback" board of the Components page; the notification style options board on the SPEC-05 page is discussion only.
 
 Redrawn and recaptured 2026-12-10 after the owner's decisions on the panel: the chosen candidate's card opens (an accordion driven by the radio choice) and holds one line, "If confirmed, this shift 2 / 3 → 3 / 3", and the actions "Clear choice" (text with icon) and "Review assignment" (primary) in one row, each half the width with its label centred; the employee's hours and balance are not repeated because the card already shows them, and the block pinned to the bottom of the panel is gone. Every button, in the panel and in the window, is 32 px high like every control from 600 CSS px (SPEC-03 R2), in place of the 44 × 44 of SPEC-05-AC-76; the window on the "Feedback" board of the Components page follows. When to use a primary, secondary, outlined primary, text-with-icon or icon-only button is the "Which button" rule on the "Controls" board of the Components page. The page behind the window was taken from the built SPEC-04 screen in browser-mock mode, so its headings, tile labels, name lists and panel lines are the shipped ones; the windows and notifications were not changed.
 
@@ -139,3 +139,33 @@ The 2026-12-09 captures stay on the canvas as assets and are superseded; their i
 | `confirm-768-review.png` | `4c9b41d1a38ca9ead5631dacf5e0d895` | `87d81d700de3` |
 | `confirm-768-conflict-changed.png` | `932b8b5dbc13eac00f38387b746a3679` | `ae84ce0251ab` |
 | `confirm-640-review-long-names.png` | `20950e9accf0b113d4f8b745fe2d725e` | `63b2d217773d` |
+
+## Assignment removal design frames (SPEC-06, drawn 2026-12-15, not yet frozen)
+
+Boards `remove-1280-*.dc.html` on the canvas page "Shift Coverage - Remove Assignment" of the private canvas (canvas artifact "GM HWM — Login v0.6"). They are board sources, not images (no screenshots in the repository). PNG captures and their asset ids are added when the owner freezes the frames at the spec approval; until then the board source is the reference and the checksum is that of the board file as published on 2026-12-15.
+
+Owner decisions that shape the frames (SPEC-06 R10, 2026-12-15): removal works like adding (each Assigned entry is a card in one radio group, the chosen card opens an impact card); every confirming action uses the one primary colour; the reason is a selector with an asterisk on its label and, in required mode, a hint under it and a disabled confirming button until a reason is chosen; the card shows one line ("If removed, this shift 24 / 36 → 23 / 36") and the window shows the full Before / After table; the window title is "Review removal" and the confirming label "Confirm removal".
+
+| Name | sha256 of the board source (first 12) | State |
+| --- | --- | --- |
+| `remove-1280-assigned-row` | `689b08344f40` | Assigned entries as a radio list, none chosen |
+| `remove-1280-panel-open` | `9e2c4e159653` | one entry chosen, impact card open |
+| `remove-1280-panel-focus` | `1a16bf858994` | keyboard focus on the card action |
+| `remove-1280-review` | `0f29e0c470b0` | window, required mode, no reason chosen (hint, confirm disabled) |
+| `remove-1280-review-select-open` | `0613cd083270` | reason selector open, three working labels |
+| `remove-1280-sending` | `f79c44e647d5` | window locked, busy layer |
+| `remove-1280-unknown-checking` | `26d680fb5a47` | unknown outcome, checking, slow notice |
+| `remove-1280-unknown-notfound` | `203e549019c0` | unknown outcome, removal not found, Try again |
+| `remove-1280-conflict-changed` | `1a3eadc2366c` | version conflict, figures marked Updated, reason kept, page behind refreshed |
+| `remove-1280-already-removed` | `32338e607611` | person no longer assigned, informational, list behind already without the person |
+| `remove-1280-shift-started` | `91e8bf3ea0e9` | 409 SHIFT_STARTED, red message, Close |
+| `remove-1280-figures-not-updated` | `5be22759d406` | refetch after conflict failed, no table, Try again |
+| `remove-1280-failure-support-ref` | `668a1b65a372` | 500 or 503 with support reference |
+| `remove-1280-failure-no-access` | `456d9551317a` | 403 while the window was open, access restricted |
+| `remove-1280-success` | `026b945291a0` | notification, entry gone, figures updated, focus on the Assigned tab |
+| `remove-1280-assigned-empty` | `092191b244f2` | last person removed, "Nobody is assigned yet" |
+| `remove-1280-not-available` | `3e7513362529` | 404, warning notification |
+
+Parity gate of CR-006 (2026-12-15, slice plan S12; captures not committed): the 17 board sources were rendered at 1280 x 800 and put next to the running app (intercepted build, same viewport). Differences found and closed: the reason selector's chevron now points up while the list is open; the empty Assigned tab now draws the free-slots row ("N free slots", "View candidates") with "Nobody is assigned yet" below it, centred (this replaces the text inside the row that SPEC-04-AC-365 described). Differences accepted: the sample data (names, counts and hours differ from the drawn 24 / 36 example); the "Shifts with gaps" row, shown by rule where a shift's gap goes from 0 to 1 and not drawn; the calendar title ("Weekly shift plan", with the department line in the panel header) and the header logo, which the boards draw with older SPEC-04 and shell values and which this slice does not change; the open list sits above the field when there is no room below (drawn only for the room case). Compared by eye: remove-1280-review, review-select-open, conflict-changed, failure-support-ref, success, assigned-empty; the other 11 frames by their named computed-style assertions in `scripts/coverage/remove.mjs` (not side by side in this pass). The 1024, 768 and 640 widths follow the SPEC-05 frames by measurement (`remove.mjs`, AC-131, AC-132), not by side-by-side images. Exploratory pass on the live seed is in the evidence file.
+
+Not drawn on purpose (owner decision 2026-12-15): the window at 1024, 768 and 640 and the Sunday-night case. The removal window is the same component as the SPEC-05 window and keeps its layout, so these widths are covered by `confirm-1024-review`, `confirm-768-review`, `confirm-768-conflict-changed`, `confirm-640-review-long-names` and `confirm-1280-review-zero-balance`, and by a SPEC-06 criterion that the removal window follows them. The chosen card in the 1024 and 768 drawer follows the SPEC-05 candidate card. `remove-1280-review-optional` (optional reason mode) waits for the approval of CR-007.

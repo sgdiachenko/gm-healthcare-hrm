@@ -2,7 +2,7 @@
 openapi: 3.1.1
 info:
   title: GM Healthcare HRM API
-  version: 1.1.2
+  version: 1.2.0
   summary: Shift coverage and schedule optimization for a fictional German healthcare network. Synthetic data only.
   description: |-
     Contract-first source for the generated Angular client, the Spring Boot API and the labelled mock (ADR-0001, ADR-0004).
@@ -13,6 +13,7 @@ info:
     - Errors are RFC 9457 `application/problem+json` with a stable `code` and a `traceId`; each error response lists its codes in `x-hrm-problem-codes`.
     - Optional members are omitted, never `null`. Instants are UTC RFC 3339; Berlin calendar weeks start on Monday.
     - Every response carries `Cache-Control: no-store`.
+    - Version 1.2.0 (CR-006) is a minor step that adds `removeAssignment`, `assignmentId` on `AssignedEmployee` and `removedAt` on the `getAssignment` body, and one problem code, `SHIFT_STARTED`. The new code is breaking for a client that validates `code` against a closed enumeration of the earlier codes (the generated zod schema does): it must be regenerated with this contract. The owner accepted this as a minor step because the web app is built from the same release (SPEC-06 R8, 2026-12-14).
     - Examples share one synthetic ID set and follow the approved ICU fixture, but they illustrate independent snapshots, not one timeline; they are not test evidence.
     - ICU employee, shift, candidate and workload examples under `examples/icu/` are generated from `fixtures/icu-demo/` (`npm run fixtures`); do not edit them by hand.
     - A shift, its planned minutes and its weekly limit test belong to the Berlin week in which the shift starts (BR-010); nothing is prorated or split.
@@ -282,6 +283,8 @@ paths:
                   $ref: "#/components/examples/ShiftsIcuWeekShiftFull"
                 icuWeekShiftChanged:
                   $ref: "#/components/examples/ShiftsIcuWeekShiftChanged"
+                icuWeekAfterRemoval:
+                  $ref: "#/components/examples/ShiftsIcuWeekAfterRemoval"
                 icuWeekCandidateIneligible:
                   $ref: "#/components/examples/ShiftsIcuWeekCandidateIneligible"
         "400":
@@ -354,6 +357,8 @@ paths:
                   $ref: "#/components/examples/CandidatesIcuNightShiftFull"
                 icuNightShiftChanged:
                   $ref: "#/components/examples/CandidatesIcuNightShiftChanged"
+                icuNightAfterRemoval:
+                  $ref: "#/components/examples/CandidatesIcuNightAfterRemoval"
                 icuNightCandidateIneligible:
                   $ref: "#/components/examples/CandidatesIcuNightCandidateIneligible"
         "400":
@@ -508,7 +513,7 @@ paths:
       tags:
         - Scheduling
       summary: Read a committed assignment
-      description: Reconciles an unknown outcome. 200 proves the receipt exists. 404 only means "not currently found" (the write may still be in flight); it is not proof of failure.
+      description: Reconciles an unknown outcome of a confirmation or a removal. 200 proves the receipt exists; `removedAt` is present only when the assignment has been removed (an exact removal replay and a lost removal response are reconciled with it). 404 only means "not currently found" (the write may still be in flight); it is not proof of failure.
       security:
         - sessionCookie: []
       parameters:
@@ -529,6 +534,8 @@ paths:
               examples:
                 committed:
                   $ref: "#/components/examples/AssignmentReceiptAnna"
+                removed:
+                  $ref: "#/components/examples/AssignmentReceiptDavidRemoved"
         "400":
           description: Malformed or invalid path or query parameter. `detail` names the parameter and never contains the submitted value (SPEC-01-AC-248, AC-249).
           headers:
@@ -551,6 +558,127 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /shifts/{shiftId}/assignments/{assignmentId}/removal:
+    post:
+      operationId: removeAssignment
+      tags:
+        - Scheduling
+      summary: Remove one confirmed assignment from a future shift
+      description: "Removes the active assignment identified by the path `assignmentId`, guarded by `expectedShiftVersion`, in one transaction that also raises the shift version by 1 and appends the audit record (SPEC-06, ADR-0012). The shift must start after server time; a started shift answers 409 `SHIFT_STARTED`. The reason category is optional in the schema; the application requires it until CR-007 is decided. 201 removes; 200 is the exact replay of a committed removal (same actor, shift, assignment and category) and returns the stored receipt. An unknown, other-department or already removed assignment answers the same 404 as an unknown shift. A timeout is not proof of rollback: reconcile with `getAssignment` (it reports `removedAt`), then replay with the same payload."
+      security:
+        - sessionCookie: []
+          csrfCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/ShiftId"
+        - $ref: "#/components/parameters/AssignmentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentRemovalCommand"
+            examples:
+              removeDavid:
+                $ref: "#/components/examples/AssignmentRemovalCommandDavid"
+      responses:
+        "200":
+          description: Exact replay of a committed removal.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the removed assignment (`getAssignment`).
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/shifts/5e000000-0000-4000-8000-000000000001/assignments/e6000000-0000-4000-8000-000000000001
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentRemovalReceipt"
+              examples:
+                replay:
+                  $ref: "#/components/examples/AssignmentRemovalReceiptDavid"
+        "201":
+          description: Removal committed.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+            Location:
+              description: Relative URI of the removed assignment (`getAssignment`).
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+                pattern: ^/api/v1/
+              example: /api/v1/shifts/5e000000-0000-4000-8000-000000000001/assignments/e6000000-0000-4000-8000-000000000001
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentRemovalReceipt"
+              examples:
+                created:
+                  $ref: "#/components/examples/AssignmentRemovalReceiptDavid"
+        "400":
+          description: Malformed request or invalid parameter, including an unknown member in the JSON request body and a `reasonCategory` outside the three values. `detail` names the field and never contains the submitted value. No mutation.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                validationFailedShiftId:
+                  $ref: "#/components/examples/ValidationFailedShiftId"
+                validationFailedAssignmentId:
+                  $ref: "#/components/examples/ValidationFailedAssignmentId"
+                validationFailedExpectedShiftVersion:
+                  $ref: "#/components/examples/ValidationFailedExpectedShiftVersion"
+                validationFailedReasonCategory:
+                  $ref: "#/components/examples/ValidationFailedReasonCategory"
+                validationFailedUnknownMember:
+                  $ref: "#/components/examples/ValidationFailedUnknownMember"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: "Current business state conflicts with the request. `SHIFT_VERSION_CONFLICT`: stale version. `SHIFT_STARTED`: the shift has started; nothing can be removed and a refresh cannot help. Refresh and ask for a new confirmation after a version conflict."
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/CacheControl"
+            X-HRM-Data-Source:
+              $ref: "#/components/headers/DataSource"
+          x-hrm-problem-codes:
+            - SHIFT_VERSION_CONFLICT
+            - SHIFT_STARTED
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                shiftVersionConflict:
+                  $ref: "#/components/examples/ProblemShiftVersionConflict"
+                shiftStarted:
+                  $ref: "#/components/examples/ProblemShiftStarted"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -592,6 +720,8 @@ paths:
                   $ref: "#/components/examples/WorkloadIcuWeekShiftFull"
                 icuWeekShiftChanged:
                   $ref: "#/components/examples/WorkloadIcuWeekShiftChanged"
+                icuWeekAfterRemoval:
+                  $ref: "#/components/examples/WorkloadIcuWeekAfterRemoval"
                 icuWeekCandidateIneligible:
                   $ref: "#/components/examples/WorkloadIcuWeekCandidateIneligible"
         "400":
@@ -1204,17 +1334,22 @@ components:
     ShiftVersion:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
-      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no ordering and no arithmetic, with one exception, that one committed assignment raises the version of its shift by 1, so a client may show that next value after a verified 201 or 200 until it has read the shift again (SPEC-05-AC-152). A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
+      description: Opaque server-issued shift revision (canonical decimal string). Compare for equality only; no ordering and no arithmetic, with one exception, that one committed assignment or one committed removal raises the version of its shift by 1, so a client may show that next value after a verified 201 or 200 until it has read the shift again (SPEC-05-AC-152, SPEC-06-AC-69). A value that matches the pattern but no stored version answers 409 `SHIFT_VERSION_CONFLICT` (SPEC-01-AC-406).
     AssignedEmployee:
       type: object
       additionalProperties: false
       required:
         - id
+        - assignmentId
         - displayName
       properties:
         id:
           type: string
           format: uuid
+        assignmentId:
+          type: string
+          format: uuid
+          description: Identity of this employee's active assignment on the shift; the path identity of `removeAssignment`. Never the ID of a removed assignment.
         displayName:
           type: string
           minLength: 1
@@ -1397,7 +1532,49 @@ components:
           type: string
           format: date-time
           description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
-      description: Immutable committed identity; not current coverage.
+        removedAt:
+          type: string
+          format: date-time
+          description: UTC instant of the removal (RFC 3339, `Z`). Present only on `getAssignment` for a removed assignment; omitted, never `null`, while the assignment is active.
+      description: Committed identity; not current coverage.
+    AssignmentRemovalCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedShiftVersion
+      properties:
+        expectedShiftVersion:
+          $ref: "#/components/schemas/ShiftVersion"
+        reasonCategory:
+          type: string
+          enum:
+            - UNAVAILABLE
+            - MISTAKEN_ASSIGNMENT
+            - OTHER
+          description: One of three categories; never free text and never medical details. Optional in the schema; the application requires it until CR-007 is decided.
+    AssignmentRemovalReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - assignmentId
+        - shiftId
+        - employeeId
+        - removedAt
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        removedAt:
+          type: string
+          format: date-time
+          description: UTC instant (RFC 3339, `Z`); a server clock reading, not aligned.
+      description: Immutable committed removal identity; not current coverage.
     EmployeeWorkload:
       type: object
       additionalProperties: false
@@ -1705,6 +1882,7 @@ components:
         - SHIFT_FULL
         - CANDIDATE_INELIGIBLE
         - ASSIGNMENT_ID_REUSED
+        - SHIFT_STARTED
         - OPTIMIZATION_ID_REUSED
         - OPTIMIZATION_NOT_READY
         - OPTIMIZATION_FAILED
@@ -1936,6 +2114,25 @@ components:
         shiftId: 5e000000-0000-4000-8000-000000000001
         employeeId: a1000000-0000-4000-8000-000000000001
         confirmedAt: 2026-11-29T09:15:27.481Z
+    AssignmentRemovalCommandDavid:
+      summary: "Fixture: the manager removes David from the fixture night shift with the frozen shift version"
+      value:
+        expectedShiftVersion: "3"
+        reasonCategory: UNAVAILABLE
+    AssignmentRemovalReceiptDavid:
+      value:
+        assignmentId: e6000000-0000-4000-8000-000000000001
+        shiftId: 5e000000-0000-4000-8000-000000000001
+        employeeId: a1000000-0000-4000-8000-000000000004
+        removedAt: 2026-11-29T14:05:12.304Z
+    AssignmentReceiptDavidRemoved:
+      summary: A removed assignment; `removedAt` proves the removal
+      value:
+        assignmentId: e6000000-0000-4000-8000-000000000001
+        shiftId: 5e000000-0000-4000-8000-000000000001
+        employeeId: a1000000-0000-4000-8000-000000000004
+        confirmedAt: 2026-11-29T12:00:00.000Z
+        removedAt: 2026-11-29T14:05:12.304Z
     WorkloadIcuWeek:
       $ref: ./examples/icu/WorkloadIcuWeek.json
     WorkloadIcuWeekBeforeConfirmation:
@@ -1950,6 +2147,12 @@ components:
       $ref: ./examples/icu/WorkloadIcuWeekShiftChanged.json
     WorkloadIcuWeekCandidateIneligible:
       $ref: ./examples/icu/WorkloadIcuWeekCandidateIneligible.json
+    ShiftsIcuWeekAfterRemoval:
+      $ref: ./examples/icu/ShiftsIcuWeekAfterRemoval.json
+    WorkloadIcuWeekAfterRemoval:
+      $ref: ./examples/icu/WorkloadIcuWeekAfterRemoval.json
+    CandidatesIcuNightAfterRemoval:
+      $ref: ./examples/icu/CandidatesIcuNightAfterRemoval.json
     StartOptimizationCommandIcu:
       value:
         optimizationId: d785b6d9-f335-4c96-a7a7-197f41ddc22d
@@ -2203,6 +2406,15 @@ components:
         detail: The body field 'expectedShiftVersion' is invalid.
         code: VALIDATION_FAILED
         traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ValidationFailedReasonCategory:
+      summary: Invalid body field reasonCategory
+      value:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: The body field 'reasonCategory' is invalid.
+        code: VALIDATION_FAILED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
     ValidationFailedExpectedProposalVersion:
       summary: Invalid body field expectedProposalVersion
       value:
@@ -2313,6 +2525,14 @@ components:
         status: 409
         detail: The assignment ID was already used for a different request.
         code: ASSIGNMENT_ID_REUSED
+        traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ProblemShiftStarted:
+      value:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: The shift has already started. The assignment cannot be removed.
+        code: SHIFT_STARTED
         traceId: 4bf92f3577b34da6a3ce929d0e0e4736
     ProblemOptimizationIdReused:
       value:

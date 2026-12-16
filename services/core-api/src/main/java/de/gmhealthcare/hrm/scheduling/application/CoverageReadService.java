@@ -43,9 +43,9 @@ public class CoverageReadService {
     public List<CoverageViews.ShiftSummary> shifts(CallerSnapshot caller, UUID departmentId, BerlinWeek week) {
         requireDepartment(caller, departmentId);
         List<ShiftQueries.ShiftRow> rows = shifts.startingIn(caller.scope(), departmentId, week.range());
-        Map<UUID, Set<UUID>> assignees = shifts.assigneesStartingIn(caller.scope(), departmentId, week.range());
+        Map<UUID, Map<UUID, UUID>> assignees = shifts.assigneesStartingIn(caller.scope(), departmentId, week.range());
         List<Employee> employees = workforce.employees(caller.scope(), departmentId);
-        return rows.stream().map(row -> summary(row, assignees.getOrDefault(row.id(), Set.of()), employees)).toList();
+        return rows.stream().map(row -> summary(row, assignees.getOrDefault(row.id(), Map.of()), employees)).toList();
     }
 
     public CoverageViews.CandidateResponse candidates(CallerSnapshot caller, UUID shiftId) {
@@ -91,11 +91,12 @@ public class CoverageReadService {
         if (!workforce.departmentVisible(caller.scope(), departmentId)) throw new ScopeGuard.ScopeNotFoundException();
     }
 
-    private static CoverageViews.ShiftSummary summary(ShiftQueries.ShiftRow row, Set<UUID> assigned,
+    private static CoverageViews.ShiftSummary summary(ShiftQueries.ShiftRow row, Map<UUID, UUID> assigned,
                                                       List<Employee> employees) {
         List<CoverageViews.AssignedEmployee> people = employees.stream()
-                .filter(employee -> assigned.contains(employee.id()))
-                .map(employee -> new CoverageViews.AssignedEmployee(employee.id(), employee.displayName()))
+                .filter(employee -> assigned.containsKey(employee.id()))
+                .map(employee -> new CoverageViews.AssignedEmployee(employee.id(), assigned.get(employee.id()),
+                        employee.displayName()))
                 .toList();
         return new CoverageViews.ShiftSummary(row.id(), row.departmentId(), row.time().start(), row.time().end(),
                 row.shiftType(), row.requiredRole(), row.requiredQualification(), row.requiredHeadcount(),

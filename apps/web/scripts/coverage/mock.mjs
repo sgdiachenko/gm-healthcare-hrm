@@ -15,7 +15,7 @@ async function chooseDepartment(page, id) {
 }
 
 /** Signs in on the mock, opens coverage from the landing page and selects the ICU. */
-async function coverage({ width = 1280, height = 800, exampleSet = 'default', department = ICU, scenarios } = {}) {
+async function coverage({ width = 1280, height = 800, exampleSet = 'default', department = ICU, scenarios, now } = {}) {
   const context = await browser.newContext({ viewport: { width, height } });
   await context.addInitScript(([set, answers]) => {
     localStorage.setItem('hrm.mockExampleSet', set);
@@ -23,6 +23,7 @@ async function coverage({ width = 1280, height = 800, exampleSet = 'default', de
   }, [exampleSet, scenarios]);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
+  if (now) await page.clock.setFixedTime(new Date(now));
   await page.goto(base);
   await page.getByLabel('Username').fill('mara');
   await page.getByLabel('Password', { exact: true }).fill('demo-password');
@@ -142,6 +143,21 @@ await check(['SPEC-05-AC-59', 'SPEC-05-AC-61', 'SPEC-05-AC-63'], 'a confirmation
   assert.ok(Date.now() - started >= 15000, 'not before the 15 s wait');
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByText('Saving the assignment').waitFor();
+}));
+
+await check(['SPEC-06-AC-101', 'SPEC-06-AC-102'], 'a mock removal succeeds with the reason, moves the week to the after-state, and only the header pill says mock', () => scene({ now: '2026-11-29T09:00:00Z' }, async (page) => {
+  await page.locator('app-shift-element').first().waitFor();
+  await page.locator(`[data-shift-id="${shiftId('1')}"]`).click();
+  await page.getByRole('radio', { name: /David Wagner/ }).check();
+  await page.getByRole('button', { name: 'Review removal', exact: true }).click();
+  assert.doesNotMatch(await text(page.locator('app-remove-window')), /\bmock\b/i);
+  await page.getByRole('combobox', { name: 'Reason, required' }).click();
+  await page.getByRole('option', { name: 'Unavailable' }).click();
+  await page.getByRole('button', { name: 'Confirm removal' }).click();
+  await page.getByText('David Wagner is removed').waitFor();
+  await page.locator('#tab-assigned').filter({ hasText: '1' }).waitFor();
+  assert.equal(await text(page.locator('header app-mock-pill .pill')), 'Mock data');
+  assert.doesNotMatch(await text(page.locator('app-notification-region')), /\bmock\b/i);
 }));
 
 await browser.close();

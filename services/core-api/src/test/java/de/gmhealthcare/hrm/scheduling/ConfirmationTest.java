@@ -1,5 +1,6 @@
 package de.gmhealthcare.hrm.scheduling;
 
+import de.gmhealthcare.hrm.support.TestSql;
 import static de.gmhealthcare.hrm.scheduling.Scene.LENA;
 import static de.gmhealthcare.hrm.scheduling.Scene.MARA;
 import static de.gmhealthcare.hrm.scheduling.Scene.TIMO;
@@ -85,9 +86,9 @@ class ConfirmationTest {
       return new AuditStore(jdbc) {
         @Override
         public void insert(Instant occurredAt, java.util.UUID actor, String action, java.util.UUID assignmentId,
-                           java.util.UUID optimizationId, String traceId) {
+                           java.util.UUID optimizationId, String traceId, String reasonCategory) {
           super.insert(occurredAt, actor, FAIL_AUDIT.get() ? "NOT_AN_ACTION" : action, assignmentId, optimizationId,
-              traceId);
+              traceId, reasonCategory);
         }
       };
     }
@@ -393,8 +394,8 @@ class ConfirmationTest {
 
     String seedId = Scene.id();
     scene.fixtures.assign(otherShift, ben);
-    owner.update("UPDATE assignment SET id = ?::uuid WHERE employee_id = ?::uuid AND shift_id = ?::uuid", seedId, ben,
-        otherShift);
+    TestSql.withAssignmentTriggerOff(owner, "assignment_guard_update", () -> owner.update(
+        "UPDATE assignment SET id = ?::uuid WHERE employee_id = ?::uuid AND shift_id = ?::uuid", seedId, ben, otherShift));
     String carl = scene.fit("Carl Test");
 
     Api noah = Api.signedIn(port, "noah");

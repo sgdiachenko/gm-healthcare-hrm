@@ -73,7 +73,7 @@ describe('over-limit information', () => {
   });
 
   it('is unknown, not empty, without the workload or when it lacks an assigned employee (AC-292, AC-293)', () => {
-    const shifts = [{ ...night, assignedEmployees: [{ id: 'a', displayName: 'A One' }, { id: 'b', displayName: 'B Two' }] }];
+    const shifts = [{ ...night, assignedEmployees: [{ id: 'a', assignmentId: 'f0000000-0000-4000-8000-00000000000a', displayName: 'A One' }, { id: 'b', assignmentId: 'f0000000-0000-4000-8000-00000000000b', displayName: 'B Two' }] }];
     expect(overLimitIds(undefined, shifts)).toBeUndefined();
     expect(overLimitIds(workload([['a', 2200]]), shifts)).toBeUndefined();
     expect([...(overLimitIds(workload([['a', 2200], ['b', 100]]), shifts) ?? [])]).toEqual(['a']);
@@ -81,7 +81,7 @@ describe('over-limit information', () => {
 });
 
 describe('calendar names', () => {
-  const shift: ShiftSummary = { ...night, assignedHeadcount: 5, assignedEmployees: ['Ann Aa', 'Bea Bb', 'Cem Cc', 'Dora Dd', 'Eli Ee'].map((displayName, i) => ({ id: `e${i}`, displayName })) };
+  const shift: ShiftSummary = { ...night, assignedHeadcount: 5, assignedEmployees: ['Ann Aa', 'Bea Bb', 'Cem Cc', 'Dora Dd', 'Eli Ee'].map((displayName, i) => ({ id: `e${i}`, assignmentId: `f0000000-0000-4000-8000-00000000010${i}`, displayName })) };
 
   it('shows N names, over-limit first, with "+k" and the hidden over-limit count (AC-280, AC-282, AC-283, AC-286)', () => {
     expect(visibleNameCount(1280, false)).toBe(Number.POSITIVE_INFINITY);
@@ -120,12 +120,12 @@ describe('assigned entries and candidate data', () => {
         workloadByWeek: [{ weekStart: '2026-11-30', currentPlannedMinutes: id === 'x' ? 2500 : 100, projectedPlannedMinutes: 2500, weeklyPlannedLimitMinutes: 2400 }],
       })),
     };
-    const shift = { ...night, assignedEmployees: [{ id: 'z', displayName: 'Bob' }, { id: 'y', displayName: 'Amy' }, { id: 'x', displayName: 'Zed' }] };
+    const shift = { ...night, assignedEmployees: [{ id: 'z', assignmentId: 'f0000000-0000-4000-8000-0000000000e3', displayName: 'Bob' }, { id: 'y', assignmentId: 'f0000000-0000-4000-8000-0000000000e2', displayName: 'Amy' }, { id: 'x', assignmentId: 'f0000000-0000-4000-8000-0000000000e1', displayName: 'Zed' }] };
     expect(assignedEntries(shift, candidates)?.map((entry) => entry.name)).toEqual(['Zed', 'Amy', 'Bob']);
   });
 
   it('is the data-changed case when a candidate entry lacks an assigned employee (AC-259)', () => {
-    const shift = { ...night, assignedEmployees: [...night.assignedEmployees, { id: 'gone', displayName: 'Gone' }] };
+    const shift = { ...night, assignedEmployees: [...night.assignedEmployees, { id: 'gone', assignmentId: 'f0000000-0000-4000-8000-0000000000e4', displayName: 'Gone' }] };
     expect(assignedEntries(shift, nightCandidates)).toBeUndefined();
   });
 

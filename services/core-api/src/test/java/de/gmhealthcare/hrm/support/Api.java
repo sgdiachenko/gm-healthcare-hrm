@@ -127,7 +127,7 @@ public final class Api {
     public static final class Captures {
         private final List<Map<String, Object>> captures = new ArrayList<>();
 
-        public HttpResponse<String> add(String operationId, HttpResponse<String> response) {
+        public synchronized HttpResponse<String> add(String operationId, HttpResponse<String> response) {
             captures.add(Map.of("operationId", operationId, "status", response.statusCode(),
                     "contentType", response.headers().firstValue("Content-Type").orElse(""),
                     "cacheControl", response.headers().firstValue("Cache-Control").orElse(""),
@@ -137,7 +137,7 @@ public final class Api {
             return response;
         }
 
-        public void write(String file) throws Exception {
+        public synchronized void write(String file) throws Exception {
             Files.createDirectories(Path.of("target"));
             Files.writeString(Path.of("target", file), JSON.writeValueAsString(captures));
         }

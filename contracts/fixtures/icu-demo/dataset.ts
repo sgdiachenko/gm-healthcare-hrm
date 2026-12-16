@@ -166,7 +166,7 @@ export const WEEK_SHIFTS: readonly Shift[] = [
 ];
 
 /** Business-rules fixture: the manager confirms Anna on the night shift (coverage 3/3). */
-export const CONFIRMATION = { shiftId: NIGHT_SHIFT, displayName: 'Anna Becker', version: '4' } as const;
+export const CONFIRMATION = { shiftId: NIGHT_SHIFT, displayName: 'Anna Becker', version: '4', assignmentId: '7b0e8f2c-3a51-4d0e-9c1a-2f6b8e4d5a10' } as const;
 
 /* A separate state in week 2026-10-19: the 25 h Sunday of the DST change. No shifts example shows it. */
 export const DST_SHIFT: Shift = {

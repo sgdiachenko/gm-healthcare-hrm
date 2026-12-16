@@ -28,6 +28,8 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 | CR-004 | Shift planning: shift templates and required staff per day | new FR, BR-002 | Draft | - |
 | CR-005 | Session time limits and a warning before the session ends | FR-007, AC-018 (session); new AC | Draft | - |
 | CR-006 | Remove a confirmed assignment | FR-008, BR-013, AC-023–029; product scope item 5 and Assignment policy | Approved 2026-12-14; implementation pending | v0.2.4 |
+| CR-007 | Removal reason is optional by default and required per department by setting | FR-008, BR-013, AC-023, AC-024; product scope item 5 and Assignment policy | Draft | - |
+| CR-008 | Change the roster of a shift that has started or ended (removal and addition with a mandatory reason) | FR-008, BR-013, AC-025, AC-019; product scope item 5 and Assignment policy | Draft, deferred (idea record) | - |
 
 ## Entries
 
@@ -105,3 +107,50 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Decision: scope and exact FR-008, BR-013 and AC-023–029 wording approved by the product owner on 2026-12-14 in the project conversation. New Git snapshot v0.2.4 prepared; implementation and verification pending.
 - Notion page and revision: private page "CR-006 — Remove a confirmed assignment" (https://app.notion.com/p/431f4f9ac80e8100bcaaf32bb5318907), created 2026-12-09 and marked scope approved 2026-12-14.
 - New snapshot: `docs/product/v0.2.4/` · Spec: pending in Claude Code
+- See CR-007 (reason optionality).
+
+### CR-007 — Removal reason is optional by default and required per department by setting
+- Author / role: Product owner's request in the CR-006 delivery session of 2026-12-14, drafted with Claude.
+- Reason: research of 2026-12-14 (web search, not legal advice; sources are secondary unless noted).
+  - Germany: no rule was found that requires a recorded reason for a Dienstplan change. Confidence: medium; absence of a finding is not proof that none exists.
+  - Vendors: most make reason capture configurable or absent. Quinyx audit log records who, when and action only; UKG unassign has no reason step; Parim has an administrator toggle "explanation required on cancellation" for published shifts; Dayforce reason codes tie to premium pay. Confidence: medium; vendor documentation was read, products were not tried. The Quinyx, UKG and Dayforce points are unverified against current product versions.
+  - Benefit: no evidence was found that capturing reasons improves staffing efficiency. A pilot is therefore a hypothesis to measure, not a fact.
+  - Data protection: a mandatory field on a person's work is personal data, and necessity under §26 BDSG is stronger when the field has a consumer (someone who uses it). Categorical values only keep health data out (DSGVO Art. 9); free text is forbidden. Confidence: medium; secondary sources, unverified by legal counsel.
+  - Works council: a mandatory reason is behaviour data, so BetrVG §87 Abs. 1 Nr. 6 applies. The scope follows the Betrieb and the system (a Gesamtbetriebsrat is competent under §50), and a pilot needs an agreement (Betriebsvereinbarung). Confidence: medium; unverified against a specific works agreement.
+  - Owner's wish: one department or clinic can record reasons as a pilot while others do not.
+- Current behavior (approved IDs and text): BR-013 requires exactly one reason category on every removal. AC-023 — the review must "require one of the three reason categories". AC-024 — the audit record "includes actor, target, timestamp, outcome and reason category". FR-008 — removal "with a required reason category". Product scope item 5 and the Assignment policy row ("with a required reason category") carry the same requirement (v0.2.4).
+- Proposed behavior:
+  - The reason category (`UNAVAILABLE`, `MISTAKEN_ASSIGNMENT`, `OTHER`) is optional by default (not specified).
+  - Each department has a boolean setting `removal_reason_required`, default false. When true, the server rejects a removal without a category.
+  - The setting is data (seed or migration). No administrator screen or role is added in this slice, and changes to the setting are not audited by the application in this slice.
+  - The departments response exposes the setting so the client can show the choice as required or optional.
+  - No free text and no medical details in either mode. The audit record carries the category when one is given.
+  - A clinic or site-level setting is out of scope: no clinic entity exists, only departments.
+- Impacted FR / BR / AC and contract operations: FR-008, BR-013, AC-023, AC-024, product scope item 5 and the Assignment policy row. Contract: a new field on the department in the `listDepartments` response (`DepartmentSummary`), and the reason field of the removal request becomes optional. ADR-0012 (reason columns nullable, new department column). SPEC-01 (department table column).
+- Owner direction (2026-12-15), not a decision: whether the reason is required is to be configured in a place of its own, for all departments or for individual departments, instead of being fixed in the rule. The mechanism (a department column, a global setting or something else) is to be rethought later; CR-007 stays a draft and v0.2.4 BR-013 (required) governs until it is decided.
+- Decision: pending. The business decision is not made. It must be decided by the product owner in the business source of truth, which is Notion today; the Confluence HWM pages are staged copies and no cutover has happened (see `docs/product/v0.2.4/README.md`). Approval creates snapshot v0.2.5. Until it is approved, v0.2.4 BR-013 (reason category required) stays in force, and anything built on the optional reason is conditional on this CR.
+- Notion page and revision: pending (not created)
+- New snapshot: none yet (v0.2.5 on approval) · Spec: none yet
+- Trace-chain links to fill for migration automation: Notion decision page → v0.2.5 row (FR-008, BR-013, AC-023, AC-024) → spec (SPEC id and AC IDs) → design frame (board frame names) → OpenAPI (`DepartmentSummary` field, removal request) → code and test → `ac-map`. Fill each link when the item exists; none exists today.
+
+### CR-008 — Change the roster of a shift that has started or ended (idea record, deferred)
+- Author / role: Product owner's remarks in the CR-006 delivery session of 2026-12-15, drafted with Claude.
+- Status: deferred by the owner on 2026-12-15 ("do not complicate it for now"). This is a record of ideas to work through later, not a proposal for the current slice. CR-006 and SPEC-06 keep the v0.2.4 rule: a removal is allowed only while the shift start is strictly in the future by server time (BR-013).
+- Reason: during a shift a person can suddenly be unavailable and the manager must correct the roster at once. A later review (management, works council) must be able to see why a roster was changed after the fact.
+- Current behavior (approved IDs and text): BR-013 allows removal only while the shift start is strictly in the future. AC-025 groups "shift has started" with the rejected cases. The rationale for the start boundary is not written in BR-013.
+- Owner's ideas (2026-12-15), none decided:
+  - A shift that has started or has ended can also be changed, including historical shifts, so that the record can be corrected.
+  - For such a change the reason is mandatory (never optional), so that anyone who asks later can see why the removal happened.
+  - Adding a person to a shift that has started or ended becomes possible too. Then the addition also needs a reason selector (why the person was added).
+  - A person may turn out to have worked over the limit already. When someone is added to a historical shift, no "worked hours over the limit" validation should apply (the hours are history, not a plan).
+- Open questions:
+  - Today, may a person be assigned to a shift that has already started? (SPEC-05 and the assignment rules; the assignment flow is not part of this slice.)
+  - Which rules still apply to a historical addition: overlap, rest time, qualification, absence? (The owner named only the weekly limit.)
+  - How planned hours (BR-010, AC-019) change for a shift in progress or in the past.
+  - How the audit marks a change made after the start, and whether the change needs a different permission or a second approver.
+  - Reason lists for addition (new values) and a second works-council consultation (a mandatory reason is behaviour data; see CR-007).
+  - Whether the confirmation window shows a different warning for a past or running shift.
+- Impacted FR / BR / AC and contract operations (if approved): FR-008, BR-013, AC-025, BR-010 and AC-019 (hours), the assignment confirmation rules (SPEC-05), the 409 `SHIFT_STARTED` code of the removal operation (SPEC-06 R8), the audit record (reason for addition), the confirmation request (reason on addition).
+- Decision: pending and deferred. It must be decided by the product owner in the business source of truth (Notion today). Approval would create a new snapshot.
+- Notion page and revision: pending (not created)
+- New snapshot: none yet · Spec: none yet

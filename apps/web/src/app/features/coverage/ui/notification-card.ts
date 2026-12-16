@@ -3,6 +3,8 @@ import { Icon } from '../../../shared/ui/icon';
 
 /** How long a success notification stays while it is neither hovered nor focused (SPEC-05-NFR-6). */
 export const NOTIFICATION_AUTOCLOSE_MS = 8_000;
+/** How long the warning "Shift not available" stays under the same pause rule (SPEC-06-AC-159, NFR-2). */
+export const NOTIFICATION_WARNING_AUTOCLOSE_MS = 20_000;
 
 /** One notification; a success has a time to close (SPEC-05-AC-130, AC-132–135), a warning stays (SPEC-04-AC-119). */
 @Component({

@@ -16,12 +16,15 @@ function byCodePoints(a: string, b: string): number {
   return left.length - right.length;
 }
 
-/** The week's shifts with the assignment in them, or `undefined` when the shift on screen has another version. */
-export function shiftsAfterAssignment(shifts: readonly ShiftSummary[], intent: Intent): ShiftSummary[] | undefined {
+/**
+ * The week's shifts with the assignment in them, or `undefined` when the shift on screen has another version. The entry
+ * carries the command's own `assignmentId`, the identity the removal path later needs (CC-R6, SPEC-06-AC-160).
+ */
+export function shiftsAfterAssignment(shifts: readonly ShiftSummary[], intent: Intent, assignmentId: string): ShiftSummary[] | undefined {
   const target = shifts.find((shift) => shift.id === intent.shift.id);
   if (!target || target.version !== intent.shiftVersion) return undefined;
   const { id, displayName } = intent.candidate.employee;
-  const assigned = [...target.assignedEmployees, { id, displayName }]
+  const assigned = [...target.assignedEmployees, { id, assignmentId, displayName }]
     .sort((a, b) => byCodePoints(a.displayName, b.displayName) || byCodePoints(a.id, b.id));
   const written: ShiftSummary = {
     ...target,

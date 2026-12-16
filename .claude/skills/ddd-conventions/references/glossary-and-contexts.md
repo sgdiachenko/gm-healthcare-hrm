@@ -22,6 +22,7 @@ Source of terms: the business rules (Core vocabulary, rule register, policy valu
 | Confirmation | `AssignmentCommand` | Intentional manager approval of one assignment; never automatic | Core vocabulary, BR-008 |
 | Assignment | `Assignment`, `assignmentId` | Confirmed link of one employee to one shift; client-generated identity | BR-008, API §4 |
 | Shift version | `shiftVersion`, `expectedShiftVersion` | Revision frozen at confirmation and checked in the write transaction | API §4 |
+| Removed assignment | `removedAt`, `AssignmentRemovalReceipt`, view `active_assignment` | An assignment ended by a manager's confirmed removal (BR-013); kept for audit, never counted, shown or evaluated as active | BR-013, SPEC-06, ADR-0012 |
 | Receipt | `AssignmentReceipt`, `ApplyReceipt` | Stored result returned on exact replay | API §4, §10.3 |
 | Unknown outcome | UI state | Lost response; not proof of failure until reconciled | BR-012, AC-017 |
 | Optimization job | `optimizationId` | Bounded asynchronous solve for one department and Berlin week | OPT-FR-01 |

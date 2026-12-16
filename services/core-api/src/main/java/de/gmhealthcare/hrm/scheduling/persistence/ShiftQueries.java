@@ -56,21 +56,25 @@ public class ShiftQueries {
     public Optional<Occupancy> occupancy(UUID shiftId) {
         return jdbc.query("""
                 SELECT s.version, s.required_headcount,
-                       (SELECT count(*) FROM assignment a WHERE a.shift_id = s.id) AS assigned
+                       (SELECT count(*) FROM active_assignment a WHERE a.shift_id = s.id) AS assigned
                 FROM shift s WHERE s.id = ?
                 """, (rs, row) -> new Occupancy(rs.getLong("version"), rs.getInt("required_headcount"),
                 rs.getInt("assigned")), shiftId).stream().findFirst();
     }
 
-    /** Employee IDs with a confirmed assignment, by shift ID, for the department's shifts that start in the range. */
-    public Map<UUID, Set<UUID>> assigneesStartingIn(PermittedDepartments scope, UUID departmentId, TimeRange range) {
-        Map<UUID, Set<UUID>> assignees = new HashMap<>();
+    /**
+     * The active assignment of each assigned employee (employee ID to assignment ID), by shift ID, for the
+     * department's shifts that start in the range.
+     */
+    public Map<UUID, Map<UUID, UUID>> assigneesStartingIn(PermittedDepartments scope, UUID departmentId,
+                                                          TimeRange range) {
+        Map<UUID, Map<UUID, UUID>> assignees = new HashMap<>();
         jdbc.query("""
-                SELECT shift_id, employee_id FROM assignment
+                SELECT id, shift_id, employee_id FROM active_assignment
                 WHERE department_id = ? AND department_id = ANY(?) AND shift_starts_at >= ? AND shift_starts_at < ?
                 """, rs -> {
-            assignees.computeIfAbsent(rs.getObject("shift_id", UUID.class), id -> new HashSet<>())
-                    .add(rs.getObject("employee_id", UUID.class));
+            assignees.computeIfAbsent(rs.getObject("shift_id", UUID.class), id -> new HashMap<>())
+                    .put(rs.getObject("employee_id", UUID.class), rs.getObject("id", UUID.class));
         }, departmentId, SqlValues.uuids(scope.ids()),
                 SqlValues.parameter(range.start()), SqlValues.parameter(range.end()));
         return assignees;
@@ -80,7 +84,7 @@ public class ShiftQueries {
     public Map<UUID, List<ConfirmedAssignment>> assignmentsStartingIn(PermittedDepartments scope, UUID departmentId,
                                                                       TimeRange range) {
         return assignments("""
-                SELECT employee_id, shift_id, shift_starts_at, shift_ends_at FROM assignment
+                SELECT employee_id, shift_id, shift_starts_at, shift_ends_at FROM active_assignment
                 WHERE department_id = ? AND department_id = ANY(?) AND shift_starts_at >= ? AND shift_starts_at < ?
                 """, departmentId, SqlValues.uuids(scope.ids()),
                 SqlValues.parameter(range.start()), SqlValues.parameter(range.end()));
@@ -95,7 +99,7 @@ public class ShiftQueries {
                                                                               TimeRange week, TimeRange shift,
                                                                               Duration minimumRest) {
         return assignments("""
-                SELECT employee_id, shift_id, shift_starts_at, shift_ends_at FROM assignment
+                SELECT employee_id, shift_id, shift_starts_at, shift_ends_at FROM active_assignment
                 WHERE employee_id = ANY(?)
                   AND ((shift_starts_at >= ? AND shift_starts_at < ?) OR (shift_starts_at < ? AND shift_ends_at > ?))
                 """, SqlValues.uuids(employeeIds),

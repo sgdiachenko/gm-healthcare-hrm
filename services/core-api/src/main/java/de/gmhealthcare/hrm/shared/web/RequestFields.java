@@ -46,6 +46,20 @@ public final class RequestFields {
         return value.asString();
     }
 
+    /**
+     * A member that is one of {@code allowed}. Absent gives null when {@code required} is false and a rejection naming
+     * the field when it is true; a JSON {@code null}, an empty string and free text are always rejected.
+     */
+    public static String bodyChoice(JsonNode body, String name, java.util.List<String> allowed, boolean required) {
+        if (!body.has(name)) {
+            if (required) throw InvalidFieldException.body(name);
+            return null;
+        }
+        JsonNode value = body.get(name);
+        if (value == null || !value.isString() || !allowed.contains(value.asString())) throw InvalidFieldException.body(name);
+        return value.asString();
+    }
+
     public static UUID pathId(String name, String value) {
         if (value == null || !UUID_TEXT.matcher(value).matches()) throw InvalidFieldException.path(name);
         return UUID.fromString(value);

@@ -815,7 +815,9 @@ await check(['AC-146', 'AC-147', 'AC-66'], 'figures not updated: Close and Try a
   await message(page).waitFor();
   assert.match(await flat(message(page)), /^The shift changed\. Nothing was saved\. The new figures could not be loaded\. Try again, or close the window and check the shift later\. Support reference: feedbeef/);
   assert.deepEqual(await texts(footer(page)), ['Close', 'Try again']);
-  assert.equal(await page.locator('app-confirm-table, app-confirm-window button.primary').count(), 0);
+  assert.equal(await page.locator('app-confirm-table').count(), 0);
+  // "Try again" restarts the action that did not run: the one Primary action (owner decision 2026-12-16).
+  assert.deepEqual(await texts(page.locator(`${win} button.primary`)), ['Try again']);
   const before = control.requests.length;
   control.answer.shifts = 'hang';
   await footer(page).nth(1).click();
@@ -844,7 +846,8 @@ await check(['AC-61', 'AC-116', 'AC-119', 'AC-123', 'AC-64'], 'not found: Close 
   assert.deepEqual(await texts(page.locator(`${win} dt`)), ['Shift', 'When', 'Employee']);
   assert.equal(await page.locator('app-confirm-table').count(), 1);
   assert.deepEqual(await texts(footer(page)), ['Close', 'Try again']);
-  assert.equal(await page.locator(`${win} button.primary, ${win} app-support-reference`).count(), 0);
+  assert.equal(await page.locator(`${win} app-support-reference`).count(), 0);
+  assert.deepEqual(await texts(page.locator(`${win} button.primary`)), ['Try again'], 'Try again is the Primary action (2026-12-16)');
   assert.ok(await radio(page).isChecked());
   await shot(page, 'not-found');
   await footer(page).nth(1).click();

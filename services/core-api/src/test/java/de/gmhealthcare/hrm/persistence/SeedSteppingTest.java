@@ -91,7 +91,7 @@ class SeedSteppingTest {
     JdbcTemplate jdbc = Databases.owner(postgres, url);
 
     assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history ORDER BY installed_rank", String.class))
-        .containsExactly("001", "002", "003", "004", "005", "006");
+        .containsExactly("001", "002", "003", "004", "005", "006", "007");
     assertThat(count(jdbc, "SELECT count(*) FROM department")).isEqualTo(3);
     assertThat(count(jdbc, "SELECT count(*) FROM employee")).isEqualTo(108);
     assertThat(count(jdbc, "SELECT count(*) FROM employee WHERE department_id = '" + ICU + "'")).isEqualTo(96);
@@ -232,7 +232,7 @@ class SeedSteppingTest {
           week(rs.getObject("department_id", UUID.class), rs.getObject("starts_at", OffsetDateTime.class)),
           rs.getLong("version"), rs.getString("json")));
     });
-    jdbc.query("SELECT id, shift_id, department_id, shift_starts_at, to_jsonb(a)::text AS json FROM assignment a", rs -> {
+    jdbc.query("SELECT id, shift_id, department_id, shift_starts_at, (to_jsonb(a) - 'removed_at' - 'removed_by_user_id' - 'removal_reason')::text AS json FROM assignment a", rs -> {
       UUID id = rs.getObject("id", UUID.class);
       rows.put("assignment " + id, new Row("assignment", id, rs.getObject("shift_id", UUID.class),
           week(rs.getObject("department_id", UUID.class), rs.getObject("shift_starts_at", OffsetDateTime.class)),

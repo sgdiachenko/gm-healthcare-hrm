@@ -30,7 +30,7 @@ public class AssignmentReadService {
         ShiftQueries.ShiftRow shift = shifts.find(caller.scope(), shiftId)
                 .orElseThrow(ScopeGuard.ScopeNotFoundException::new);
         ScopeGuard.requireRead(caller, shift.departmentId());
-        return assignments.findInShift(shiftId, assignmentId).map(AssignmentConfirmationTransaction::receipt)
+        return assignments.findInShift(shiftId, assignmentId).map(AssignmentConfirmationTransaction::readReceipt)
                 .orElseThrow(ScopeGuard.ScopeNotFoundException::new);
     }
 

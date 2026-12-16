@@ -3,6 +3,7 @@ import {
   CONFIRMATION, DST_ASSIGNMENTS, DST_EMPLOYEES, DST_SHIFT, EMPLOYEES, FIXTURE_NIGHT, ICU, NEXT_WEEK, OVER_LIMIT_POLICY,
   POLICY, WEEK, WEEK_SHIFTS,
 } from './dataset.ts';
+import { seedAssignmentId } from './assignment-ids.ts';
 import { assignmentsOf, evaluate, plannedMinutes, type Assignment, type Employee, type Policy, type Shift } from './rules.ts';
 
 export interface ExampleObject { readonly summary: string; readonly value: unknown }
@@ -27,6 +28,25 @@ export function confirmedShifts(shifts: readonly Shift[]): Shift[] {
 export type FollowUp = 'shiftFull' | 'shiftChanged' | 'candidateIneligible';
 const FILLER = 'Ayla Lange';
 const EARLY_MONDAY = '5e000000-0000-4000-8000-000000000008';
+/** Assignments that the examples add to the seed state (CC-R6): Anna's confirmation, the other manager's confirmation and Anna on the Monday early shift. */
+const FILLER_ASSIGNMENT_ID = '9d3c5a7e-2b41-4f68-a0c9-1e7b6d4f8a22';
+const ANNA_EARLY_ASSIGNMENT_ID = '6a8e0c2d-4b17-4d39-b5f2-3c9a7e1d6b44';
+const ADDED: Readonly<Record<string, string>> = {
+  [`${CONFIRMATION.shiftId} ${CONFIRMATION.displayName}`]: CONFIRMATION.assignmentId,
+  [`${CONFIRMATION.shiftId} ${FILLER}`]: FILLER_ASSIGNMENT_ID,
+  [`${EARLY_MONDAY} ${CONFIRMATION.displayName}`]: ANNA_EARLY_ASSIGNMENT_ID,
+};
+function assignmentIdOf(shiftId: string, displayName: string): string {
+  const id = ADDED[`${shiftId} ${displayName}`] ?? seedAssignmentId(shiftId, displayName);
+  if (!id) throw new Error(`No assignment ID for ${displayName} on ${shiftId}`);
+  return id;
+}
+
+/** The state after the manager removed David Wagner from the fixture night shift (CC-R5, SPEC-06): version 4, Greta alone. */
+export const REMOVAL = { shiftId: CONFIRMATION.shiftId, displayName: 'David Wagner', version: '4' } as const;
+export function removedShifts(shifts: readonly Shift[]): Shift[] {
+  return shifts.map((s) => (s.id === REMOVAL.shiftId ? { ...s, version: REMOVAL.version, assigned: s.assigned.filter((n) => n !== REMOVAL.displayName) } : s));
+}
 export function followUpShifts(kind: FollowUp, shifts: readonly Shift[]): Shift[] {
   return shifts.map((s) => {
     if (kind === 'shiftFull' && s.id === CONFIRMATION.shiftId) return { ...s, version: CONFIRMATION.version, assigned: [...s.assigned, FILLER] };
@@ -46,7 +66,7 @@ function shiftList(shifts: readonly Shift[]) {
       id: s.id, departmentId: ICU, startsAt: s.startsAt, endsAt: s.endsAt, shiftType: s.shiftType,
       requiredRole: s.requiredRole, requiredQualification: s.requiredQualification, requiredHeadcount: s.requiredHeadcount,
       assignedHeadcount: s.assigned.length, staffingGap: Math.max(0, s.requiredHeadcount - s.assigned.length),
-      assignedEmployees: sortedEmployees(EMPLOYEES.filter((e) => s.assigned.includes(e.displayName))).map((e) => ({ id: e.id, displayName: e.displayName })),
+      assignedEmployees: sortedEmployees(EMPLOYEES.filter((e) => s.assigned.includes(e.displayName))).map((e) => ({ id: e.id, assignmentId: assignmentIdOf(s.id, e.displayName), displayName: e.displayName })),
       version: s.version,
     }));
 }
@@ -112,6 +132,9 @@ export function buildExamples(): Record<string, ExampleObject> {
     ShiftsIcuWeekCandidateIneligible: example('Follow-up of a 409 CANDIDATE_INELIGIBLE: Anna was confirmed on the Monday early shift (version 3, 29/29); the fixture night shift is unchanged (version 3, 2/3)', shiftList(followUpShifts('candidateIneligible', WEEK_SHIFTS))),
     WorkloadIcuWeekCandidateIneligible: example('State of ShiftsIcuWeekCandidateIneligible', workload(WEEK, followUpShifts('candidateIneligible', WEEK_SHIFTS), POLICY)),
     CandidatesIcuNightCandidateIneligible: example('State of ShiftsIcuWeekCandidateIneligible: Anna is now ineligible for the fixture night shift (REST_VIOLATION)', candidatesOf(followUpShifts('candidateIneligible', WEEK_SHIFTS), NIGHT)),
+    ShiftsIcuWeekAfterRemoval: example('Follow-up of a removal: the manager removed David Wagner from the fixture night shift (version 4, 1/3); Greta Neumann is still assigned', shiftList(removedShifts(WEEK_SHIFTS))),
+    WorkloadIcuWeekAfterRemoval: example('State of ShiftsIcuWeekAfterRemoval', workload(WEEK, removedShifts(WEEK_SHIFTS), POLICY)),
+    CandidatesIcuNightAfterRemoval: example('State of ShiftsIcuWeekAfterRemoval: the fixture night shift (version 4, 1/3); David is a candidate again', candidatesOf(removedShifts(WEEK_SHIFTS), NIGHT)),
     CandidatesIcuFridayEarly: example('Friday early shift with one free slot; state of ShiftsIcuWeekBeforeConfirmation', weekCandidates(weekShift('5'))),
     CandidatesWeekBoundary: example('Night shift crossing the Berlin week boundary (Sun 6 Dec 22:00 – Mon 7 Dec 06:00): all 480 minutes count in its start week; state of ShiftsIcuWeekBeforeConfirmation', weekCandidates(weekShift('7'))),
     CandidatesDstNight: example('Separate state, DST night 24 Oct 2026 22:00 CEST – 25 Oct 06:00 CET: 540 elapsed minutes; Greta at 1920 fails the limit only because the night lasts 9 hours (8 hours would reach exactly 2400)',

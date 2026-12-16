@@ -4,7 +4,10 @@ import { Viewport } from '../../shared/layout/viewport';
 import { CalendarRegion } from './calendar-region';
 import { ConfirmController } from './confirm/confirm-controller';
 import { ConfirmQueries } from './confirm/confirm-queries';
+import { RemoveController } from './remove/remove-controller';
+import { RemoveQueries } from './remove/remove-queries';
 import { ConfirmWindow } from './confirm/confirm-window';
+import { RemoveWindow } from './remove/remove-window';
 import { CoverageController } from './coverage-controller';
 import { isoWeek, weekRange } from './format';
 import { PanelState } from './panel-state';
@@ -28,8 +31,8 @@ import { AuthSession } from '../../shared/api/auth-session';
   selector: 'app-coverage-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  providers: [CoverageController, PanelState, ConfirmController, ConfirmQueries],
-  imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState, ConfirmWindow, NotificationRegion],
+  providers: [CoverageController, PanelState, ConfirmController, ConfirmQueries, RemoveController, RemoveQueries],
+  imports: [MatSelectModule, CalendarRegion, WeekSummary, ShiftDetails, TeamHours, PhoneOverview, Drawer, Icon, RegionState, ConfirmWindow, RemoveWindow, NotificationRegion],
   styleUrl: './coverage-page.css',
   template: `
     <div class="cv" [class.wide]="vp.layout() === 'wide'" [class.phone]="vp.phone()" [class.refreshing]="coverage.refreshingVisible()">
@@ -94,7 +97,8 @@ import { AuthSession } from '../../shared/api/auth-session';
         <app-notification-region />
       </app-drawer>
     } @else { <app-notification-region /> }
-    @if (confirm.state().kind !== 'closed') { <app-confirm-window /> }`,
+    @if (confirm.state().kind !== 'closed') { <app-confirm-window /> }
+    @if (remove.state().kind !== 'closed') { <app-remove-window /> }`,
 })
 export class CoveragePage {
   /** Not private: the tests of the page reach the controller through it. */
@@ -102,6 +106,8 @@ export class CoveragePage {
   protected readonly vp = inject(Viewport);
   /** Created with the page: it checks a command kept across a sign-in (SPEC-05-AC-65). */
   protected readonly confirm = inject(ConfirmController);
+  /** Created with the page: it checks a removal kept across a sign-in (SPEC-06-AC-90). */
+  protected readonly remove = inject(RemoveController);
   private readonly panel = inject(PanelState);
   private readonly auth = inject(AuthSession);
   private readonly injector = inject(Injector);

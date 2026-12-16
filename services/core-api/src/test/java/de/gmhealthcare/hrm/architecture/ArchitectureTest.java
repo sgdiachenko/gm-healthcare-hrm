@@ -67,6 +67,14 @@ class ArchitectureTest {
       .that().areDeclaredInClassesThat().haveSimpleName("AssignmentConfirmation")
       .should().beAnnotatedWith(Transactional.class);
 
+  /** SPEC-06-AC-45 area: the removal boundary opens no transaction either. */
+  private static final ArchRule REMOVAL_BOUNDARY_IS_NOT_TRANSACTIONAL = noClasses()
+      .that().haveSimpleName("AssignmentRemoval")
+      .should().beAnnotatedWith(Transactional.class);
+  private static final ArchRule REMOVAL_BOUNDARY_METHODS_ARE_NOT_TRANSACTIONAL = noMethods()
+      .that().areDeclaredInClassesThat().haveSimpleName("AssignmentRemoval")
+      .should().beAnnotatedWith(Transactional.class);
+
   /** A controller maps typed outcomes and uses no persistence or transaction type (SPEC-01-AC-233). */
   private static final ArchRule WEB_USES_NO_PERSISTENCE_OR_TRANSACTION = noClasses()
       .that().resideInAnyPackage("..scheduling.web..", "..workforce.web..")
@@ -155,6 +163,8 @@ class ArchitectureTest {
     ONLY_SCHEDULING_LOCKS_EMPLOYEES.check(production());
     BOUNDARY_IS_NOT_TRANSACTIONAL.check(production());
     BOUNDARY_METHODS_ARE_NOT_TRANSACTIONAL.check(production());
+    REMOVAL_BOUNDARY_IS_NOT_TRANSACTIONAL.check(production());
+    REMOVAL_BOUNDARY_METHODS_ARE_NOT_TRANSACTIONAL.check(production());
     WEB_USES_NO_PERSISTENCE_OR_TRANSACTION.check(production());
   }
 

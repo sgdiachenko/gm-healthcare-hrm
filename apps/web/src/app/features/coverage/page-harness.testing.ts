@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { QueryClient, provideTanStackQuery } from '@tanstack/angular-query';
 import { expect, vi } from 'vitest';
 import { AuthSession, authSessionKey } from '../../shared/api/auth-session';
-import type { AssignmentAnswer, AssignmentCommand, CandidateResponse, ShiftSummary } from '../../shared/api/coverage-api';
+import type { AssignmentAnswer, AssignmentCommand, AssignmentRemovalCommand, CandidateResponse, RemovalAnswer, ShiftSummary } from '../../shared/api/coverage-api';
 import { CoverageApi } from '../../shared/api/coverage-api';
 import { DEMO_WEEK } from '../../shared/config/demo-week';
 import { Viewport } from '../../shared/layout/viewport';
@@ -33,6 +33,12 @@ export function fakeApi() {
     employees: vi.fn(async () => icuEmployees),
     confirmAssignment: vi.fn(async (shiftId: string, command: AssignmentCommand): Promise<AssignmentAnswer> =>
       ({ status: 201, receipt: { assignmentId: command.assignmentId, shiftId, employeeId: command.employeeId, confirmedAt: '2026-11-29T10:00:00Z' } })),
+    /** The employee behind an assignment ID is read from the shift on screen, as the server reads it from its row. */
+    removeAssignment: vi.fn(async (shiftId: string, assignmentId: string, body: AssignmentRemovalCommand): Promise<RemovalAnswer> => {
+      void body;
+      const employee = icuShifts.flatMap((shift) => shift.assignedEmployees).find((entry) => entry.assignmentId === assignmentId);
+      return { status: 201, receipt: { assignmentId, shiftId, employeeId: employee?.id ?? '', removedAt: '2026-11-29T10:00:00Z' } };
+    }),
     assignment: vi.fn<(shiftId: string, assignmentId: string) => Promise<AssignmentAnswer>>(async () => ({ status: 404 })),
   };
 }

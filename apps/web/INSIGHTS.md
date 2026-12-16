@@ -94,6 +94,30 @@ Append-only verified findings. Follow `.claude/skills/engineering-insights/SKILL
 
 ## Tool & Library Notes
 
+### 2026-12-16 — The reconciliation read proves that an assignment was removed, not who removed it
+- **Context:** code review of CR-006 (`remove-outcome.ts` `reconciliationOutcome`).
+- **Finding:** after a lost answer the client reads `getAssignment`; `removedAt` present with the same IDs is taken as "this command committed". If another manager removed the same person in the meantime (another reason), the user sees a success although the audit row names the other manager. The server's replay path decides by actor and category and answers 404 for a stranger, but the plain read does not name the actor.
+- **Evidence:** `remove-outcome.ts`; `AssignmentRemovalTransaction.replayOrNotFound`; evidence ledger F18 of `docs/plans/2026-12-14-assignment-removal.evidence.md`.
+- **Action:** accepted: the user needs to know the person is no longer assigned. If the removal must be attributed, add the actor to the read (contract change).
+
+### 2026-12-15 — The removal controller copies the confirmation's state machine; these differences are intended
+- **Context:** architecture review F5 of CR-006: `remove/remove-controller.ts` repeats the send, check and ticket logic of `confirm/confirm-controller.ts`; only `RECONCILE_DELAYS_MS` and the window shell (`ui/modal-focus.ts`) are shared.
+- **Finding:** the differences are on purpose. After a 409 whose refetch no longer shows the shift, the removal treats it as 404 (the confirmation says the shift is gone); a 403 Close also refetches the departments (the removal's roles and scope can change, SPEC-06-AC-123); a 400 that names `reasonCategory` refetches the departments (R3); `CSRF_INVALID` refreshes the token and then shows the no-access state; the removal never keeps a choice across a committed write and never writes optimistically before a 2xx. Each window reports its open and busy state under its own name (`CoverageController.windowOpen`, `NavigationLock.hold`), so one controller going idle never clears the other's flag (review F7).
+- **Evidence:** `remove-controller.spec.ts` ("the shared window flags"), `navigation-lock.spec.ts`, `confirm-controller.spec.ts`.
+- **Action:** a third write flow should extract the common state machine first; do not copy a third time.
+
+### 2026-12-15 — A list inside a scrolling modal body needs `position: fixed`; a radiogroup `ul` fails axe; `getByRole('dialog')` also matches the drawer
+- **Context:** CR-006 removal window (reason selector, radio list of the Assigned tab, browser scripts).
+- **Finding:** (1) the reason listbox, absolutely placed inside the window's `overflow-y: auto` body, was cut off on small heights; it is now `position: fixed` from the field's rectangle (below, or above where there is no room) and follows scroll and resize. (2) `ul[role=radiogroup]` with `li` children fails axe `listitem` (the role replaces the list); use `div`s. (3) A Playwright `getByRole('dialog')` also finds the drawer from 600 to 1279 px; use `app-remove-window [role=dialog]`. (4) The global `:focus-visible` is 3 px `#167ac2`; the SPEC-06 ring (2 px `#175bb8`, offset 2) must be set on the element. (5) A key pressed in a script is read before Angular renders it: wait one frame before asserting `aria-expanded` or a disabled button.
+- **Evidence:** `remove/reason-select.ts`, `remove/assigned-list.ts`, `scripts/coverage/remove.mjs` (AC-158 at 640x400 and 1280x560, AC-96 axe).
+- **Action:** put overlays of a scrolling modal on `position: fixed`; check popups in the browser at the smallest height.
+
+### 2026-12-15 — Live browser runs of a time-guarded write need the server clock, not only the page clock
+- **Context:** S11 of CR-006: removal is refused for a started shift (BR-013) and the demo seed holds only 30 Nov and 7 Dec 2026.
+- **Finding:** `page.clock.setFixedTime` moves only the browser; the API answered 409 `SHIFT_STARTED` for every seeded shift. The API image run under libfaketime (`FAKETIME="@2026-11-29 09:00:00"`, `FAKETIME_DONT_FAKE_MONOTONIC=1`) in a throwaway compose override outside the repository made the shifts future. The mock build has the same limit: the client clock must be before the shift for the choice list to appear.
+- **Evidence:** `scripts/coverage/remove-live.mjs` header; `docs/sdd-profile.md` e2e row; `docker logs` of the API showed 2026-11-29.
+- **Action:** a future-week demo seed is the lasting fix (separate slice); until then use the override.
+
 ### 2026-12-05 — A Material select in the lazy route grows the initial bundle
 - **Context:** S16 replaced the native department select with `mat-select`, without a form field.
 - **Finding:** the initial bundle grew from 541.92 to 574.23 kB (`@angular/forms` +20 kB, CDK +7 kB, rxjs and core +5 kB move into the shared chunk), over the 560 kB warning; the coverage chunk went from 114 to 274 kB. The overlay aligns to `.mat-mdc-select-trigger`, so field padding belongs on the trigger or the panel is offset and narrower.
