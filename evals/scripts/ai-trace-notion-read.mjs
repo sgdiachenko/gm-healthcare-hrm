@@ -40,11 +40,12 @@ export const PAGES = [
 ];
 
 /**
- * The Reader integration's bot user id (a UUID, not a credential), pinned by the owner after a
- * one-off local read-only call. Empty means "unverified", which fails the run; the probe never
- * prints the id it receives.
+ * The Reader integration's bot user id (a UUID, not a credential), read once by the owner with a
+ * one-off local GET /v1/users/me (2026-12-17) and pinned here so that a change is reviewed. Empty
+ * would mean "unverified", which fails the run; the probe never prints the id it receives. A new
+ * integration has a new id and must be re-pinned; rotating the token keeps the id.
  */
-export const EXPECTED_BOT_USER_ID = "";
+export const EXPECTED_BOT_USER_ID = "437f4f9a-c80e-816a-850f-00279cf9afd9";
 
 export const STATUSES = [200, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

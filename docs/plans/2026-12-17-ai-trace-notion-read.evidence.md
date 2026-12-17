@@ -19,6 +19,8 @@ Verify round: n/a (no FR, BR or AC row is verified by S2; CR-006 and CR-007 are 
 | 6 | Owner decisions of 2026-12-17 after PR #26 review: identity is a condition of success; environment selector input removed; Q7 resolved as a one-off local read-only call; R9 stays for S3, R10 accepted, H1/H2 open | n/a | manual (owner) | — | Code and tests updated: `identity=match` is the only identity result that succeeds; `mismatch`, `unavailable`, `unverified` fail; fixed `environment: ai-trace`, no inputs |
 | 7 | `npm --prefix evals run typecheck` and `eval:static` after those changes | 0 | static | Node 24.15.0 | 231 tests passed after the round-2 review fixes (228 before; identity cases rewritten, tests added for a wrong identity shape and for zero pages). Existing behavioral tests already pin the exact four GET requests (URL set, method, no body, exact header set, exact `init` key set, `redirect: "error"`, signal, no blocks, bounds); no duplicate tests were added |
 | 8 | Mutations for the new guards: identity not required (mismatch only); unverified allowed; unavailable allowed; environment selector back; an input added; another environment | 1 | static | Node 24 | Each failed 1 to 2 tests; files restored from backups. After the round-2 review, 4 more: an empty page list succeeding, a weakened job `if`, a person user accepted as the bot, an uppercase id accepted; each failed tests (see log below); `eval:static` back to 231 passed |
+| 8a | Q7 one-off local call by the owner: `GET /v1/users/me` with the token from the clipboard through stdin (helper outside the repository, validated UUID only; the first attempt printed `token-malformed` because the clipboard held the command text, not the token; no request was sent) | n/a | manual (owner) | local macOS terminal | The bot UUID was supplied by the owner and pinned in `EXPECTED_BOT_USER_ID`; format checked (lowercase UUID). The token never entered the chat, arguments, files or Claude Code logs. `users/me` worked with the Reader's current capabilities (Read content only), so no permission was widened. Whether the value is the right pin is proven only by the hosted run |
+| 8b | `eval:static` after pinning, and mutations: pin emptied; pin uppercase; pin changed by one character | 0 | static | Node 24 | 231 passed. Emptied and uppercase pins each fail 1 test. A one-character change **survives by design**: a static test cannot know the right id; the hosted run (`identity=match` or `mismatch`) is the check |
 | 9 | Hosted probe on a GitHub-hosted runner | — | manual (runner) | — | **Owed**: after the owner merges, `gh workflow run ai-trace-notion-probe.yml --ref main` (no input; fixed environment) |
 
 ## Skipped or owed
@@ -26,7 +28,7 @@ Verify round: n/a (no FR, BR or AC row is verified by S2; CR-006 and CR-007 are 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | Hosted probe run and full log review | Needs the merged workflow on `main` | S2 close |
-| Bot identity match | The bot user id is not pinned yet: the owner reads it once locally (plan Q7), then it is pinned before the merge; until then the probe fails by design (`identity=unverified`) | owner, then S2 close |
+| Bot identity match | The id is pinned (#8a); the match itself is verified only by the hosted run | S2 close |
 | Content hash, blocks, verifier, report | Out of scope of S2 by the owner's instruction | S3, S4 |
 | `actionlint` | Not installed (KAN-2 H9) | — |
 
@@ -73,3 +75,4 @@ Round 2 (static read, after the owner's decisions; also reviewed the one-off loc
 - 2026-12-17 probe, workflow, tests and mutation runs written on branch `feature/KAN-3-ai-trace-notion-probe` from `main` `629b67a`. Independent security review round 1 done (0 CRITICAL); suggestions F1 to F3 applied, F4 to F7 recorded. 228 tests. No hosted run yet: it needs the merge.
 - 2026-12-17 owner decisions after reviewing PR #26: identity is mandatory for success, the environment is fixed, Q7 chosen as a one-off local call. Code, tests, plan and evidence updated on the same branch; security review round 2 and the bot id pin are pending; PR #26 not merged.
 - 2026-12-17 security review round 2: 0 CRITICAL; fixes F8 to F13 applied; 231 tests. The bot id pin and the hosted run are pending; PR #26 not merged.
+- 2026-12-17 the owner read the bot id locally and supplied the UUID; pinned in `EXPECTED_BOT_USER_ID`; 231 tests. A third independent security review was not run for this one-constant change (no logic changed); the owner can ask for it. The hosted run is owed after the merge; PR #26 not merged.

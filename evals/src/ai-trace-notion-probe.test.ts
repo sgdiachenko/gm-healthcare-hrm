@@ -193,12 +193,17 @@ describe("ai-trace-notion-read: results", () => {
     expect(r.code).toBe(1);
   });
 
-  test("the pinned bot id is empty (until the owner pins it) or a lowercase UUID, and the default pin is what the run uses", async () => {
+  test("the bot id is pinned (a lowercase UUID, never empty) and the default run uses exactly that pin", async () => {
     const { probe, EXPECTED_BOT_USER_ID } = await loaded;
-    expect(EXPECTED_BOT_USER_ID === "" || /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(EXPECTED_BOT_USER_ID)).toBe(true);
-    const viaDefault = await probe(TOKEN, fake(happy).impl); // no override: the constant decides
-    expect(viaDefault.lines.at(-2)).toBe(EXPECTED_BOT_USER_ID === "" ? "ai-trace-notion-probe: identity=unverified http=200" : "ai-trace-notion-probe: identity=mismatch http=200"); // the fake bot is never the pinned one
-    expect(viaDefault.code).toBe(1);
+    expect(EXPECTED_BOT_USER_ID).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/); // an empty pin would make every run fail as unverified
+    const bot = (id: string) => (u: string) => (u.endsWith("/v1/users/me") ? json(200, botBody({ id })) : happy(u));
+    const own = await probe(TOKEN, fake(bot(EXPECTED_BOT_USER_ID)).impl); // no override: the constant decides
+    expect(own.code).toBe(0);
+    expect(own.lines.at(-2)).toBe("ai-trace-notion-probe: identity=match http=200");
+    const other = await probe(TOKEN, fake(bot(BOT)).impl);
+    expect(other.code).toBe(1);
+    expect(other.lines.at(-2)).toBe("ai-trace-notion-probe: identity=mismatch http=200"); // any other bot fails
+    expect(JSON.stringify([own, other])).not.toContain(EXPECTED_BOT_USER_ID); // the id is never printed
   });
 
   test.each([401, 403, 404, 429, 500, 503])("status %i is reported as a number and fails the run", async (status) => {
