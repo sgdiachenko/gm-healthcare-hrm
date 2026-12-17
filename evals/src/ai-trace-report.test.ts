@@ -654,6 +654,15 @@ describe("collection: a pull request read as data, the existing verifier, one re
     expect((await collect({}, { eventHeadSha: R })).out).toEqual({ publish: false, reason: "event-stale" });
     expect((await collect({}, { eventHeadSha: undefined })).out).toEqual({ publish: false, reason: "event-stale" });
   });
+  test("the GitHub token format is not guessed: a long token with dots and dashes is used, a header-breaking one is refused", async () => {
+    const real = "ghs_" + "aB3-x.Y_".repeat(20);
+    const g = github({ draft: true });
+    const ok = await gh.collectReport({ fetchImpl: ((u: string, i: any) => g.impl(u, { ...i, headers: { ...i.headers, Authorization: `Bearer ${GH_TOKEN}` } })) as any, githubToken: real, notionFetch: readerNotion(), notionToken: NOTION_TOKEN, prNumber: "22", eventHeadSha: H, root: repoRoot() });
+    expect(ok).toEqual({ publish: false, reason: "draft" }); // a draft is a successful skip, not an invalid input
+    for (const bad of ["", "short", `${real}\nX-Evil: 1`, `${real} x`, `${real}"`.replace('"', "\u0007")]) {
+      expect((await collect({}, { githubToken: bad })).out, JSON.stringify(bad)).toEqual({ publish: false, reason: "input-invalid" });
+    }
+  });
   test("a bad input or a GitHub failure is a fixed reason, never a body", async () => {
     expect((await collect({}, { prNumber: "22; rm -rf" })).out).toEqual({ publish: false, reason: "input-invalid" });
     expect((await collect({}, { githubToken: "x" })).out).toEqual({ publish: false, reason: "input-invalid" });
