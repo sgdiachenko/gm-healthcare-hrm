@@ -1,6 +1,6 @@
 # Evidence: KAN-2 AI-TRACE-01 — validate Claude Code on GitHub-hosted CI
 
-Plan: `docs/plans/2026-12-16-ai-trace-ci-smoke.md` · Phase: close (stopped for owner review before merge)
+Plan: `docs/plans/2026-12-16-ai-trace-ci-smoke.md` · Phase: follow-up 1 close (stopped for owner review before merge)
 Verify round: n/a (no approved FR/BR/AC row in scope) · Review round: 0/3 · Extra instructions: owner's brief of 2026-12-16 (KAN-2; do not touch PR #22; stop before merge)
 
 ## Environment
@@ -23,12 +23,22 @@ Verify round: n/a (no approved FR/BR/AC row in scope) · Review round: 0/3 · Ex
 | 10 | `gh api` reads: rulesets, branch protection, environments, Actions variables and secrets, `actions/checkout` and `actions/setup-node` tags | 0 | static | — | Ruleset `main-protection` active: PR required (0 approvals), no force push or deletion, no bypass actor. Classic branch protection absent (404). Only environment `ai-trace` exists; its only protection is the `main` branch policy (no required reviewer). No Actions variables, no repository secrets. `checkout` SHA = tag `v7`; `setup-node` SHA = tag `v7.1.0` (comment says `# v7`, the repository's convention) |
 | 11 | `claude -p`, scoped rules: `Grep` without path, symlink out of `docs/`, `..` patterns | 0 | manual | local login | Symlink read refused; parent directory refused; **Grep without path and a Read of a file in the checkout root succeeded** (scope covers outside the checkout only; see plan D6). `.git` deny rules added; the real task rerun: success, 0 denials, checker exit 0 |
 | 9 | Mutation: remove the `main` guard, loosen the action pin to `@v1`, add `show_full_output: true`; run `eval:static` | 1 | static | Node 24 | 4 tests failed (pin, verified commit, transcript, trusted main); workflow restored byte-for-byte and `eval:static` returned to exit 0 |
+| 12 | `gh run view 49881687617 --log` (full job log, saved locally) | 0 | static | — | Environment `ai-trace`, `main` `dd1913f`; the Claude step: install of 2.1.345 and SDK 0.3.337 fine; init at +0.35 s, `result` 21 ms later: `subtype success`, `is_error true`, `duration_ms 26`, `num_turns 1`, cost 0, `modelUsage {}`, 0 denials; then "--json-schema was provided but Claude did not return structured_output". Repo-unchanged step passed |
+| 13 | Upstream `base-action/src/{run-claude-sdk,index,execution-file,validate-env,parse-sdk-options}.ts` at `bbf0250c` | 0 | static | — | `is_error:true` → conclusion failure; with a schema the structured-output error is raised after any failed result; the sanitized summary omits `result` and `api_error_status`; `execution_file` is published on the throw path (`setExecutionFileOutputIfPresent`); the action passes `process.env` to the CLI minus the OIDC variables and rejects an empty token itself |
+| 14 | `npm pack @anthropic-ai/claude-agent-sdk@0.3.337`, read `sdk.d.ts` | 0 | static | — | Result message has `api_error_status` (number or null), `terminal_reason` (19 fixed values), `result` (free text), `modelUsage`: basis for the allowlists |
+| 15 | CLI 2.1.345 (isolated `npm install`) and SDK 0.3.337 `query()`, workflow flags, **fake** token `sk-ant-oat01-FAKE…` (also with every empty variable the action sets) | 0 | manual | local | `success`/`is_error`/1 turn/cost 0/`modelUsage {}`, **`api_error_status` 401, about 2.1 s**, "Failed to authenticate… invalid". Same fingerprint as the failed run, but not the same duration |
+| 16 | Same, no credential (empty or whitespace token, clean config dir) | 0 | manual | local | **8–27 ms**, `api_error_status` none, "Not logged in · Please run /login": matches the failed run's 26 ms. Trailing newline, quotes and an API-key-style value reach the network instead (about 2 s) |
+| 17 | Same, real subscription login, workflow flags, with and without `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` | 0 | manual | local login | Both succeed with cost above 0 and `claude-haiku-5-5` in `modelUsage`: flags, schema, model and the env var are not the cause |
+| 18 | `npm --prefix evals run typecheck` and `eval:static` after the diagnostic | 0 | static | Node 24.15.0 | 3 files, 177 tests passed (148 before; 29 new: diagnostic step 4, script 25 incl. CLI runs and canary leak test) |
+| 19 | Mutation: diagnostic `if: always()`; script prints the free-text result; path check removed | 1 | static | Node 24 | 2, 3 and 4 tests failed respectively; files restored byte-for-byte; `eval:static` back to 177 passed |
+| 20 | `npm --prefix evals run typecheck` and `eval:static` after owner-approved S1/S3/S4 (PR #24 round 2) | 0 | static | Node 24 | 3 files, 186 tests passed (177 before; 9 new: missing and empty `execution_file`, oversized sparse file, directory and FIFO, unwritable summary, descriptor-based read, 4 capability-surface tests) |
+| 21 | Mutation (after security review round 2 also: `process["env"]`, `getBuiltinModule`, `export * from`, no `O_NOFOLLOW` guard, close not in `finally`, each 1-2 failures): `if` back to the output condition; `if: always()`; no `O_NOFOLLOW`; no `closeSync`; no size check; summary write may throw; network import; `child_process` import; dynamic `import()`; whole `process.env`; `fetch`; extra `node:fs` name; ENOENT not mapped to `missing` | 1 | static | Node 24 | 13 mutations, each failed 1-2 tests (first attempt at the summary mutation was a syntax error, 29 failures, and was redone as a rethrowing catch: 1 failure); files restored from backups, `eval:static` back to 186 passed |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| Workflow run on a GitHub-hosted runner | Not possible before merge: a dispatch workflow is runnable from the default branch, and environment `ai-trace` accepts `main` only. Run after merge: `gh workflow run ai-trace-smoke.yml --ref main -f environment=ai-trace`, then read the job log and summary | KAN-2 (owner) |
+| Second workflow run on a GitHub-hosted runner | After this follow-up is merged and the owner re-created the secret: `gh workflow run ai-trace-smoke.yml --ref main -f environment=ai-trace`; read the diagnostic line if it fails. (First run: failed, #12.) Originally: not possible before merge: a dispatch workflow is runnable from the default branch, and environment `ai-trace` accepts `main` only. Run after merge: `gh workflow run ai-trace-smoke.yml --ref main -f environment=ai-trace`, then read the job log and summary | KAN-2 (owner) |
 | `actionlint` / YAML schema lint | Not installed; `actionlint` was not on `PATH` and the profile lists no command. The YAML parsed through `js-yaml` in the static test | — |
 | Notion update (pilot feature: result, action commit, run link) | After merge and the runner run | KAN-2 (owner) |
 
@@ -44,16 +54,18 @@ No approved FR, BR or AC row is in scope; `docs/plans/ac-map.md` is unchanged. A
 | Environment-scoped `CLAUDE_CODE_OAUTH_TOKEN`; no paid API fallback | met | static | single `secrets.` reference; no API key or provider input; static test |
 | Third-party actions pinned by full SHA | met | static | all four `uses:` carry 40-hex SHAs |
 | Read-only inspection; MCP, plugins and unnecessary tools off | met (local) / owed on runner | manual | #3–#5; parser run (#2) |
-| No secrets or full transcript in public logs | met by design, owed on runner | static | no `show_full_output`, no artifact upload; action source hides output (R2 in plan) |
+| No secrets or full transcript in public logs | met (first run's log read in full: only the sanitized summary, #12) | static | no `show_full_output`, no artifact upload; diagnostic prints allowlisted values only (#18, #19); org-level step debugging not visible (plan R2) |
+| (follow-up) Failure-only diagnostic from `execution_file`, safe metadata only | met | unit + mutation | #18-#21; no upload, no `show_full_output`, no secret in the step |
 | Claude reads the profile, finds the baseline dynamically, checks the folder, returns path and revision, changes nothing | met (local) / owed on runner | manual | #5; clean-tree step in the workflow |
 | Deterministic validation against the profile | met | unit | checker and 34 tests (#6, #8) |
-| Runs on a GitHub-hosted runner | **not verified** | — | owed (see above) |
+| Runs on a GitHub-hosted runner | **failed (first run); not verified** | manual | run 49881687617 failed with no credential reaching the CLI (inferred, #12–#17); next run owed after the follow-up and a new secret |
 
 ## Log
 
 - 2026-12-16 plan written from the owner's brief; action reference and inputs verified upstream.
 - 2026-12-16 checker, workflow, static guard written; local runs; unscoped `Read` finding; scoped to `./docs/**`.
 - 2026-12-16 self-review: cleanup step now runs when the checker fails (`if: ${{ !cancelled() }}`); no commit, push or PR made.
+- 2026-12-16 first hosted run failed (run 49881687617). Follow-up branch `fix/KAN-2-ai-trace-smoke-diagnostics` from `main` `dd1913f`: log read, action and SDK source read, local reproductions on CLI 2.1.345, diagnostic step and 29 tests added. PR #22 untouched. Independent security-reviewer round 1 (static read, nothing executed): safe to commit, 0 CRITICAL, 2 WARNING (canary tests masked by the line guard; `if` assertion too loose) fixed by lowercase canaries and an exact `if` assertion; S2 (summary write wrapped in try/catch) applied. 2026-12-17: the owner approved S1, S3 and S4 inside PR #24; implemented (`if` on `steps.claude.outcome`, descriptor-based read with `O_NOFOLLOW`, capability-surface guard), checks #20 and #21. Round 2 (static read, 0 CRITICAL, safe to commit): applied the cheap suggestions (`O_NOFOLLOW` undefined guard, `getBuiltinModule`/`process[`/re-export bans, `closeSync` pinned inside `finally`); not applied: a FIFO-test timeout (a synchronous `openSync` hang cannot be interrupted by a vitest timeout, so the `O_NONBLOCK` mutation would hang the run instead of failing it), EACCES and file-growth tests. TOCTOU is closed for the final path component only; intermediate directories are `RUNNER_TEMP`, owned by the runner.
 
 ## Review ledger
 
