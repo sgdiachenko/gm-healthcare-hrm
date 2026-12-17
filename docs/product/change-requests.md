@@ -105,6 +105,7 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Impacted FR / BR / AC and contract operations: product scope item 5 and the Assignment business rule; BR-003, BR-008, BR-009, BR-010; new FR and AC; a new contract operation; SPEC-01 (insert-only assignments, audit); SPEC-04 (Assigned tab) and the SPEC-05 window, busy layer and notification. Not part of SPEC-05.
 - Decision: scope and exact FR-008, BR-013 and AC-023–029 wording approved by the product owner on 2026-12-14 in the project conversation. New Git snapshot v0.2.4 prepared; implementation and verification pending.
 - Notion page and revision: private page "CR-006 — Remove a confirmed assignment" (https://app.notion.com/p/431f4f9ac80e8100bcaaf32bb5318907), created 2026-12-09 and marked scope approved 2026-12-14.
+- Notion pin: page=431f4f9a-c80e-8100-bcaa-f32bb5318907 section="Approved behavior" norm=v1 sha256_16=a9b19ec18162f940 observed=2026-12-17T10:26:00.000Z pinned=2026-12-17 by=product_owner
 - New snapshot: `docs/product/v0.2.4/` · Spec: pending in Claude Code
 
 ### CR-007 — Delete an employee (discovery draft)
