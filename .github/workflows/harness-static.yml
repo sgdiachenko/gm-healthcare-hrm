@@ -8,6 +8,7 @@ on:
       - ".codex/**"
       - ".github/workflows/ai-trace-smoke.yml"
       - ".github/workflows/ai-trace-notion-probe.yml"
+      - ".github/workflows/ai-trace-requirements.yml"
       - ".github/workflows/harness-static.yml"
       - "AGENTS.md"
       - "contracts/**"
