@@ -85,6 +85,15 @@ describe("freshness: evidence is current only for the revision it names", () => 
     expect(rep.judgeFreshness({ ...base, evidenceText: text(R), changedSinceRevision: files(EVIDENCE) }).value).toBe("CURRENT");
     expect(rep.judgeFreshness({ ...base, evidenceText: text(R), changedSinceRevision: files(EVIDENCE, sibling, "docs/plans/ac-map.md") }).value).toBe("CURRENT");
   });
+  test("the slice's own reports.md archive is neutral; another slice's reports.md, the plan and the spec are not", () => {
+    const own = EVIDENCE.replace(".evidence.md", ".reports.md");
+    expect(rep.judgeFreshness({ ...base, evidenceText: text(R), changedSinceRevision: files(EVIDENCE, own) }).value).toBe("CURRENT");
+    for (const path of ["docs/plans/other-slice.reports.md", EVIDENCE.replace(".evidence.md", ".md"), "specs/2026-12-14-assignment-removal.md", "services/core-api/src/main/A.java"]) {
+      const out = rep.judgeFreshness({ ...base, evidenceText: text(R), changedSinceRevision: files(EVIDENCE, own, path) });
+      expect(out.value, path).toBe("STALE");
+      expect(out.reasons[0]).toContain(path);
+    }
+  });
   test("anything else after the revision makes it stale, including docs: requirements, specs, plans, the contract, code, workflows", () => {
     for (const path of ["docs/product/v0.2.4/feature-spec.md", "specs/2026-12-14-assignment-removal.md", "docs/plans/2026-12-20-demo-slice.md", "docs/plans/other.evidence.md", "contracts/openapi.yaml", "services/core-api/src/main/A.java", ".github/workflows/x.yml"]) {
       const out = rep.judgeFreshness({ ...base, evidenceText: text(R), changedSinceRevision: files(EVIDENCE, path) });
