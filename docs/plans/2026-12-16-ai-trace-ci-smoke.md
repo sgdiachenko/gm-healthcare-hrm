@@ -112,6 +112,8 @@ Acceptance of KAN-2 (owner's list, evidence file "AC status"): all items met; th
 
 ### Deferred hardening and open risks (one list; nothing here blocks KAN-2)
 
+H1 to H11 are security hardening risks and maintenance items of this slice. The harness improvement proposals of the retrospectives are a separate list, HP-1 to HP-7, in `docs/retros/2026-12-17-ai-trace-kan2-kan3-s2.md`.
+
 | ID | Item | Why it is deferred | Trigger to revisit |
 | --- | --- | --- | --- |
 | H1 | Required reviewer on the `ai-trace` environment (Q1) | Only control that stops another write-access collaborator from dispatching and spending the owner's subscription; owner's GitHub setting, solo pilot | before any collaborator gets write access, or before the Notion/Jira write slices |

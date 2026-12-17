@@ -6,7 +6,7 @@ Sessions: Claude Code `bb3afd0e`, `6919acf5` (research chats), `36fbb53d`, `fbf9
 
 Tokens, Claude Code side (4 sessions): 2,101k in-new / 57,799k cache-read / 495k out · Codex side, review rounds only (3 sessions): 859k in-new / 36,352k cache-read / 114k out · Codex mixed session `01a273f7` (with child): 1,026k / 58,218k / 187k, not allocated · Agents: Claude 0/0, Codex 1 child inside the mixed session · API-equivalent estimate: Claude $15.98 (research chats $1.80, EXP-HANDOFF-01 $14.18); Codex has no rate in `assets/prices.json`, so no estimate is given.
 
-Biggest lesson: the independent reviewer found real defects in each round (reproduced bypasses of the plan's own checker in rounds 7 and 8), but the loop never converged: eight plan versions in about 4 h 10 min, and on the last round the owner asked whether the work was going in circles. The decision that ended it (pause the Confluence cutover, go Notion-first) came from the review results and from an access finding in the pilot, not from a passing review.
+Biggest lesson: the independent reviewer found real defects in each round (reproduced bypasses of the plan's own checker in rounds 7 and 8), but the loop never converged: eight plan versions produced in about 4 h 10 min (from the first to the last plan file; the review rounds themselves spanned 5 h 13 min, see the metrics), and on the last round the owner asked whether the work was going in circles. The decision that ended it (pause the Confluence cutover, go Notion-first) came from the review results and from an access finding in the pilot, not from a passing review.
 
 Scope limit: sessions that mix AI-TRACE with CR-006 or PR #21 are excluded or flagged (below). Nothing here covers ChatGPT or the owner's own time.
 
@@ -27,14 +27,11 @@ Claude Code sessions (74 files in the product project folder; a keyword search p
 
 `1a26b51b` and `8ff18e78` are already counted, as one row, in the CR-006 retro row of 2026-12-16 ($68.73, 21 agents), which exists only on the unmerged `feature/assignment-removal` branch of PR #22. PR #21 work happened inside them and cannot be separated, so they are **not** added to AI-TRACE numbers: adding them would double count. The PR #22 branch was only read, never changed.
 
-Codex sessions (13 files, 8 to 16 Dec; the two of 8 Dec are compressed and were opened read-only through a decompressed stream):
+Codex sessions (13 files, 8 to 16 Dec; the 7 files of other projects are summarized without ids; the two of 8 Dec are compressed and were opened read-only through a decompressed stream):
 
 | File id | UTC start | Project | Class | Counted |
 | --- | --- | --- | --- | --- |
-| `01a25606`, `01a25716` | 08.12 14:20, 19:17 | gm-trader-cli (empty subagent files) | unrelated | no |
-| `01a2697d`, `01a26e93` | 12.12 09:02, 13.12 08:44 | gm-trader-cli (auto-review helper) | unrelated | no |
-| `01a270b8`, `01a270bd` | 13.12 18:44, 18:51 | gm-trader-cli, GM Trader | unrelated | no |
-| `01a27a21` | 15.12 14:35 | other project (LinkedIn text) | unrelated | no |
+| 7 files, ids omitted | 08.12 to 15.12 | Other projects (empty subagent files, auto-review helpers, another trading project chat, an unrelated text) | unrelated | no |
 | `01a27038` | 13.12 16:24 | EXP-HANDOFF-01 independent review, first attempt (wrong working directory, then corrected) | independent verification | yes |
 | `01a27056` | 13.12 16:57 | second attempt in the repository | independent verification | yes |
 | `01a27060` | 13.12 17:07 – 14.12 09:38 | review rounds 1 to 8 | independent verification, architecture and migration-plan review | yes |
@@ -65,7 +62,7 @@ Codex (model `gpt-6-sol`, no rate in the price table, so no cost):
 | API-equivalent estimated cost | Claude $15.98 for the AI-TRACE-scoped sessions; Codex not priced |
 | Actual billed cost | Unknown (flat subscriptions; not measurable) |
 | Agent active time | Claude 2.7 h (research 21 min, EXP-HANDOFF-01 2.3 h); Codex review rounds 79 min; mixed Codex session 114 min |
-| Wall-clock | Eight review rounds spanned 17:08 to 22:21 UTC on 13 Dec (5 h 13 min); the whole EXP-HANDOFF-01 thread from 13 Dec 13:28 to 14 Dec 10:44 UTC |
+| Wall-clock | Eight review rounds spanned 17:08 to 22:21 UTC on 13 Dec (5 h 13 min, measured from the first review prompt of round 1 to the round 8 verdict); the eight plan files were written between 18:06 and 22:16 UTC (4 h 10 min, measured by file times, so it excludes the review of the first version); the whole EXP-HANDOFF-01 thread from 13 Dec 13:28 to 14 Dec 10:44 UTC |
 | Human effort | Not measured. Owner message entries: Claude side 29, Codex review rounds 32 |
 | Independent review cost | Codex review rounds: 859k in-new tokens, unpriced, about 49% of the Claude-side in-new tokens (1,768k) |
 | Iterations | 8 plan versions (v2 to v2.7) against 8 review rounds, plus 2 earlier re-runs of round 1; 13 findings in the corrected first review, then 17 in later rounds (F1–F4, N1–N4, B1–B3, R1–R3, S1–S3) |
@@ -125,7 +122,7 @@ After round 8 the owner's pilot found a real constraint: Confluence refused a pr
 5. **The gate is not approval.** It does not waive or hide a blocking finding and does not turn PARTIAL or FAIL into PASS.
 6. **Reviewers can be wrong.** An independent reviewer's conclusion is checked like any other claim (see "Cases where the reviewer's own conclusion was wrong").
 
-These refine R1 to R3 above. Applying them to `docs/harness/delivery.md` and a reviewer brief is a separate change.
+These refine R1 to R3 above. Applying them to `docs/harness/delivery.md` and a reviewer brief is a separate change. The harness improvement proposals that follow from them (HP-1 to HP-7, with priorities) are listed in the KAN-2 and KAN-3 S2 retro report; they are not the security hardening items H1 to H11 of the KAN-2 plan.
 
 ## Comparison with previous runs
 
@@ -140,16 +137,6 @@ No comparable ledger row: the earlier rows are Claude Code product slices. First
 | R3 | Ask reviewers to reproduce a claimed defect and add a negative fixture | Reviewer brief template | Fewer arguable findings | Small | High |
 | R4 | Keep review artifacts outside temporary folders from the first round | Working agreement; private evidence folder | Do not lose evidence | Small | High |
 | R5 | Record in the ledger which sessions are mixed scope and which ledger row already counts them | `docs/retros/ledger.md` | No double counting across branches | Small | Medium |
-
-## Agreed cross-agent review governance (2026-12-18; practice, not a harness change)
-
-1. Review preflight: a pinned commit SHA and tree, the artifact hash list, the named workspace or connection and the exact scope.
-2. Findings cite concrete evidence (file and line, command and output, a reproduced case, a hash).
-3. Targeted re-verification of fixed findings and changed ranges instead of repeating the full review without need.
-4. A Human Decision Gate after three consecutive PARTIAL or FAIL results without sufficient progress; it is not an approval and does not allow ignoring blocking findings.
-5. An independent reviewer can be wrong, so its conclusions are checked against primary evidence.
-
-The harness directions that follow from this (H-4 reviewer brief, H-7 stop rule, H-1 Definition of Done, and the P1 and P2 items) are listed with priorities in the KAN-2 and KAN-3 S2 retro report; none is implemented here.
 
 ## Not verified
 

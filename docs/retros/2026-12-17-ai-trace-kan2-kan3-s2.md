@@ -106,19 +106,21 @@ No like-for-like baseline: the previous ledger rows are `/hrm-delivery` product 
 | R4 | Add a scope or mixed-scope note convention to the ledger | `docs/retros/ledger.md` header | Avoid double counting of mixed sessions | Small | Medium |
 | R5 | Keep the numbered-check reviewer brief as a template | `docs/harness/reviewers/security.md` | Reproduce the easy pattern | Small | High |
 
-## Agreed improvement directions (H-1 to H-7; agreed by the owner on 2026-12-18, not implemented)
+## Agreed harness improvement proposals (HP-1 to HP-7; agreed by the owner on 2026-12-17, not implemented)
+
+Not to be confused with H1 to H11 in the KAN-2 plan, which are security hardening risks and maintenance items. HP-1 to HP-7 were called H-1 to H-7 in the chat of 2026-12-17.
 
 None of these changes a global template, skill, agent or the collector in the pull request that carries this report. Each becomes its own small reviewed pull request with the checks named here.
 
 | Priority | Id | Direction | Related R# | Checks when implemented |
 | --- | --- | --- | --- | --- |
-| P0 | H-4 | Reviewer brief template: files, constraints, numbered checks, "could not verify", changed ranges for round 2, pinned revision and hashes, findings that cite evidence | R2, R5 | A dry run on a past diff; static tests |
-| P0 | H-7 | Human Decision Gate after three consecutive PARTIAL or FAIL results without sufficient progress; not an approval and not a license to ignore blocking findings | (cross-agent report R2) | Review by the owner |
-| P0 | H-1 | Definition of Done wording: mandatory acceptance criteria and required evidence modes decide completion; hypotheses, accepted residual risks and optional deferred improvements are recorded but do not block | R1 | `eval:static` (harness-docs) |
-| P1 | H-2 | Plan template: failure-only diagnostic for the first hosted run of an unfamiliar tool; a line for the Playbook entry | R1 | `eval:static`; a dry run on one plan |
-| P1 | H-6 | CI invariants of the security review: fixed environment, one secret per step, no unverified same-name secret fallback | none | Review on the next workflow PR |
-| P1 | H-3 | pr-self-review checklist line: evidence and Playbook entry updated or N/A (not blocking) | R4 | Gate on a clean tree |
-| P2 | H-5 | Collector `--until` for Claude transcripts and a mixed-scope note in the ledger | R3, R4 | A unit test that reproduces the slices (1288k in-new, 12.24 USD) |
+| P0 | HP-4 | Reviewer brief template: files, constraints, numbered checks, "could not verify", changed ranges for round 2, pinned revision and hashes, findings that cite evidence | R2, R5 | A dry run on a past diff; static tests |
+| P0 | HP-7 | Human Decision Gate after three consecutive PARTIAL or FAIL results without sufficient progress; not an approval and not a license to ignore blocking findings | (cross-agent report R2) | Review by the owner |
+| P0 | HP-1 | Definition of Done wording: mandatory acceptance criteria and required evidence modes decide completion; hypotheses, accepted residual risks and optional deferred improvements are recorded but do not block | R1 | `eval:static` (harness-docs) |
+| P1 | HP-2 | Plan template: failure-only diagnostic for the first hosted run of an unfamiliar tool; a line for the Playbook entry | R1 | `eval:static`; a dry run on one plan |
+| P1 | HP-6 | CI invariants of the security review: fixed environment, one secret per step, no unverified same-name secret fallback | none | Review on the next workflow PR |
+| P1 | HP-3 | pr-self-review checklist line: evidence and Playbook entry updated or N/A (not blocking) | R4 | Gate on a clean tree |
+| P2 | HP-5 | Collector `--until` for Claude transcripts and a mixed-scope note in the ledger | R3, R4 | A unit test that reproduces the slices (1288k in-new, 12.24 USD) |
 
 ## Not verified
 
