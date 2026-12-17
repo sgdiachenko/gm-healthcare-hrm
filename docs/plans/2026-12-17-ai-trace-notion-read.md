@@ -1,6 +1,6 @@
 # Plan: AI-TRACE-02 — read-only Notion requirements integration and deterministic verification (pilots: CR-006 Assignment Removal, CR-007 Delete Employee)
 
-Slug: `2026-12-17-ai-trace-notion-read` · Type: design (CI and harness; no product code) · Status: **plan approved by the owner 2026-12-17 (Q1-Q4); implementation not started, waits for the owner prerequisites in S0 and a plan review** · Jira: KAN-3 (child of KAN-1) · Draft CR: CR-007 in Notion
+Slug: `2026-12-17-ai-trace-notion-read` · Type: design (CI and harness; no product code) · Status: **plan approved by the owner 2026-12-17; S0 done 2026-12-17; S2 (the access probe) implemented in a separate PR and not yet run on a runner; S3 and S4 not started** · Jira: KAN-3 (child of KAN-1) · Draft CR: CR-007 in Notion
 Baseline: the folder in the "Approved baseline" row of `docs/sdd-profile.md` (the verifier reads it; this slice does not change it) · API design sections: n/a
 
 Sources: Jira KAN-1 (epic), KAN-2 (Done); Notion "AI-TRACE-01 — Implementation Playbook & Delivery Log" (sections 8, 11-13), "AI Enablement & Developer Experience" (AI-BROWNFIELD-01), CR-006 page; `docs/plans/2026-12-16-ai-trace-ci-smoke.md` (D1-D11, H1-H9); `docs/harness/delivery.md` Phase 4 and 6; `docs/plans/ac-map.md`; `docs/product/change-requests.md`.
@@ -41,9 +41,9 @@ Consequence: a Delete Employee run can only end in "no approved requirement". Th
 
 ## Owned paths
 
-- `evals/scripts/ai-trace-notion-read.mjs`, `evals/scripts/ai-trace-verify.mjs`, `evals/scripts/ai-trace-report.mjs` (or one module if small) — new
-- `.github/workflows/ai-trace-requirements.yml` — new, manual dispatch, `main` only, environment `ai-trace`
-- `evals/src/ai-trace-requirements.test.ts` — static guards, recorded Notion fixtures, verifier matrix, seeded negatives
+- `evals/scripts/ai-trace-notion-read.mjs` — new in S2 (the probe; grows into the reader in S3); `evals/scripts/ai-trace-verify.mjs`, `evals/scripts/ai-trace-report.mjs` (or one module if small) — S3, not started
+- `.github/workflows/ai-trace-notion-probe.yml` — new in S2, manual dispatch, `main` only, environment `ai-trace`; the requirements workflow of S4 is separate and not started
+- `evals/src/ai-trace-notion-probe.test.ts` — S2: workflow guard, request shape, result classes, canary leaks, token handling, capability surface; the verifier matrix and seeded negatives come in S3
 - `docs/product/change-requests.md` — CR-007 Draft row and entry (done 2026-12-17); in S2/S5 fill the "Notion page and revision" pin for CR-006 and CR-007 (no wording change to an approved requirement)
 - `docs/sdd-profile.md` (Paths row), this plan and its evidence file, root `INSIGHTS.md`
 
@@ -59,7 +59,7 @@ Minimal permissions, no token value is ever read, pasted or printed.
 4. **Check the access list.** In the integration's **Access** tab (or Settings → Connections → the integration → access) the list should show the pages from the playbook (Feature Specification v0.2, the original connection), CR-006 and CR-007, nothing wider. Remove anything you do not want a hosted job to read.
 5. **Secret.** GitHub → Settings → Environments → `ai-trace` → the secret `NOTION_API_TOKEN` is the Reader integration's token. If you are not sure it is, re-create it from the integration's "Internal Integration Secret" by pasting it into the GitHub UI only (never into chat, files or a terminal history), then delete nothing else. Do not add a repository-level secret.
 6. **Approve this plan** (review the open decisions in "Risks and open questions"). I then create nothing in Notion beyond what is already there.
-- done-when: the five checks above are done; you tell me "done", not any value. The first real proof is the S2 probe and the S5 run: a 401, 403 or 404 class tells whether the token or the page connection is wrong.
+- **Done 2026-12-17 (owner report, no value shared):** the Reader has only Read content (update, insert, comments and agents off, confirmed on a screenshot); page access is saved for Feature Specification v0.2, CR-006 and CR-007, no parent pages or databases; GitHub Environment `ai-trace` allows `main` only, the administrator bypass is unchecked, no Environment variables, `CLAUDE_CODE_OAUTH_TOKEN` and `NOTION_API_TOKEN` exist (the latter last updated two days earlier). The token was not re-created and its value not checked; whether it belongs to this integration is unverified until the S2 run.
 - evidence: manual (owner)
 
 ### S1 — Draft the Delete Employee change request (done 2026-12-17, Notion)
@@ -67,11 +67,16 @@ Minimal permissions, no token value is ever read, pasted or printed.
 - done: the questions cover delete versus deactivate versus archive, future and historical assignments, insert-only history, audit trail, privacy, retention, authorization, impact preview, explicit confirmation, concurrency and reversibility; GDPR and German-law questions are marked as needing separate research, with no legal conclusion; the page says it does not change the approved baseline or authorize implementation.
 - evidence: manual (the page); the owner decides the answers
 
-### S2 — Notion read probe and reader (smallest end-to-end first)
-- files: `evals/scripts/ai-trace-notion-read.mjs`, tests with recorded response fixtures (no network in unit tests)
-- covers: D1, D3
-- done-when: `GET /v1/pages/{id}` and `GET /v1/blocks/{id}/children` with pagination cap, size cap, timeout and bounded retry on 429; output only allowlisted fields (status code class, `last_edited_time`, a Status property value from a fixed set, block count, 12-hex hash); 401/403/404/429/5xx map to `SOURCE_UNREACHABLE` with the numeric code; a canary test plants text in every Notion field and proves nothing leaks; a capability test pins imports, env names (`NOTION_API_TOKEN`, page ids from the config only) and the one host.
-- evidence: unit + mutation (as KAN-2 #18-#21)
+### S2 — Notion access probe (refined by the owner 2026-12-17; implemented, not yet run on a runner)
+- files: `evals/scripts/ai-trace-notion-read.mjs`, `.github/workflows/ai-trace-notion-probe.yml`, `evals/src/ai-trace-notion-probe.test.ts`, `.github/workflows/harness-static.yml` (trigger path), `docs/sdd-profile.md` row
+- goal: confirm authentication, the integration's identity, page-level access and safe execution of Notion API requests on a GitHub-hosted runner. Nothing about content.
+- scope (owner's refinement): `GET /v1/pages/{id}` for exactly three pages (Feature Specification v0.2, CR-006, CR-007) and `GET /v1/users/me` for the bot identity. **No blocks, no pagination, no content normalization, no hashing, no semantic analysis**; a hash of metadata is not content integrity, the content hash arrives in S3.
+- output (allowlist): page ids from the constant list, status classes (`200`, `400`, `401`, `403`, `404`, `409`, `429`, `500`, `502`, `503`, `504`, else `other`, plus fixed error words `timeout`, `redirect`, `network`, `too-large`, `bad-json`, `bad-content-type`, `bad-shape`), a `last_edited_time` that passed a strict timestamp check, and an identity status `match`, `mismatch`, `unverified` or `unavailable`. No name, workspace, title, property, header or body.
+- identity: the expected bot user id is a constant in the script, **empty today**, so the probe reports `unverified`; it never prints the id it receives. If `users/me` is refused with the minimal capabilities, the identity is `unavailable` with the status code and the probe does not fail; permissions are not widened. How the owner can pin the bot id is open question Q7.
+- hardening: pinned `Notion-Version` (2022-06-28), `AbortSignal.timeout` of 10 s, response body capped at 1 MiB, `redirect: "error"` plus a host check on the response URL, error bodies never read, thrown errors reduced to a fixed class, strict token pattern (a quoted, spaced, newline-terminated or Bearer-prefixed token sends no request), no retries, no Claude token, one secret in one step.
+- exit: 0 when all three pages answer 200 with a valid timestamp and the identity is not a `mismatch`; 1 otherwise (an access problem is the finding this probe exists to show; the class line says which).
+- done-when: unit and static tests pass; canary leak tests, a capability guard and targeted mutation checks (evidence file) prove the guarantees; independent `security-reviewer`; then, after the owner merges, one manual dispatch on `main` and a full log review (S5-style).
+- evidence: unit + mutation (static); manual (runner) owed until the dispatch
 
 ### S3 — Verifier and report
 - files: `evals/scripts/ai-trace-verify.mjs`, `ai-trace-report.mjs`, tests
@@ -130,5 +135,10 @@ Minimal permissions, no token value is ever read, pasted or printed.
 - R5 Delete Employee touches insert-only assignments and the audit trail; its impact map belongs to the later brownfield slice, not here. Do not assume semantics.
 - R6 H1 (required reviewer on `ai-trace`) and H2 (CODEOWNERS) from KAN-2 stay open; this slice adds a second secret consumer in the same environment, so decide H1 before any Notion **write** slice.
 - Q1-Q4 (answered 2026-12-17): D2 approved with the two named scenarios; CR-007 draft in Notion approved and created; read-only Reader access to the CR-006 and CR-007 pages approved (steps in S0); Jira KAN-3 created under KAN-1.
-- Q5 (open) Do you want the S2 probe to run first on its own, as a one-job manual dispatch, before S3 and S4 are written? Recommendation: yes; it is the cheapest way to learn the real token and connection state.
-- Q6 (open, for the later slice) Which of the CR-007 questions are in scope for the first decision session? None is decided by this plan.
+- Q5 (answered 2026-12-17) The S2 probe runs first and on its own, before S3 and S4; no blocks are read in it.
+- Q6 (answered 2026-12-17) CR-007 stays `Draft` with all open questions. KAN-3 does not decide the semantics of Delete Employee; a Product Discovery session (impact analysis, alternatives, Product Owner decisions) follows the first successful end-to-end run. The draft is the real unapproved-requirement scenario for Requirements Ambiguity and Assumption Governance.
+- Q7 (open) How is the Reader's bot user id pinned? The probe never prints it, so the owner has no way to learn it from the log. Options: (a) leave the identity `unverified` for the pilot and accept it; (b) a one-off manual dispatch input that prints the validated bot id once (a UUID, no name, no workspace), after which it is pinned in the script; (c) the owner reads it in a local one-off call with the token, outside this repository. Not chosen here; (a) is the default.
+- R7 `GET /v1/users/me` may be refused for an integration without user-information capabilities. The probe treats that as `unavailable`, not as a failure, and does not ask for a wider capability.
+- R8 The pinned `Notion-Version` 2022-06-28 is an older stable version; the probe reads only `object`, `id` and `last_edited_time`, which it shares with newer versions. S3 re-checks the choice before it reads content.
+- R9 A page in the Notion trash or archive may still answer 200 (`archived` / `in_trash`); the probe only proves access and does not report that state (it is outside the owner's output allowlist). S3 decides how an archived source is reported before it pins a page.
+- R10 The job summary and log are public in this repository: they show the three page ids (already public in Git) and the `last_edited_time` of private pages, an accepted owner requirement. The environment selector input is kept for parity with `ai-trace-smoke`; a literal `environment: ai-trace` would be stricter and is an owner choice.
