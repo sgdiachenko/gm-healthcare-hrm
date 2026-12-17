@@ -154,6 +154,10 @@ Independent `security-reviewer` (static read; no CRITICAL; safe to commit as fix
 
 Owed (not proven by S4): the hosted run and its log and summary review (S5), the control page 404, the presence of `archived` and `in_trash`, real response shapes, the first pin. Owner prerequisites are unchanged and open: control page UUID, data classification, H1 required reviewer, token and scope, dispatch permission.
 
+### S4 follow-up (owner, 2026-12-17, same PR)
+
+The control UUID was set to the owner-confirmed CR-005, and a missing or unwritable job summary became an execution failure with a fixed code. 367 static tests; 6 targeted mutations (constant emptied, constant equal to a probe page, missing summary ignored, write error ignored, verdicts kept on a failed delivery, earlier failure overwritten), all killed. The architecture review, the full mutation suite and the retrospective were not repeated by the owner's instruction.
+
 ### S4 review findings
 
 Independent `security-reviewer` (static read, S4 only): 0 CRITICAL, 0 WARNING, safe to commit and open a PR. It could not run commands or check hashes.
