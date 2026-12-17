@@ -6,7 +6,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -93,7 +93,7 @@ describe("ai-trace-smoke workflow: third-party actions and secrets", () => {
     // which hands it to a script that prints allowlisted values only.
     const users = job.steps.filter((s) => JSON.stringify(s).includes("execution_file"));
     expect(users.map((s) => s.run)).toEqual(["node evals/scripts/ai-trace-smoke-diagnose.mjs"]);
-    expect(code.match(/execution_file/g)).toHaveLength(2); // the `if` and the env value of that step
+    expect(code.match(/execution_file/g)).toHaveLength(1); // the env value of that step only
   });
 
   test("the model answer reaches the checker through the environment, never through script text", () => {
@@ -159,9 +159,12 @@ describe("ai-trace-smoke workflow: failure-only diagnostic", () => {
   const check = job.steps.find((s) => s.run?.includes("ai-trace-smoke-check.mjs"))!;
   const index = (s: Step) => job.steps.indexOf(s);
 
-  test("runs only after a failure and only when the action left an execution file", () => {
+  test("runs after a failed Claude step even when the action left no execution file", () => {
     expect(diag).toBeDefined();
-    expect(diag.if).toBe("${{ failure() && steps.claude.outputs.execution_file != '' }}");
+    // `outcome` is the Claude step's own result (success, failure, cancelled, skipped), so the
+    // step is tied to that step failing, not to an output that may be missing; a missing file is
+    // reported by the script as reason=missing instead of the step being skipped.
+    expect(diag.if).toBe("${{ failure() && steps.claude.outcome == 'failure' }}");
     expect(diag.env).toEqual({ EXECUTION_FILE: "${{ steps.claude.outputs.execution_file }}" });
   });
 
@@ -185,6 +188,11 @@ describe("ai-trace-smoke workflow: failure-only diagnostic", () => {
     expect(diag.uses).toBeUndefined();
   });
 });
+
+/** Source without comments and string-free of the header prose, so a scan sees code only. */
+function codeOf(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
 
 describe("ai-trace-smoke-diagnose: safe classification of a failed Claude Code step", () => {
   type Diag = { class: string; fields: Record<string, string | number | boolean> };
@@ -274,8 +282,10 @@ describe("ai-trace-smoke-diagnose: safe classification of a failed Claude Code s
     const { diagnose, EXECUTION_FILENAME } = await loaded;
     const dir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
     dirs.push(dir);
-    expect(diagnose(join(dir, EXECUTION_FILENAME), dir).fields.reason).toBe("unreadable");
+    expect(diagnose(join(dir, EXECUTION_FILENAME), dir).fields.reason).toBe("missing");
     expect(diagnose(join(dir, EXECUTION_FILENAME), undefined).fields.reason).toBe("missing");
+    expect(diagnose("", dir).fields.reason).toBe("missing");
+    expect(diagnose(undefined, dir).fields.reason).toBe("missing");
   });
 
   test("nothing the model, a tool or a server wrote reaches the output", async () => {
@@ -340,6 +350,97 @@ describe("ai-trace-smoke-diagnose: safe classification of a failed Claude Code s
     symlinkSync(join(dir, "elsewhere.json"), join(dir, EXECUTION_FILENAME));
     expect(diagnose(join(dir, EXECUTION_FILENAME), dir).fields.reason).toBe("not-a-regular-file");
     expect(diagnose(join(tmpdir(), "..", EXECUTION_FILENAME), dir).fields.reason).toBe("outside-runner-temp");
+  });
+
+  test("an empty execution_file output still prints a safe line and exits 0 (the step is not skipped)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(dir);
+    const summary = join(dir, "summary.md");
+    const out = execFileSync("node", [SCRIPT], { env: { PATH: process.env.PATH, EXECUTION_FILE: "", RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: summary }, encoding: "utf8" });
+    expect(out).toContain("ai-trace-smoke diagnostic: class=execution-file-unusable reason=missing");
+    expect(readFileSync(summary, "utf8")).toContain("reason=missing");
+  });
+
+  test("an oversized file is refused from its size, without reading it", async () => {
+    const { diagnose, EXECUTION_FILENAME } = await loaded;
+    const dir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(dir);
+    const file = join(dir, EXECUTION_FILENAME);
+    writeFileSync(file, "");
+    truncateSync(file, 64 * 1024 * 1024 + 1); // sparse: no real 64 MiB is written or read
+    expect(diagnose(file, dir).fields.reason).toBe("too-large");
+  });
+
+  test("a directory or a FIFO named like the execution file is refused and cannot hang the step", async () => {
+    const { diagnose, EXECUTION_FILENAME } = await loaded;
+    const asDir = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(asDir);
+    mkdirSync(join(asDir, EXECUTION_FILENAME));
+    expect(["not-a-regular-file", "unreadable"]).toContain(diagnose(join(asDir, EXECUTION_FILENAME), asDir).fields.reason);
+    const asFifo = mkdtempSync(join(tmpdir(), "ai-trace-diag-"));
+    dirs.push(asFifo);
+    execFileSync("mkfifo", [join(asFifo, EXECUTION_FILENAME)]);
+    expect(diagnose(join(asFifo, EXECUTION_FILENAME), asFifo).fields.reason).toBe("not-a-regular-file");
+  });
+
+  test("an unwritable job summary neither fails the step nor leaks anything", () => {
+    const canary = "canary-transcript-sk-ant-oat01-abc123";
+    const { dir, file } = runnerTemp([init, { type: "assistant", message: { content: [{ type: "text", text: canary }] } }, result({ result: "Not logged in · Please run /login" })]);
+    const out = execFileSync("node", [SCRIPT], { env: { PATH: process.env.PATH, EXECUTION_FILE: file, RUNNER_TEMP: dir, GITHUB_STEP_SUMMARY: join(dir, "no-such-dir", "summary.md") }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    expect(out).toContain("class=not-logged-in");
+    expect(out).not.toMatch(/canary|sk-ant|abc123/);
+  });
+
+  test("the file is opened without following links and read through the same descriptor", () => {
+    const body = codeOf(readFileSync(SCRIPT, "utf8"));
+    expect(body).toMatch(/O_NOFOLLOW/);
+    expect(body).toMatch(/fstatSync\(fd\)/);
+    expect(body).toMatch(/readSync\(fd,/);
+    expect(body).toMatch(/finally\s*\{\s*if \(fd !== undefined\) \{\s*try \{\s*closeSync\(fd\);/); // closed on every return path
+    expect(body).toMatch(/O_NOFOLLOW === undefined/); // no silent loss of the symlink protection
+    expect(body).not.toMatch(/\b(lstatSync|statSync|readFileSync|readFile|createReadStream|existsSync|accessSync)\b/); // nothing re-resolves the path
+  });
+});
+
+describe("ai-trace-smoke-diagnose: capability surface", () => {
+  const SCRIPT = join(REPO_ROOT, "evals/scripts/ai-trace-smoke-diagnose.mjs");
+  const body = codeOf(readFileSync(SCRIPT, "utf8"));
+  const ALLOWED_IMPORTS: Record<string, string[]> = {
+    "node:fs": ["appendFileSync", "closeSync", "constants", "fstatSync", "openSync", "readSync"],
+    "node:path": ["join", "resolve"],
+    "node:url": ["pathToFileURL"],
+  };
+
+  test("imports only an allowlist of node modules and names", () => {
+    const imports = [...body.matchAll(/^import\s+\{([^}]*)\}\s+from\s+"([^"]+)";?$/gm)];
+    expect(imports.map((m) => m[2]).sort()).toEqual(Object.keys(ALLOWED_IMPORTS).sort());
+    for (const m of imports) {
+      const names = m[1].split(",").map((n) => n.trim()).filter(Boolean);
+      for (const n of names) expect(ALLOWED_IMPORTS[m[2]], `${m[2]} → ${n}`).toContain(n);
+    }
+    // Every import statement is one of those: no default, namespace, side-effect or dynamic form.
+    expect(body.match(/\bimport\b/g)).toHaveLength(imports.length + 1); // + import.meta.url
+    expect(body.match(/\bfrom\s+["']/g)).toHaveLength(imports.length); // no re-export from a module
+    expect(body).not.toMatch(/\bimport\s*\(|\brequire\b|\bcreateRequire\b|\bmodule\.|\bprocess\.binding\b|\bprocess\.dlopen\b/);
+  });
+
+  test("has no way to start a process, evaluate code or open a connection", () => {
+    expect(body).not.toMatch(/child_process|\bspawn|\bexec(Sync|File)?\b|\bfork\b|\bworker_threads|\bcluster\b/);
+    expect(body).not.toMatch(/\beval\b|new\s+Function|\bvm\b|\bWebAssembly\b/);
+    expect(body).not.toMatch(/\bfetch\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bnavigator\b|https?:\/\/|node:(net|http|https|http2|dgram|tls|dns)\b/);
+    expect(body).not.toMatch(/\bglobalThis\b|\bgetBuiltinModule\b|\bprocess\s*\[|\bexport\s+(\*|\{[^}]*\}\s+from)/);
+  });
+
+  test("reads only three environment variables and never the whole environment", () => {
+    const names = [...body.matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1]);
+    expect([...new Set(names)].sort()).toEqual(["EXECUTION_FILE", "GITHUB_STEP_SUMMARY", "RUNNER_TEMP"]);
+    expect(body.match(/process\.env/g)).toHaveLength(names.length); // no process.env[...] and no spread
+  });
+
+  test("writes only to the job summary", () => {
+    expect(body.match(/\bappendFileSync\(/g)).toHaveLength(1);
+    expect(body).toMatch(/appendFileSync\(\s*process\.env\.GITHUB_STEP_SUMMARY/);
+    expect(body).not.toMatch(/\b(writeFileSync|writeFile|createWriteStream|unlinkSync|rmSync|renameSync|copyFileSync|mkdirSync|chmodSync)\b/);
   });
 });
 

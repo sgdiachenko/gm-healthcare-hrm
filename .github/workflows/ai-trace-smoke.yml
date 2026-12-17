@@ -98,7 +98,7 @@ jobs:
       # The file is not uploaded. The step cannot turn a failure into a pass: the Claude step has
       # already failed the job, and the script always exits 0.
       - name: Diagnose the failed Claude Code step (class and safe numbers only)
-        if: ${{ failure() && steps.claude.outputs.execution_file != '' }}
+        if: ${{ failure() && steps.claude.outcome == 'failure' }}
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: node evals/scripts/ai-trace-smoke-diagnose.mjs

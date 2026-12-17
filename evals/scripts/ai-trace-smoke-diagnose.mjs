@@ -7,7 +7,8 @@
  * usage limit, unavailable model, missing structured output) without publishing the transcript.
  *
  * Safety rules (guarded by evals/src/ai-trace-smoke.test.ts):
- *  - the file is read only from the runner's temp directory and is never printed or uploaded;
+ *  - the file is read only from the runner's temp directory (opened O_NOFOLLOW, checked and read
+ *    through one descriptor) and is never printed or uploaded;
  *  - the free-text `result` is matched against fixed patterns to pick a class and is never echoed;
  *  - every printed value is a number, a boolean or a member of a fixed allowlist, so nothing the
  *    model, a tool result or a server error produced can reach the log or the job summary.
@@ -15,7 +16,7 @@
  * CLI:  EXECUTION_FILE=<path> RUNNER_TEMP=<dir> node evals/scripts/ai-trace-smoke-diagnose.mjs
  * Exit: always 0. The job already failed; a diagnostic must not hide or change that.
  */
-import { appendFileSync, lstatSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -123,14 +124,35 @@ export function diagnose(executionFile, runnerTemp) {
   const expected = join(resolve(runnerTemp), EXECUTION_FILENAME);
   if (resolve(executionFile) !== expected) return unusable("outside-runner-temp");
 
+  if (constants.O_NOFOLLOW === undefined) return unusable("unreadable"); // no symlink protection on this platform
   let messages;
+  let fd;
   try {
-    const info = lstatSync(expected); // lstat: a symlink is refused, not followed
+    // One descriptor for the whole read: O_NOFOLLOW refuses a symlink at open time, O_NONBLOCK
+    // keeps a FIFO from hanging the step, and fstat/read use the same file that was opened.
+    fd = openSync(expected, constants.O_RDONLY | constants.O_NOFOLLOW | (constants.O_NONBLOCK ?? 0));
+    const info = fstatSync(fd);
     if (!info.isFile()) return unusable("not-a-regular-file");
     if (info.size > MAX_BYTES) return unusable("too-large");
-    messages = JSON.parse(readFileSync(expected, "utf8"));
-  } catch {
-    return unusable("unreadable");
+    const buffer = Buffer.alloc(info.size);
+    let filled = 0;
+    while (filled < buffer.length) {
+      const n = readSync(fd, buffer, filled, buffer.length - filled, filled);
+      if (n === 0) break;
+      filled += n;
+    }
+    messages = JSON.parse(buffer.toString("utf8", 0, filled));
+  } catch (error) {
+    const code = error && typeof error === "object" ? error.code : undefined;
+    return unusable(code === "ENOENT" ? "missing" : code === "ELOOP" ? "not-a-regular-file" : "unreadable");
+  } finally {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // nothing to do: the file is only read
+      }
+    }
   }
   if (!Array.isArray(messages)) return unusable("not-an-array");
 
