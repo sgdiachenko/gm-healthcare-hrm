@@ -74,7 +74,7 @@ Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted 
 
 Run `https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/49881687617` (workflow `ai-trace-smoke`, `main` at `dd1913f`, Claude Code 2.1.345, Agent SDK 0.3.337): the Claude step failed after 26 ms with `subtype: success`, `is_error: true`, 1 turn, `total_cost_usd: 0`, empty `modelUsage`, 0 permission denials; the action then raised "`--json-schema` was provided but Claude did not return structured_output".
 
-Finding (evidence #12–#19): the structured-output message is a consequence, not the cause. The result carried no model call at all. A 26 ms answer is what Claude Code 2.1.345 gives **locally when it holds no usable credential** (`Not logged in · Please run /login`, 8–27 ms in reproductions). Every network failure takes a round trip (about 2 s here for a rejected token; 220–580 ms in third-party reports of usage limits), and a working login with the same flags, model and schema succeeds. The result text and `api_error_status` are not in the public log, so this is inference from the signature, not a direct reading; the diagnostic below exists to read it on the next run.
+Finding (evidence #12–#19): the structured-output message is a consequence, not the cause. The result carried no model call at all. A 26 ms answer is what Claude Code 2.1.345 gives **locally when it holds no usable credential** (`Not logged in · Please run /login`, 8–27 ms in reproductions). (The duration is a diagnostic heuristic that narrows the cause, not proof of it.) Every network failure takes a round trip (about 2 s here for a rejected token; 220–580 ms in third-party reports of usage limits), and a working login with the same flags, model and schema succeeds. The result text and `api_error_status` are not in the public log, so this is inference from the signature, not a direct reading; the diagnostic below exists to read it on the next run.
 
 | Hypothesis | Verdict | Why |
 | --- | --- | --- |
@@ -111,6 +111,8 @@ What the pass does and does not show:
 Acceptance of KAN-2 (owner's list, evidence file "AC status"): all items met; the owner closes KAN-2 with this record.
 
 ### Deferred hardening and open risks (one list; nothing here blocks KAN-2)
+
+H1 to H11 are security hardening risks and maintenance items of this slice. The harness improvement proposals of the retrospectives are a separate list, HP-1 to HP-7, in `docs/retros/2026-12-17-ai-trace-kan2-kan3-s2.md`.
 
 | ID | Item | Why it is deferred | Trigger to revisit |
 | --- | --- | --- | --- |
