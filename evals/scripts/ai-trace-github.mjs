@@ -23,7 +23,8 @@ const TIMEOUT_MS = 15_000;
 const MAX_BYTES = 6 * 1024 * 1024;
 const SHA = /^[0-9a-f]{40}$/;
 const NUMBER = /^[1-9]\d{0,5}$/;
-const TOKEN = /^[A-Za-z0-9_]{20,300}$/;
+// The format of GITHUB_TOKEN is not ours to fix (it can hold "-" or "." and be long): accept any printable, space-free value that is safe in a header. Only an empty, short or header-breaking value is refused.
+const TOKEN = /^[\x21-\x7e]{20,2000}$/;
 
 export class GithubFailure extends Error {
   constructor(kind) {
