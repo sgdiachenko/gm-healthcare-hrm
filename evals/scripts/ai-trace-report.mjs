@@ -77,9 +77,9 @@ export function pickEvidenceFile(prFiles) {
 
 const printable = (p) => (/^[A-Za-z0-9._/-]{1,200}$/.test(p) ? p : "(unprintable path)");
 
-/** Files whose change after the evidence revision does not change what the evidence is about: the slice's own records and the AC map. Everything else (code, contract, specs, requirements, plans) makes the evidence stale. */
+/** Files whose change after the evidence revision does not change what the evidence is about: the slice's own records (evidence, verification and the archive of agent replies, none of them read as input of a verdict) and the AC map. Everything else (code, contract, specs, requirements, plans) makes the evidence stale. */
 export function neutralPaths(evidencePath) {
-  return new Set([evidencePath, evidencePath.replace(/\.evidence\.md$/, ".verification.md"), AC_MAP_PATH]);
+  return new Set([evidencePath, evidencePath.replace(/\.evidence\.md$/, ".verification.md"), evidencePath.replace(/\.evidence\.md$/, ".reports.md"), AC_MAP_PATH]);
 }
 
 /**
