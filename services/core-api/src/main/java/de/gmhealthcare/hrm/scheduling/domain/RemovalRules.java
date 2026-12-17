@@ -12,7 +12,7 @@ public final class RemovalRules {
 
     /**
      * Whether no department is exempt from the reason, so the web edge can reject a missing category before any
-     * lookup and the answer is the same for every ID. Until CR-007 is decided it is true; a per-department setting
+     * lookup and the answer is the same for every ID. Until CR-008 is decided it is true; a per-department setting
      * would add its own function here then, and the transaction would ask it.
      */
     public static boolean reasonRequiredEverywhere() {

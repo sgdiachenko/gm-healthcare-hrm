@@ -24,7 +24,7 @@ Slice plan: `docs/plans/2026-12-14-assignment-removal.md` (approved 2026-12-15).
 - The empty Assigned tab now follows SPEC-06-AC-139 and the frame; this replaces the arrangement of SPEC-04-AC-365 (evidence log, S12).
 - The browser script `remove.mjs` runs on the intercepted live build (port 4201), not on `start:mock`; the mock half is in `mock.mjs`.
 - The live run used an API image under libfaketime in a throwaway override outside the repository, because the demo seed has only 30 Nov and 7 Dec 2026 and the API clock is `Clock.systemUTC()`; no clock code is in `src/main`.
-- Owed: AC-028 (five checks, Timefold), CR-007 criteria (SPEC-06-AC-14, 15, 16, 61, optional part of 119), VoiceOver (AC-100, AC-116), AC-104's live run against a future-week seed. CR-008 (started shifts) is deferred.
+- Owed: AC-028 (five checks, Timefold), CR-008 criteria (SPEC-06-AC-14, 15, 16, 61, optional part of 119), VoiceOver (AC-100, AC-116), AC-104's live run against a future-week seed. CR-009 (started shifts) is deferred.
 - S7 deviations the evidence log lists (409 refetch without the shift treated as 404, 403 Close also refetches departments, CSRF_INVALID path, invented announcement text "The selected person was cleared.").
 
 ## Round 2 additions (2026-12-16)

@@ -568,7 +568,7 @@ paths:
       tags:
         - Scheduling
       summary: Remove one confirmed assignment from a future shift
-      description: "Removes the active assignment identified by the path `assignmentId`, guarded by `expectedShiftVersion`, in one transaction that also raises the shift version by 1 and appends the audit record (SPEC-06, ADR-0012). The shift must start after server time; a started shift answers 409 `SHIFT_STARTED`. The reason category is optional in the schema; the application requires it until CR-007 is decided. 201 removes; 200 is the exact replay of a committed removal (same actor, shift, assignment and category) and returns the stored receipt. An unknown, other-department or already removed assignment answers the same 404 as an unknown shift. A timeout is not proof of rollback: reconcile with `getAssignment` (it reports `removedAt`), then replay with the same payload."
+      description: "Removes the active assignment identified by the path `assignmentId`, guarded by `expectedShiftVersion`, in one transaction that also raises the shift version by 1 and appends the audit record (SPEC-06, ADR-0012). The shift must start after server time; a started shift answers 409 `SHIFT_STARTED`. The reason category is optional in the schema; the application requires it until CR-008 is decided. 201 removes; 200 is the exact replay of a committed removal (same actor, shift, assignment and category) and returns the stored receipt. An unknown, other-department or already removed assignment answers the same 404 as an unknown shift. A timeout is not proof of rollback: reconcile with `getAssignment` (it reports `removedAt`), then replay with the same payload."
       security:
         - sessionCookie: []
           csrfCookie: []
@@ -1551,7 +1551,7 @@ components:
             - UNAVAILABLE
             - MISTAKEN_ASSIGNMENT
             - OTHER
-          description: One of three categories; never free text and never medical details. Optional in the schema; the application requires it until CR-007 is decided.
+          description: One of three categories; never free text and never medical details. Optional in the schema; the application requires it until CR-008 is decided.
     AssignmentRemovalReceipt:
       type: object
       additionalProperties: false

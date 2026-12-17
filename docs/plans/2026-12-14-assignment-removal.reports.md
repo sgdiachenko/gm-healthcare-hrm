@@ -23,7 +23,7 @@ Open rows
 - Visual rows, not verified: V3, V4 and V5 (already-removed, shift-started, unknown-notfound). The app captures show no window.
 - Compared: all 17 pairs at 1280 only.
 
-Deferred: CR-007 (SPEC-06-AC-14, 15, 16, 61, optional part of 119); CR-008.
+Deferred: CR-008 (SPEC-06-AC-14, 15, 16, 61, optional part of 119); CR-009.
 
 Other findings
 - Unplanned: `docs/product/change-requests.md` and `specs/README.md` are outside the owned paths. The confirm-card focus ring change affects the SPEC-05 card.
@@ -52,7 +52,7 @@ Open row IDs
 - S9: partial. `browser-mock-a11y.mjs` has no removal states; the equivalent coverage is in `remove.mjs` 41/41.
 - AC-028: partial. SPEC-06-AC-28, 49, 51, 52 and 53 are owed to the Timefold slice.
 - S14: reviews pending.
-- Deferred or conditional: CR-007 criteria, and AC-104, whose live run used libfaketime.
+- Deferred or conditional: CR-008 criteria, and AC-104, whose live run used libfaketime.
 - Note only: the schema test counts (check 26 gives 6 + 13 = 19; the "26/26" in Log S6 stays unreconciled).
 
 ## security-reviewer, round 1, 2026-12-15
@@ -118,8 +118,8 @@ F4 · SUGGESTION · `services/core-api/src/test/java/de/gmhealthcare/hrm/archite
 - Check that proves the fix: extend the pattern to `,\s*(public\.)?assignment\b` and the schema-qualified form, with a negative control for each.
 
 F5 · SUGGESTION · `services/core-api/src/main/java/de/gmhealthcare/hrm/scheduling/domain/RemovalRules.java:18` · ddd-conventions rule 7 (no ceremony)
-- Consequence: `reasonRequired(UUID)` is a hook that is always true and is not used by the transaction. It is harmless. The CR-007 hook is documented in the Javadoc.
-- Check that proves the fix: remove it until CR-007 needs it, or keep it and add a use or a test.
+- Consequence: `reasonRequired(UUID)` is a hook that is always true and is not used by the transaction. It is harmless. The CR-008 hook is documented in the Javadoc.
+- Check that proves the fix: remove it until CR-008 needs it, or keep it and add a use or a test.
 
 GAP rows (not read, or not verifiable by me)
 - I did not read `RemovalReceipt.java`, `RemoveCommand.java` and `RemoveOutcome.java`. Only the glob result and the usage in the transaction and controller were checked.
@@ -152,7 +152,7 @@ Findings:
 | F4 | SUGGESTION | `remove/remove-window.ts:74-137` against `confirm/confirm-window.ts:76-141` | frontend-architecture, splitting | About 60 lines are duplicated: opening focus, the 100 ms inert delay, `blockBackground`, `keepFocus`, the beforeunload guard and the focus return. Accessibility fixes (VoiceOver ordering, AC-100 and AC-116 are still owed) must now be applied twice. `giveFocusBack` is the only part shared. | Extract a shared window-shell directive or helper. Both window specs should still pass unchanged. |
 | F5 | SUGGESTION | `remove/remove-controller.ts` (`send`, `check`, `ticket`, `pending`) against the confirm controller | frontend-architecture rule 4 | The unknown-outcome loop and `RECONCILE_DELAYS_MS` are reused, but the state machine is copied. Evidence S7 already lists divergences (a 409 refetch without the shift treated as 404, and a 403 Close that also refetches departments). | Optional. If left as is, record in the module INSIGHTS file which differences are intended. |
 | F6 | SUGGESTION | `contracts/openapi.yaml`, example `AssignmentReceiptDavidRemoved` (diff lines 285-292) | contract examples | `removedAt` (10:05:12Z) is earlier than `confirmedAt` (12:00:00Z). The example is schema-valid, but it shows an impossible timeline to consumers. | Set `removedAt` after `confirmedAt`, or `confirmedAt` before it. Re-run `contracts` lint and the mock tests. |
-| F7 | SUGGESTION | `scheduling/domain/RemovalRules.java:18-29` | spring-backend-architecture rule 7 (no ceremony) | `reasonRequired(UUID)` always returns true and has no callers. `reasonRequiredEverywhere()` is the only use. This is a placeholder for CR-007 with no second implementation. | Drop `reasonRequired(UUID)` until CR-007 needs it. |
+| F7 | SUGGESTION | `scheduling/domain/RemovalRules.java:18-29` | spring-backend-architecture rule 7 (no ceremony) | `reasonRequired(UUID)` always returns true and has no callers. `reasonRequiredEverywhere()` is the only use. This is a placeholder for CR-008 with no second implementation. | Drop `reasonRequired(UUID)` until CR-008 needs it. |
 
 Checked and consistent:
 - Backend layering: the `web` controller calls the `application` service. `AssignmentRemoval` (non-transactional, role check, SQLSTATE mapping after rollback) and `AssignmentRemovalTransaction` mirror the confirmation pair. `RemovalRules` is framework-free, and BR-013 is in the domain.
@@ -171,7 +171,7 @@ GAP, not verified:
 - GAP-1: I have no mvn, vitest, Playwright or browser results. I did not read `/private/tmp/claude-501/s/172973187519/scratchpad/s13/*.log`, `review/mvn-verify.log`, or the parity pairs. The claims of 197 tests passing and of live parity rest on the brief.
 - GAP-2: I did not read the generated client and zod output, `contracts/mock/handlers.ts` beyond the removal grep, `contracts/mock/matches.ts` beyond the removal grep, `contracts/test/*`, or the fixture example JSON. I could not check that the mock's 409 `SHIFT_STARTED` and 200 replay scenarios conform to the live API beyond the declared CC-R5.
 - GAP-3: I did not read `AssignmentStore`, `ShiftQueries`, `AssignmentReadService`, the audit and problem mapping beyond the controller, the `Removal*` tests, `ArchitectureTest` internals, `confirm-card.ts`, `assigned-list.ts`, `reason-select.ts`, the web specs, the browser scripts, or the docs (ADR-0012, evidence log, SPEC-01 revision). Transaction and locking correctness is for the domain-transaction-reviewer lane.
-- GAP-4: The AC-104 live run against a future-week seed, VoiceOver (AC-100, AC-116), AC-028 and the CR-007 criteria are owed per the brief. I cannot verify browser-live recovery paths or the SPEC-02-AC-38 regression, because I have no run output for them.
+- GAP-4: The AC-104 live run against a future-week seed, VoiceOver (AC-100, AC-116), AC-028 and the CR-008 criteria are owed per the brief. I cannot verify browser-live recovery paths or the SPEC-02-AC-38 regression, because I have no run output for them.
 
 ## architecture-reviewer, round 2, 2026-12-16
 

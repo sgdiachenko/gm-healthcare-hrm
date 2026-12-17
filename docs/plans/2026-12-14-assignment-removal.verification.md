@@ -47,8 +47,8 @@ Not closed, but the code-level findings of round 1 are closed. All six stale-cap
 
 ## Deferred and owed (not a miss)
 
-- CR-007: SPEC-06-AC-14, 15, 16, 61, optional part of 119.
-- CR-008 removal from started shifts.
+- CR-008: SPEC-06-AC-14, 15, 16, 61, optional part of 119.
+- CR-009 removal from started shifts.
 - AC-028 owed checks: SPEC-06-AC-28, 49, 51, 52, 53 (Timefold slice).
 - VoiceOver SPEC-06-AC-100, 116: manual, not run.
 - AC-104 live run used libfaketime (demo seed has no future week).
@@ -79,4 +79,4 @@ None. All 21 pair images opened. Not supplied: the zero-balance pair (by decisio
 
 ## Open row IDs
 
-V5 and V6 (not verified: plan <-> baseline conflict, spec text vs frame; owner decision, I did not pick a side); V14 (640 x 400 footer not shown in capture); S12 (partial: V5, V6, V14, VoiceOver); S9 (partial: a11y script scope); AC-028 (partial, Timefold); S14 (reviews pending); SPEC-06-AC-100, 116 (manual, owed); CR-007 criteria (deferred); AC-104 (libfaketime condition); discrepancy 2 (schema counts not reconciled, note only).
+V5 and V6 (not verified: plan <-> baseline conflict, spec text vs frame; owner decision, I did not pick a side); V14 (640 x 400 footer not shown in capture); S12 (partial: V5, V6, V14, VoiceOver); S9 (partial: a11y script scope); AC-028 (partial, Timefold); S14 (reviews pending); SPEC-06-AC-100, 116 (manual, owed); CR-008 criteria (deferred); AC-104 (libfaketime condition); discrepancy 2 (schema counts not reconciled, note only).

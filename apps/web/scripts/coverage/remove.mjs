@@ -645,5 +645,5 @@ await check(['AC-145'], 'the footer follows the SPEC-05 values, secondary action
 }));
 
 await browser.close();
-// AC-61 and the optional part of AC-119 depend on CR-007 (undecided): not built, so not asserted.
+// AC-61 and the optional part of AC-119 depend on CR-008 (undecided): not built, so not asserted.
 report(browserMockIds('specs/2026-12-14-assignment-removal.md', 'SPEC-06').filter((id) => id !== 'AC-61'));

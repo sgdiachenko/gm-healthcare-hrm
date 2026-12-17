@@ -23,7 +23,7 @@ Totals: main 2079k in-new · 122464k cache-read · 396k out (cache hit 98 %), 39
 | doc-writer:a08882 | Draft ADR for assignment removal | 2m | 2m | 22 | 1 | 0× | 74k · 466k · 14k | 86% | $0.37 |
 | researcher:a199cc | Research need for removal reason | 51s | 51s | 7 | 0 | 0× | 36k · 42k · 4.3k | 54% | $0.14 |
 | researcher:af1535 | Research per-unit policy settings | 30s | 30s | 3 | 0 | 0× | 29k · 14k · 2.5k | 33% | $0.10 |
-| doc-writer:add4ff | Draft CR-007 and update ADR-0012 | 65s | 65s | 17 | 1 | 0× | 51k · 229k · 9.8k | 82% | $0.25 |
+| doc-writer:add4ff | Draft CR-008 and update ADR-0012 | 65s | 65s | 17 | 1 | 0× | 51k · 229k · 9.8k | 82% | $0.25 |
 | spec-creator:a8ad9b | Spec pass 1 assignment removal | 11m | 37m | 91 | 0 | 1× | 454k · 4497k · 90k | 91% | $2.48 |
 | researcher:ab521b | Research clinic roles and German law | 54s | 54s | 7 | 0 | 0× | 38k · 45k · 4.6k | 54% | $0.15 |
 | spec-creator:abef45 | SPEC-06 revision and pass 2 | 17m | 66m | 248 | 3 | 3× | 997k · 22887k · 147k | 96% | $6.25 |
@@ -56,7 +56,7 @@ flowchart LR
   subgraph A["Session 1a26b51b"]
     A1["b1 researcher + brainstorm"] --> A2["b2 doc-writer ADR-0012"]
     A2 --> A3["b3 researcher: reason"] --> A4["b4 researcher: per-unit policy"]
-    A4 --> A5["b5 doc-writer CR-007 + spec-creator pass 1"]
+    A4 --> A5["b5 doc-writer CR-008 + spec-creator pass 1"]
     A5 --> A6["b6 researcher: roles, law"]
     A5 --> A7["b7 spec-creator pass 2 (66 min wall, 3 resumes)"]
     A7 --> A8["b8 planner"] --> A9["b9 test-writer S2"]
@@ -104,12 +104,12 @@ Critical path (thick): spec pass 2 → planner → test-writer → S7 → main S
 
 | agent | gap | closed by | status |
 |---|---|---|---|
-| researcher:af794d | vendor docs (UKG, ATOSS), BAG and TVöD texts not read | nobody; informs CR-007 only | open-deferred (CR-007) |
+| researcher:af794d | vendor docs (UKG, ATOSS), BAG and TVöD texts not read | nobody; informs CR-008 only | open-deferred (CR-008) |
 | brainstorm:afaa28 | replay of removed confirm; reason in audit; fingerprint bump | spec-creator:a8ad9b recommendations, owner approval of SPEC-06 | closed |
 | doc-writer:a08882 | SPEC-01 conflicts with ADR-0012 | S6, SPEC-01 rev 3.12 | closed |
 | doc-writer:a08882 | ADR-0002 pointer to ADR-0012 | grep: ADR-0002 header names ADR-0012 | closed |
 | doc-writer:a08882 | `ddd-conventions` cites v0.2.3 | grep: no match any more | closed |
-| doc-writer:add4ff | CR-007 Notion page, error code for missing reason | nobody recorded | open-deferred (CR-007) |
+| doc-writer:add4ff | CR-008 Notion page, error code for missing reason | nobody recorded | open-deferred (CR-008) |
 | spec-creator:a8ad9b | OQ 1–5 (replay, audit column, form version, 404, `SHIFT_STARTED`) | owner approved SPEC-06 on 2026-12-15 | closed |
 | spec-creator:abef45 | OQ-18 to OQ-25b, OQ-26 | owner approved SPEC-06 on 2026-12-15 (I did not trace each OQ) | closed (assumed) |
 | implementation-planner:a3ccdc | V004 name collision | owner chose V007 | closed |
@@ -125,7 +125,7 @@ Critical path (thick): spec pass 2 → planner → test-writer → S7 → main S
 
 ### Other findings
 
-- **M1 · hand-back intake loses items.** The two open rows without an owner (AC-29, AC-40) came from a test-writer "Not covered" list that was not copied to `## Skipped or owed` in the evidence file, which names only the Timefold checks, CR-007, VoiceOver and AC-104. I checked by grep only; whether either matters for the removal path is not assessed here (the confirmation tests already exercise 40P01).
+- **M1 · hand-back intake loses items.** The two open rows without an owner (AC-29, AC-40) came from a test-writer "Not covered" list that was not copied to `## Skipped or owed` in the evidence file, which names only the Timefold checks, CR-008, VoiceOver and AC-104. I checked by grep only; whether either matters for the removal path is not assessed here (the confirmation tests already exercise 40P01).
 - **M2 · stale status text.** The evidence header still reads "Verify round 0/2 · Review round 0/3 … S14 next", and its closing line says "Nothing is committed", while the Review ledger shows two review rounds and `git log` shows `1bbb43e`. The verifier listed the header as discrepancy 4. My own memory note `assignment-removal-state` was also stale on the commit (to update after this retro).
 - **Planner and SPEC-01 (W5 R2 applied):** the planner's hand-back says SPEC-01 was "not read" and its criteria are known "only through SPEC-06 and ADR-0012", yet the plan holds S6 (SPEC-01 rev 3.12). The verifier found no untested-criteria hole of the W5 kind. Hypothesis: R2 of W5 helped; one run is not proof.
 - **Designs given to agents:** the planner worked from text and `design-frames.md` without opening the `remove-*` frames; the gap was closed at S12 by 17 rendered pairs, after implementation. Spec pass 2 got the frames as Grep fragments (see H3).

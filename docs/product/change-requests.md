@@ -28,8 +28,9 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 | CR-004 | Shift planning: shift templates and required staff per day | new FR, BR-002 | Draft | - |
 | CR-005 | Session time limits and a warning before the session ends | FR-007, AC-018 (session); new AC | Draft | - |
 | CR-006 | Remove a confirmed assignment | FR-008, BR-013, AC-023–029; product scope item 5 and Assignment policy | Approved 2026-12-14; implementation pending | v0.2.4 |
-| CR-007 | Removal reason is optional by default and required per department by setting | FR-008, BR-013, AC-023, AC-024; product scope item 5 and Assignment policy | Draft | - |
-| CR-008 | Change the roster of a shift that has started or ended (removal and addition with a mandatory reason) | FR-008, BR-013, AC-025, AC-019; product scope item 5 and Assignment policy | Draft, deferred (idea record) | - |
+| CR-007 | Delete an employee (discovery draft) | none assigned (no FR, BR or AC until the owner approves a behavior) | Draft | - |
+| CR-008 | Removal reason is optional by default and required per department by setting | FR-008, BR-013, AC-023, AC-024; product scope item 5 and Assignment policy | Draft | - |
+| CR-009 | Change the roster of a shift that has started or ended (removal and addition with a mandatory reason) | FR-008, BR-013, AC-025, AC-019; product scope item 5 and Assignment policy | Draft, deferred (idea record) | - |
 
 ## Entries
 
@@ -106,10 +107,21 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Impacted FR / BR / AC and contract operations: product scope item 5 and the Assignment business rule; BR-003, BR-008, BR-009, BR-010; new FR and AC; a new contract operation; SPEC-01 (insert-only assignments, audit); SPEC-04 (Assigned tab) and the SPEC-05 window, busy layer and notification. Not part of SPEC-05.
 - Decision: scope and exact FR-008, BR-013 and AC-023–029 wording approved by the product owner on 2026-12-14 in the project conversation. New Git snapshot v0.2.4 prepared; implementation and verification pending.
 - Notion page and revision: private page "CR-006 — Remove a confirmed assignment" (https://app.notion.com/p/431f4f9ac80e8100bcaaf32bb5318907), created 2026-12-09 and marked scope approved 2026-12-14.
+- Notion pin: page=431f4f9a-c80e-8100-bcaa-f32bb5318907 section="Approved behavior" norm=v1 sha256_16=a9b19ec18162f940 observed=2026-12-17T10:26:00.000Z pinned=2026-12-17 by=product_owner
 - New snapshot: `docs/product/v0.2.4/` · Spec: pending in Claude Code
-- See CR-007 (reason optionality).
+- See CR-008 (reason optionality).
 
-### CR-007 — Removal reason is optional by default and required per department by setting
+### CR-007 — Delete an employee (discovery draft)
+- Author / role: Product owner's request of 2026-12-17, drafted with Claude as the draft-requirements pilot of AI-TRACE-01 and a candidate real feature.
+- Reason: the employee directory cannot take a person out of the system; rosters change and a directory that only grows is not realistic. Discovery only.
+- Current behavior (approved IDs and text): feature specification v0.2.4: "Employee directory is read-only for this slice … no employee-management CRUD"; FR-001 views synthetic employees; the contract has no employee write operation; assignments are insert-only (SPEC-01) and CR-006 (approved, implementation pending) adds removal with an auditable history.
+- Proposed behavior: none. Open questions are recorded in the Notion page: delete versus deactivate versus archive, future and historical assignments, insert-only history, audit trail, privacy, retention, authorization, impact preview, explicit confirmation, concurrency, reversibility. GDPR and German law questions need separate research; no legal conclusion is drawn.
+- Impacted FR / BR / AC and contract operations: to be verified in a repository impact map after the owner decides (candidates: FR-001, FR-008, BR-013, AC-027, SPEC-01, SPEC-04, optimization proposals). No ID is assigned.
+- Decision: pending
+- Notion page and revision: https://app.notion.com/p/439f4f9ac80e81b095bcee460ad130e7 (Draft, created 2026-12-17); the revision is pinned when AI-TRACE-02 reads it
+- New snapshot: none · Spec / PR / test evidence: none; no implementation is authorized
+
+### CR-008 — Removal reason is optional by default and required per department by setting
 - Author / role: Product owner's request in the CR-006 delivery session of 2026-12-14, drafted with Claude.
 - Reason: research of 2026-12-14 (web search, not legal advice; sources are secondary unless noted).
   - Germany: no rule was found that requires a recorded reason for a Dienstplan change. Confidence: medium; absence of a finding is not proof that none exists.
@@ -127,13 +139,13 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
   - No free text and no medical details in either mode. The audit record carries the category when one is given.
   - A clinic or site-level setting is out of scope: no clinic entity exists, only departments.
 - Impacted FR / BR / AC and contract operations: FR-008, BR-013, AC-023, AC-024, product scope item 5 and the Assignment policy row. Contract: a new field on the department in the `listDepartments` response (`DepartmentSummary`), and the reason field of the removal request becomes optional. ADR-0012 (reason columns nullable, new department column). SPEC-01 (department table column).
-- Owner direction (2026-12-15), not a decision: whether the reason is required is to be configured in a place of its own, for all departments or for individual departments, instead of being fixed in the rule. The mechanism (a department column, a global setting or something else) is to be rethought later; CR-007 stays a draft and v0.2.4 BR-013 (required) governs until it is decided.
+- Owner direction (2026-12-15), not a decision: whether the reason is required is to be configured in a place of its own, for all departments or for individual departments, instead of being fixed in the rule. The mechanism (a department column, a global setting or something else) is to be rethought later; CR-008 stays a draft and v0.2.4 BR-013 (required) governs until it is decided.
 - Decision: pending. The business decision is not made. It must be decided by the product owner in the business source of truth, which is Notion today; the Confluence HWM pages are staged copies and no cutover has happened (see `docs/product/v0.2.4/README.md`). Approval creates snapshot v0.2.5. Until it is approved, v0.2.4 BR-013 (reason category required) stays in force, and anything built on the optional reason is conditional on this CR.
 - Notion page and revision: pending (not created)
 - New snapshot: none yet (v0.2.5 on approval) · Spec: none yet
 - Trace-chain links to fill for migration automation: Notion decision page → v0.2.5 row (FR-008, BR-013, AC-023, AC-024) → spec (SPEC id and AC IDs) → design frame (board frame names) → OpenAPI (`DepartmentSummary` field, removal request) → code and test → `ac-map`. Fill each link when the item exists; none exists today.
 
-### CR-008 — Change the roster of a shift that has started or ended (idea record, deferred)
+### CR-009 — Change the roster of a shift that has started or ended (idea record, deferred)
 - Author / role: Product owner's remarks in the CR-006 delivery session of 2026-12-15, drafted with Claude.
 - Status: deferred by the owner on 2026-12-15 ("do not complicate it for now"). This is a record of ideas to work through later, not a proposal for the current slice. CR-006 and SPEC-06 keep the v0.2.4 rule: a removal is allowed only while the shift start is strictly in the future by server time (BR-013).
 - Reason: during a shift a person can suddenly be unavailable and the manager must correct the roster at once. A later review (management, works council) must be able to see why a roster was changed after the fact.
@@ -148,7 +160,7 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
   - Which rules still apply to a historical addition: overlap, rest time, qualification, absence? (The owner named only the weekly limit.)
   - How planned hours (BR-010, AC-019) change for a shift in progress or in the past.
   - How the audit marks a change made after the start, and whether the change needs a different permission or a second approver.
-  - Reason lists for addition (new values) and a second works-council consultation (a mandatory reason is behaviour data; see CR-007).
+  - Reason lists for addition (new values) and a second works-council consultation (a mandatory reason is behaviour data; see CR-008).
   - Whether the confirmation window shows a different warning for a past or running shift.
 - Impacted FR / BR / AC and contract operations (if approved): FR-008, BR-013, AC-025, BR-010 and AC-019 (hours), the assignment confirmation rules (SPEC-05), the 409 `SHIFT_STARTED` code of the removal operation (SPEC-06 R8), the audit record (reason for addition), the confirmation request (reason on addition).
 - Decision: pending and deferred. It must be decided by the product owner in the business source of truth (Notion today). Approval would create a new snapshot.

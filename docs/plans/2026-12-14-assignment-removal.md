@@ -11,7 +11,7 @@ Inputs: SPEC-06 (`specs/2026-12-14-assignment-removal.md`, approved 2026-12-15),
 2. **SPEC-06-AC-51 has no code to test.** No canonical-form or fingerprint code exists in `src/main` (only `V002__optimization_audit.sql` mentions it). AC-51 moves to the Timefold slice with AC-28, -49, -52, -53. This slice proves the version bump (AC-50) and the single active-only entry point (AC-45, AC-48).
 3. **AC-45 "single active-only entry point".** `AssignmentStore` by-ID lookup (replay and `findAfterLocks`) must see removed rows. The plan reads active rows through a view `active_assignment`; the static check allow-lists the by-ID lookup, the insert and the removal update in `AssignmentStore`. The four rule and count reads in `ShiftQueries` move to the view. (ADR-0012 section 6 leaves view versus repository method to the slice.)
 4. **AC-44** is an `api-live` test per rule (BR-003, 006, 007, 010) through the entry point, not a pure unit, plus a unit test if S4 adds a pure `active(...)` filter.
-5. **CR-007.** Not built: no `department.removal_reason_required` column, no `removalReasonRequired` contract field (CC-R4). The reason is required at the application level for every department (v0.2.4 BR-013) through one function `reasonRequired(department)`; `removal_reason` and audit `reason_category` stay nullable in the database; `reasonCategory` is optional in the request schema, so CR-007 later adds nothing breaking. Deferred: SPEC-06-AC-14, -15, -16, -61 and the optional part of -119.
+5. **CR-008.** Not built: no `department.removal_reason_required` column, no `removalReasonRequired` contract field (CC-R4). The reason is required at the application level for every department (v0.2.4 BR-013) through one function `reasonRequired(department)`; `removal_reason` and audit `reason_category` stay nullable in the database; `reasonCategory` is optional in the request schema, so CR-008 later adds nothing breaking. Deferred: SPEC-06-AC-14, -15, -16, -61 and the optional part of -119.
 6. **AC-028 stays partial** (design only) with owed checks AC-28, -49, -51, -52, -53 for the Timefold slice.
 7. **Contract classification.** Additive operation and optional response field: minor step 1.1.2 to 1.2.0. `SHIFT_STARTED` in the closed `ProblemCode` enum breaks a client built without the operation; accepted in R8 because the same release adds the operation. `contracts/AGENTS.md` operation count 15 becomes 16.
 8. **Controllable Clock** for AC-8 (start minus 1 ms, at start, plus 1 ms): whether a mutable Clock test binding exists was not verified; if not, it is added as a Spring test binding in test code (no test-only code in `src/main`).
@@ -21,7 +21,7 @@ Inputs: SPEC-06 (`specs/2026-12-14-assignment-removal.md`, approved 2026-12-15),
 ## Scope
 
 - In scope: FR-008; BR-013 (with BR-001, 003, 006, 007, 008, 009, 010, 012); AC-023, 024, 025, 026, 027, 029; AC-028 partial (design only). SPEC-06-AC-1..159 except the retired (55, 56, 59, 60, 78, 81, 94, 106, 107, 111, 112) and the deferred (14, 15, 16, 61, optional part of 119): 148 live criteria; NFR-1..7; ADR-0012 sections 1 to 7 and its Verification table.
-- Out of scope (stays in `docs/plans/ac-map.md`): AC-028 owed checks (SPEC-06-AC-28, 49, 51, 52, 53; Timefold slice); CR-007 optional mode (slice that lands CR-007; `remove-1280-review-optional` not drawn); CR-008 (removal from started or ended shifts, deferred); CR-004 (headcount editing); employee notification (D5); mobile view below 600 CSS px (view-only).
+- Out of scope (stays in `docs/plans/ac-map.md`): AC-028 owed checks (SPEC-06-AC-28, 49, 51, 52, 53; Timefold slice); CR-008 optional mode (slice that lands CR-008; `remove-1280-review-optional` not drawn); CR-009 (removal from started or ended shifts, deferred); CR-004 (headcount editing); employee notification (D5); mobile view below 600 CSS px (view-only).
 
 ### AC coverage (AC to step to evidence mode)
 
@@ -53,10 +53,10 @@ Inputs: SPEC-06 (`specs/2026-12-14-assignment-removal.md`, approved 2026-12-15),
 - D1 Persistence is ADR-0012 option A: three nullable removal columns on `assignment`, partial UNIQUE and EXCLUDE, column-scoped `UPDATE` grant plus `BEFORE UPDATE` and `BEFORE DELETE` triggers, audit action `ASSIGNMENT_REMOVED` with `UNIQUE (assignment_id, action)`, `shift.version` +1. Accepted by the owner 2026-12-15.
 - D2 The migration file is `V007__assignment_removal.sql` in `db/migration/`, not V004 (seed V004 to V006 exist). Needs the owner's yes; the ADR addendum in S0 records it.
 - D3 Active-only reads through a view `active_assignment` (`removed_at IS NULL`) for coverage count, candidates, overlap, rest, weekly hours and the future snapshot. Direct table uses: the by-ID lookup, the insert and the removal update in `AssignmentStore` only (AC-45 static allow-list).
-- D4 CR-007: reason required at application level for every department; no department column, no contract field; nullable database columns; `reasonCategory` optional in the request schema; 400 naming `reasonCategory` when missing.
+- D4 CR-008: reason required at application level for every department; no department column, no contract field; nullable database columns; `reasonCategory` optional in the request schema; 400 naming `reasonCategory` when missing.
 - D5 Contract step is additive minor 1.1.2 to 1.2.0: operation `removeAssignment` (`POST /shifts/{shiftId}/assignments/{assignmentId}/removal`; 201 and 200 `AssignmentRemovalReceipt`; 400, 401, 403, 404, 409, 500, 503), `ProblemCode.SHIFT_STARTED`, optional `removedAt` in the `getAssignment` body, named examples for every response, mock handler and `afterWrite` state; The API design document is an approved snapshot that no agent may edit, so no section 11 subsection is written; the rationale lives in SPEC-06, ADR-0012 and the operation description.
 - D6 Lock order: shift row then employee row, both `FOR NO KEY UPDATE`; no job lock. The employee ID comes from a pre-lock read of the immutable assignment row. Post-lock checks in order: replay, assignment active (404), shift start in the future (`SHIFT_STARTED`), version. One `Clock` reading after the locks.
-- D7 Client: `reasonRequired` is one constant (true) until CR-007; the reason selector renders from a value list.
+- D7 Client: `reasonRequired` is one constant (true) until CR-008; the reason selector renders from a value list.
 - D8 Execution: single agent in the main session; `test-writer` writes tests first (S2, S7 specs, S9 browser script); `doc-writer` writes the ADR addendum and docs.
 - D9 SPEC-01 revision is step S6 of this slice, after the backend is green and before verification, written by `spec-creator`, and stops for the owner's approval. If the owner defers it, it becomes an owed follow-up in the PR description and ADR-0012 keeps governing.
 - D10 The ADR-0002 pointer line to ADR-0012 was added on 2026-12-15 (status line of ADR-0002); S0 re-checks it.
@@ -197,7 +197,7 @@ Maven must live outside `/private/tmp`. New npm script names and the removal res
 
 | Role | Applies | Reason / brief focus |
 | --- | --- | --- |
-| plan-verifier | yes | A row for every in-scope FR, BR and AC quoting the baseline row; verdict and mode per AC; AC-028 partial with five owed checks; unplanned changes (V007 name); deferred CR-007 criteria listed as such |
+| plan-verifier | yes | A row for every in-scope FR, BR and AC quoting the baseline row; verdict and mode per AC; AC-028 partial with five owed checks; unplanned changes (V007 name); deferred CR-008 criteria listed as such |
 | domain-transaction-reviewer | yes | V007, new SQL, the transactional removal, locking, PostgreSQL tests: lock order shift then employee, no job lock; post-lock re-read; check order replay, active, started, version; replay identity; atomic audit and receipt; new-before-old guards in one transaction; trigger and grant correctness; view predicate coverage; ID namespace; real concurrency tests with a recorded failing run; DST and week boundary |
 | architecture-reviewer | yes | Changed contract and generated client; Angular data flow: additive minor step and the closed-enum break accepted in R8; examples and mock conformance; query keys and invalidation, frozen intent, no optimistic update before 200 or 201, unknown-outcome reconcile; module boundaries; no entity leakage; the static AC-45 check |
 | security-reviewer | yes | Role and department scope, CSRF before scope, 404 concealment equality, no disclosure in problem bodies and logs, access filter path incl. percent-encoded variants, column-only `UPDATE` grants, no `UPDATE` on `department`, client never renders `detail` or `title` |
@@ -209,16 +209,16 @@ Maven must live outside `/private/tmp`. New npm script names and the removal res
 | --- | --- | --- | --- |
 | AC-028 (SPEC-06-AC-28, 49, 52, 53) | api-live (apply, review surface) | Timefold | No apply or review surface exists |
 | AC-028 (SPEC-06-AC-51) | unit | Timefold | No fingerprint or canonical-form code exists |
-| AC-023, AC-024 (SPEC-06-AC-14, 15, 16, 61, optional part of 119) | api-live, browser-mock | the slice that lands CR-007 | Optional mode needs the CR-007 decision |
+| AC-023, AC-024 (SPEC-06-AC-14, 15, 16, 61, optional part of 119) | api-live, browser-mock | the slice that lands CR-008 | Optional mode needs the CR-008 decision |
 | AC-100, AC-116 (VoiceOver) | manual | this slice if the walkthrough runs, else carried from SPEC-05 | Live-region behavior is not provable by axe |
 | AC-104 | browser-live | this slice (S11); skipped if Docker is unavailable | Needs the demo stack with a fresh database |
 | AC-131 to 133 narrow widths | manual parity gate | this slice (S12) | No removal frames at these widths by owner decision |
-| SPEC-06-AC-7 against CR-008 | n/a | CR-008 (draft, deferred) | `SHIFT_STARTED` may change if CR-008 is approved |
+| SPEC-06-AC-7 against CR-009 | n/a | CR-009 (draft, deferred) | `SHIFT_STARTED` may change if CR-009 is approved |
 
 ## Documentation and Notion impact
 
 - Updated in this slice: `contracts/openapi.yaml` (1.2.0) and `contracts/AGENTS.md`; the ADR-0012 addendum; API design section 11; the SPEC-01 revision (S6, owner approval); notes in SPEC-04 and SPEC-05; `docs/sdd-profile.md` commands; `docs/plans/ac-map.md`; `docs/design-frames.md`; module `AGENTS.md` and `INSIGHTS.md` for contracts, core-api and web; the glossary term. No new module.
-- Notion impact: status update after merge (CR-006 evidence index, AC-023 to AC-029 verdicts). CR-007 stays a change request owned by the owner; no approved row is changed.
+- Notion impact: status update after merge (CR-006 evidence index, AC-023 to AC-029 verdicts). CR-008 stays a change request owned by the owner; no approved row is changed.
 
 ## Risks and open questions
 
@@ -230,7 +230,7 @@ Maven must live outside `/private/tmp`. New npm script names and the removal res
 - R6 The closed zod enum: `SHIFT_STARTED` breaks a client built from the old contract; web is regenerated in the same release (R8).
 - R7 S4 and S8 are large; split by AC group if either exceeds one verification span.
 - R8 Review loops are bounded (verify 2, review 3); a web data-flow fix after the last review round needs an independent review or an explicit "not independently reviewed" note.
-- R9 CR-007 later adds the department column, grants and the contract field; nullable columns and the optional request member make that additive.
+- R9 CR-008 later adds the department column, grants and the contract field; nullable columns and the optional request member make that additive.
 - R10 The SPEC-01 revision needs owner approval; if deferred, ADR-0012 governs and the PR lists it as owed.
 
 ## Not checked by the planner
@@ -254,4 +254,4 @@ SPEC-01, SPEC-04, SPEC-05 and API design section 11 were not read (criteria know
 | BR-008, FR-007 | S7 to S9 | frozen intent, keyboard, axe, focus | browser-mock, unit |
 | FR-003 to FR-006 | S4, S7, S9 | refreshed list, gap, hours, candidates | api-live, browser-mock |
 | ADR-0012 Verification rows 1 to 4 and 6 | S2, S3, S4 | schema, grant, trigger, concurrency, audit tests | api-live |
-| ADR-0012 row 5 (AC-028), row 7 (CR-007) | owed | Timefold slice; CR-007 slice | owed |
+| ADR-0012 row 5 (AC-028), row 7 (CR-008) | owed | Timefold slice; CR-008 slice | owed |

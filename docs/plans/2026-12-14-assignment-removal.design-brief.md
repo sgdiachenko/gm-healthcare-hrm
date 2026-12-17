@@ -16,7 +16,7 @@ For a design chat on the private canvas (GM HWM). It draws the frames named in S
 - Escape closes the window, not the panel. The panel closes by itself when its entry disappears, the shift starts by the client clock, the week or department changes, or the width falls below 600; one polite announcement.
 - The window keeps the table with the department week group and the "Updated" tags after a conflict (SPEC-05 pattern).
 - No removal action in the mobile view (below 600 CSS px).
-- Reason category: three values (unavailable, mistaken assignment, other), never free text, no medical details. Two modes: required (every department until CR-007 is approved) and optional (CR-007, draft). Draw required first; the optional frame is conditional.
+- Reason category: three values (unavailable, mistaken assignment, other), never free text, no medical details. Two modes: required (every department until CR-008 is approved) and optional (CR-008, draft). Draw required first; the optional frame is conditional.
 - Do not claim the employee was informed (notification of the employee is out of scope).
 - Open for you to decide while drawing: which button kind is the destructive confirming action (OQ-14; say whether the Controls board needs a Danger kind) and the labels of the three reasons and any hint under "other" (OQ-16). Record the decision on a note under the board.
 
@@ -30,7 +30,7 @@ Assigned tab and panel:
 - `remove-1280-assigned-empty`, `remove-1280-success`.
 
 Window:
-- `remove-1280-review` (required mode, none selected), `remove-1280-review-optional` (conditional on CR-007), `remove-1280-review-reason-missing`, `remove-1280-review-sunday-night`.
+- `remove-1280-review` (required mode, none selected), `remove-1280-review-optional` (conditional on CR-008), `remove-1280-review-reason-missing`, `remove-1280-review-sunday-night`.
 - `remove-1024-review`, `remove-768-review`, `remove-640-review-long-names` (640 x 400 at 200 % zoom, 60-character name).
 
 States:

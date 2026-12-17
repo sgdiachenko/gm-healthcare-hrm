@@ -14,7 +14,7 @@ import { COPY } from './remove-copy';
 
 export type ReasonCategory = NonNullable<AssignmentRemovalCommand['reasonCategory']>;
 
-/** One constant until CR-007 decides the optional mode (SPEC-06-AC-61, D7). */
+/** One constant until CR-008 decides the optional mode (SPEC-06-AC-61, D7). */
 export const reasonRequired = true;
 /** The values of the selector, in order; adding one renders one more option (SPEC-06-AC-119). */
 export const REASON_VALUES: readonly ReasonCategory[] = ['UNAVAILABLE', 'MISTAKEN_ASSIGNMENT', 'OTHER'];
