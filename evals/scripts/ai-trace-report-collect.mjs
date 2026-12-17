@@ -23,6 +23,7 @@ async function main() {
       notionToken: process.env.NOTION_API_TOKEN,
       prNumber: process.env.PR_NUMBER,
       eventHeadSha: process.env.HEAD_SHA,
+      eventHeadBranch: process.env.HEAD_BRANCH,
       root: process.cwd(),
       runUrl: runId ? `${REPO_URL}/actions/runs/${runId}` : undefined,
     });

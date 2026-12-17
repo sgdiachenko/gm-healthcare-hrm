@@ -281,6 +281,29 @@ describe("the pull request is found by its head commit when the event carries no
     expect(await reason([pull(), pull({ number: 23 })])).toEqual({ publish: false, reason: "pr-ambiguous" });
     expect((await reason([pull(), pull({ number: 23, base: { ref: "dev" } })]))).toMatchObject({ publish: true }); // the other one does not match, so the answer is unique
   });
+  test("a pull request closed without a merge is found by its branch, in any state, and its pending report is retired", async () => {
+    const byBranch = (o: PrOptions = {}, branch: any = "feature/x") => collect({ pulls: [], closed: true, ...o }, { prNumber: "", eventHeadBranch: branch });
+    const { out, g } = await byBranch({ branchPulls: [pull()] });
+    expect(out).toEqual({ publish: false, reason: "closed-unmerged", retire: { key: "CR-006", pr: 22 } });
+    const lookup = g.calls.find((c: any) => c.url.includes("/pulls?state=all&head="));
+    expect(lookup.url).toBe("https://api.github.com/repos/sgdiachenko/gm-healthcare-hrm/pulls?state=all&head=sgdiachenko%3Afeature%2Fx&per_page=100");
+    expect(g.calls.every((c: any) => c.method === "GET")).toBe(true);
+    // the same exact matching as for the commit lookup
+    expect((await byBranch({ branchPulls: [] })).out).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect((await byBranch({ branchPulls: [pull({ head: { sha: R, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } } })] })).out).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect((await byBranch({ branchPulls: [pull({ head: { sha: H, repo: { full_name: "evil/fork" } } })] })).out).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect((await byBranch({ branchPulls: [pull({ base: { ref: "dev" } })] })).out).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect((await byBranch({ branchPulls: [pull(), pull({ number: 23 })] })).out).toEqual({ publish: false, reason: "pr-ambiguous" });
+  });
+  test("the branch name is only used in a plain shape; a commit match makes the branch lookup unnecessary", async () => {
+    for (const bad of [undefined, "", "a b", "x?y=1", "a/../b", "x&head=evil:main", "a\nb", "a".repeat(201)]) {
+      const { out, g } = await collect({ pulls: [], closed: true, branchPulls: [pull()] }, { prNumber: "", eventHeadBranch: bad });
+      expect(out).toEqual({ publish: false, reason: "pr-not-resolved" });
+      expect(g.calls.some((c: any) => c.url.includes("state=all"))).toBe(false);
+    }
+    const { g } = await collect({ branchPulls: [pull()] }, { prNumber: "", eventHeadBranch: "feature/x" });
+    expect(g.calls.some((c: any) => c.url.includes("state=all"))).toBe(false);
+  });
   test("a resolved number still goes through every check of the pull request itself", async () => {
     expect((await empty({ draft: true })).out).toEqual({ publish: false, reason: "draft" });
     expect((await empty({ body: "nothing" })).out).toEqual({ publish: false, reason: "cr-none" });
@@ -566,7 +589,7 @@ function repoRoot() {
   return root;
 }
 
-type PrOptions = { pulls?: any[]; closed?: boolean; drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
+type PrOptions = { pulls?: any[]; branchPulls?: any[]; closed?: boolean; drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
 function github(o: PrOptions = {}) {
   const calls: { url: string; method: string }[] = [];
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -582,6 +605,7 @@ function github(o: PrOptions = {}) {
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/contents/${EVIDENCE}?ref=${o.merged ? M : H}`) return json({ type: "file", encoding: "base64", content: b64(o.evidenceText ?? `# Evidence\nEvidence revision: ${H}\n`) });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/compare/${R}...${H}?per_page=100`) return o.compare ? json(o.compare) : new Response(null, { status: 404 });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/commits/${H}/pulls?per_page=100`) return json(o.pulls ?? [{ number: 22, head: { sha: H, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: "main" } }]);
+    if (path.startsWith("/repos/sgdiachenko/gm-healthcare-hrm/pulls?state=all&head=")) return json(o.branchPulls ?? []);
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/commits/${M}`) return json({ parents: [{ sha: P }] });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/compare/${H}...${P}?per_page=100`) return json(o.drift ?? { status: "diverged", files: [] });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/git/trees/${M}?recursive=1`) return json({ truncated: false, tree: o.tree ?? files.filter((f) => f.status !== "removed").map((f) => ({ type: "blob", path: f.filename, sha: f.sha })) });
@@ -727,9 +751,12 @@ describe("workflows: untrusted pull request, trusted code, separated secrets", (
         }
       }
     }
-    expect(reportCode).not.toMatch(/head_branch|head_ref|github\.event\.pull_request|\.head\.|pull_requests\[0\]\.(head|title|body)/);
+    expect(reportCode).not.toMatch(/head_ref|github\.event\.pull_request|\.head\.|pull_requests\[0\]\.(head|title|body)/);
+    // the branch name is read as data only: an env value of the collect step, never in a script, ref or checkout
+    expect(reportCode.match(/head_branch/g)?.length).toBe(1);
+    expect(reportCode).toMatch(/^\s+HEAD_BRANCH: \$\{\{ github\.event\.workflow_run\.head_branch \}\}$/m);
     expect([...reportCode.matchAll(/github\.event\.workflow_run\.[a-z_.\[\]0-9]+/g)].map((m) => m[0]).sort()).toEqual(
-      ["github.event.workflow_run.conclusion", "github.event.workflow_run.event", "github.event.workflow_run.head_repository.full_name", "github.event.workflow_run.head_sha", "github.event.workflow_run.pull_requests[0].number"].sort(),
+      ["github.event.workflow_run.conclusion", "github.event.workflow_run.event", "github.event.workflow_run.head_branch", "github.event.workflow_run.head_repository.full_name", "github.event.workflow_run.head_sha", "github.event.workflow_run.pull_requests[0].number"].sort(),
     );
   });
   test("two jobs, two environments, each with only its own Notion token; nothing writes to GitHub", () => {
@@ -758,7 +785,7 @@ describe("workflows: untrusted pull request, trusted code, separated secrets", (
     const step = report.jobs.publish.steps.find((s: Step) => s.run);
     expect(step.env.REPORT_JSON).toBe("${{ needs.verify.outputs.report }}");
     expect(Object.keys(step.env).sort()).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON", "RETIRE_JSON"]);
-    expect(Object.keys(report.jobs.verify.steps.find((s: Step) => s.run).env).sort()).toEqual(["GITHUB_TOKEN", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
+    expect(Object.keys(report.jobs.verify.steps.find((s: Step) => s.run).env).sort()).toEqual(["GITHUB_TOKEN", "HEAD_BRANCH", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
   });
   test("harness-static runs when these workflows change", () => {
     const text = wfText("harness-static.yml");
@@ -788,7 +815,7 @@ describe("capability surface: one writer, GET-only readers, no execution, no mod
   });
   test("each entry reads only its own environment variables", () => {
     const vars = (f: string) => [...new Set([...codeOf(readSrc(`evals/scripts/${f}`)).matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1]))].sort();
-    expect(vars("ai-trace-report-collect.mjs")).toEqual(["GITHUB_OUTPUT", "GITHUB_RUN_ID", "GITHUB_TOKEN", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
+    expect(vars("ai-trace-report-collect.mjs")).toEqual(["GITHUB_OUTPUT", "GITHUB_RUN_ID", "GITHUB_TOKEN", "HEAD_BRANCH", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
     expect(vars("ai-trace-report-publish.mjs")).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON", "RETIRE_JSON"]);
   });
   test("the GitHub reader has one fixed origin, GET only, and reads only the AC map and evidence files", () => {
