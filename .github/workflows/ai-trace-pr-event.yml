@@ -1,0 +1,19 @@
+name: ai-trace-pr-event
+
+# AI-TRACE-01 report slice: an unprivileged signal, nothing else. It runs on pull request events
+# with no permissions, no secrets, no checkout and no pull request content in any command, so a
+# pull request cannot influence it. Its completion starts ai-trace-report.yml (workflow_run), which
+# runs from the default branch and reads the pull request as data through the GitHub API.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, edited, closed]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "pull request event received"

@@ -92,6 +92,16 @@ export function parseAcMap(text) {
   return rows;
 }
 
+/** The "Owed check / owner" cell of each AC row, as written (untrusted text: the report sanitizes it before use). */
+export function parseAcOwed(text) {
+  const owed = new Map();
+  for (const line of text.split("\n")) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length >= 8 && /^AC-\d{3}$/.test(cells[1])) owed.set(cells[1], cells[7]);
+  }
+  return owed;
+}
+
 const gitClassOf = (status) => (/^(approved|verified|implementation)\b/i.test(status) ? "approved" : /^draft\b/i.test(status) ? "draft" : "unknown");
 
 function expandAcIds(cell) {
