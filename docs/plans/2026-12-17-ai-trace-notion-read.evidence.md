@@ -1,4 +1,4 @@
-# Evidence: KAN-3 AI-TRACE-02 — read-only Notion requirements integration (S2: access probe)
+# Evidence: KAN-3 AI-TRACE-02 — read-only Notion requirements integration (S2: access probe; S3 fixture-mode section at the end)
 
 Plan: `docs/plans/2026-12-17-ai-trace-notion-read.md` · Phase: S2 close (stopped for owner review before merge)
 Verify round: n/a (no FR, BR or AC row is verified by S2; CR-006 and CR-007 are only read for access) · Review round: 1/3 · Extra instructions: owner's brief of 2026-12-17 (probe first; pages only; no blocks, pagination, normalization, hashing or analysis; no Claude token; do not touch PR #22, the baseline, the AC map or CR-007; stop before merge)
@@ -80,3 +80,67 @@ Round 2 (static read, after the owner's decisions; also reviewed the one-off loc
 - 2026-12-17 S2 hosted run passed (`https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50039796982`, merge `810cc4a`); full log reviewed, no leak (#9, #10). S2 verified. KAN-3 stays open (AC2 to AC5, AC8, AC9 and the content comparison are S3 to S6). The three pages answering 200 is not an independent confirmation that nothing else is reachable (plan R21, negative control Q17). Observation O1: `last_edited_time` of CR-006 and CR-007 moved on 2026-12-17 without a text change, probably through connecting the integration (hypothesis); drift detection will use a content hash. S3 plan written, awaiting approval.
 - 2026-12-17 consolidation: the Notion playbook was extended (sections 15 to 29: chronology, roles, decision log, changed decisions, failures, security implementation, evidence, file map, replication runbook, metrics, patterns, status matrix, gaps, proposed Definition of Done); four INSIGHTS entries were added (mutation hygiene, ship diagnostics with the first hosted run, the job `if` is not a lock, Atlassian MCP v2). Metrics came from the existing workflow-retro collector (read-only, list-price estimates); no ledger row was written because `/workflow-retro` is a manual skill. A second probe run (50039700044) and its log were also read: identical result, no leak.
 - 2026-12-17 retrospectives and cross-agent review: two retro reports (`docs/retros/2026-12-17-ai-trace-kan2-kan3-s2.md`, `docs/retros/2026-12-17-ai-trace-exp-handoff-01-cross-agent-review.md`) and five rows in `docs/retros/ledger.md` were written from the existing collector (Claude sessions cut by time-filtered copies; Codex sessions unpriced). Mixed-scope sessions were not allocated. Duplication checks: no shared message ids between selected sessions; the CR-006 ledger row on the PR #22 branch already counts the two sessions that contain PR #21. Refinements recorded in the Notion playbook section 33: the duration is a heuristic; request-shape tests prove tested behavior, not runtime isolation; a fixed environment does not prove the absence of a same-name higher-level secret; Definition of Done is decided by mandatory acceptance criteria and required evidence modes. An SHA-256 inventory of the EXP-HANDOFF-01 working files and transcripts was prepared outside the repository; nothing was copied or deleted.
+
+## S3 evidence (fixture mode; local on `feature/KAN-3-s3-requirements-verifier` from `main` `2511a52`, uncommitted)
+
+Scope: synthetic fixtures only, no real Notion request, no credential, no workflow (S4 not started), PR #22, the approved baseline and the AC map untouched. Evidence mode: static (unit and fixture tests, mutation checks). Hosted-runner behavior is **owed to S5**.
+
+| # | Command | Exit | Mode | Runtime | Notes |
+| --- | --- | --- | --- | --- | --- |
+| S3-1 | `npm --prefix evals run typecheck` | 0 | static | Node 24.15.0 | clean |
+| S3-2 | `npm --prefix evals run eval:static` | 0 | static | Node 24.15.0 | 5 files, 348 tests passed (231 before; 117 new in `ai-trace-requirements.test.ts`, after the review fixes; 106 before them): normalization and counter fixtures, 4 x 5 verdict matrix, reader bounds and section states, archived fail-closed cases, control and identity, 429 and budgets, end-to-end sequence, canaries, consistency, CLI fixture mode, capability guards and probe regression |
+| S3-3 | Targeted mutations (`mutate.py` in the session scratchpad, 68 designs after the review fixes (57 before), each on one code line with a `count == 1` assertion and a restore from backup): verdict order, archived precedence, CONFLICT merged into DRAFT, pin page and norm checks, hash comparison, per-AC verdicts on an unverified source, fail-closed archived fields, ambiguity, limits (pages, depth, budget, deadline, spacing, 429), control and identity, redirects, type word allowlist, cursor and id validation, normalization steps, counter rules, output allowlist, exit code | 1 per mutation | static | Node 24 | 63 killed, 5 survive (the same five as before the review fixes): the log-line alphabet and `::` checks duplicate the field allowlist; the cursor check duplicates the one made where `next_cursor` is read; `\s` already matches a no-break space; the message of a failure class is the class. Recorded as equivalent or redundant guards, not weakened. The first pass killed 47 of 56; the 9 survivors led to 5 added tests and one exported helper (`exitCodeFor`). The review fixes added 11 designs (toggle heading, duplicate block id, token validation, identity deadline, revision re-read, archived flip, main catch, unsettled cell, keyword suffix, no-AC note, exact reason phrases); two survived once (a deadline mutation whose target string had become ambiguous, and an identity-deadline test that passed through a later check) and were fixed in the test and in the mutation, then died |
+| S3-4 | Probe regression: `git diff --stat origin/main` for `ai-trace-notion-read.mjs`, `ai-trace-notion-probe.test.ts`, `.github` | 0 | static | git | empty: the S2 probe, its test and every workflow are unchanged; the new test also pins the probe's imports and exports and proves no workflow references an S3 module |
+| S3-5 | Node 24.15 check that `JSON.parse` can quote its input in the message | 0 | manual | Node | confirmed (`Unexpected token 'c', "canary…" is not valid JSON`); covered by a test |
+
+Artifact hashes (SHA-256, for the review brief): see the reviewer briefs; the base commit is `2511a52`, tree `8d9a3c2`.
+
+### S3 owed and not proven
+
+| Item | Mode owed | Owner slice |
+| --- | --- | --- |
+| Real Notion response shapes, rate limits, `Retry-After`, presence of `archived` and `in_trash` on `Notion-Version` 2022-06-28 | manual (runner) | S5 |
+| Negative control answering 404 for the confirmed control page | manual (runner) | S5, after the owner confirms the UUID |
+| The hosted workflow, its environment, required reviewer (H1), log and summary review | manual (runner) | S4, S5 |
+| First pin (trust on first use) and run 2 `SOURCE_MATCH` | manual | S5 |
+
+### S3 KAN-3 acceptance rows
+
+| KAN-3 item | Verdict | Mode | Evidence |
+| --- | --- | --- | --- |
+| AC2 sanitized report for AC-023 to AC-029 with required mode, reached mode, no verdict above the mode | partial: implemented and tested on synthetic fixtures; a structural test reads the real Git files (CR-006 lists AC-023 to AC-029, all in the baseline and the map; no met row is unsettled); no run on a runner | static | S3-2 |
+| AC3 draft CR reported as no approved requirement, questions as a count only, nothing invented | partial: fixtures only | static | S3-2 |
+| AC4 execution status separate from the verdict, never PASS | partial: implemented and tested; hosted run owed | static | S3-2 |
+| AC5 merge is not verification; mock is not live; owed rows stay partial | partial: rules tested on fixtures | static | S3-2 |
+| AC7 deterministic, fixtures, canaries, capability guard, targeted mutations | met for S3 | static | S3-2, S3-3 |
+| AC1, AC6 | partial: the S2 evidence stands for the probe; the S3 content path is only proven on fixtures (bounds, fail-closed rules, no leak) and is owed to the hosted runs | static | S3-2, S3-3 |
+| AC8 | not started: owed to S5 | manual (runner) | — |
+| AC9 | independent reviews done (findings below); `pr-self-review` pending | | |
+
+### S3 review findings
+
+Independent `security-reviewer` (static read; no CRITICAL; safe to commit as fixture-only work) and `plan-verifier` (static read; report `docs/plans/2026-12-17-ai-trace-notion-read.verification-s3.md`; S3-AC1 to AC5 and the owner decisions VERIFIED statically, AC6 to AC8 PARTIAL, AC9 not verifiable by it). Both reviewers could not run commands or check hashes; the author re-verified each finding against the code before acting.
+
+| F# | Source | Sev | Summary | Status |
+| --- | --- | --- | --- | --- |
+| S3-F1 | security-reviewer W1 | WARNING | A matched toggle heading hides its body; the hash would cover only siblings | fixed: reported as unsupported (`nested_children`); test and mutation |
+| S3-F2 | security-reviewer W2 | WARNING | A duplicate "Approved behavior" is seen only when it closes the section | accepted by design (Q16 minimization); plan R24 refined |
+| S3-F3 | security-reviewer W3 | WARNING | Metadata read before the blocks; an edit during the read gives a mixed fingerprint with the older revision | fixed: metadata re-read after the blocks, duplicate block ids fail the run (`inconsistent-read`), reason `REVISION_CHANGED`; tests and mutations; residual R31 (minute rounding) |
+| S3-F4 | security-reviewer W4 | WARNING | A pin matches without its revision | accepted and documented: the observed time is informational (F5, R32) |
+| S3-F5 | security-reviewer W5 | WARNING | Git inputs are the trust anchor and come from the checkout | recorded for S4: main-only, no untrusted `--repo` or `--summary-file` (R33) |
+| S3-F6 | both reviewers (D1, W6) | WARNING | `reachedRank` has no handling of "owed" | fixed with a narrow vocabulary (`owed`, `pending`, `not yet live/run/reached`); my first draft also listed `planned`, which wrongly flagged the real AC-004 row ("planned and projected hours") and was caught by the real-map test; R36 |
+| S3-F7 | both (W7, D7) | WARNING-low | `Status: Approved-ish` read as approved | fixed: the keyword needs a space or punctuation after it |
+| S3-F8 | plan-verifier D2 | WARNING (S4) | Strict token pattern only in the probe | fixed in the S3 context (`token-malformed`, zero requests); R34 for S4 |
+| S3-F9 | security-reviewer S1 | SUGGESTION | An approved, matching CR with no AC ids gives an empty confirmed table | fixed: reason `NO_AC_LISTED` |
+| S3-F10 | security-reviewer | NOTE | `main` had no top-level catch | fixed: fixed-word catch; test |
+| S3-F11 | both | LOW | consistency check skipped reasons, block type, basis, archived fields; substring matches | fixed: exact phrases for reasons, type and basis; mutation |
+| S3-F12 | both | LOW | untested: origin check on `response.url`, redirect classification, tautology at one assertion | fixed: tests added, tautology removed |
+| S3-F13 | plan-verifier D6 | LOW | exit 1 for inconsistent outputs not stated in Q12 | documented (R35) |
+| S3-F14 | plan-verifier | LOW | stale plan text (owned paths, "probe grows into the reader", 200-character rule), evidence heading, INSIGHTS count | fixed |
+| S3-F15 | security-reviewer | NOTE | identity request bypasses pacing and 429 retry | the deadline check was added; pacing and retry are not applied to the one identity call (counted in the budget); accepted |
+| S3-F16 | security-reviewer S2 | SUGGESTION | A typo'd or deleted control id also gives 404; parent-archived flag unverified | recorded (R25, R26); the owner confirms the control page exists |
+
+## Log (S3)
+
+- 2026-12-17 owner answered Q8 to Q17 and the architecture review (F1 to F5); the plan's S3 decision log was written; S3 was implemented locally in fixture mode on a new branch from `main` `2511a52`; 337 tests; mutation results above; nothing committed, pushed or merged; PR #22 untouched.
+
