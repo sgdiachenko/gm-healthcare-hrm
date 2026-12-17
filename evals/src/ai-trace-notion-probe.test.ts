@@ -36,14 +36,12 @@ function codeOf(source: string): string {
 }
 
 describe("ai-trace-notion-probe workflow: trigger, trust and secrets", () => {
-  test("runs only on manual dispatch with an environment selector, on trusted main only", () => {
+  test("runs only on manual dispatch, with no inputs and a fixed environment, on trusted main only", () => {
     expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
-    const input = workflow.on.workflow_dispatch.inputs?.environment;
-    expect(input?.type).toBe("environment");
-    expect(input?.required).toBe(true);
-    expect(job.environment).toBe("${{ inputs.environment }}");
-    expect(job.if).toContain("github.event_name == 'workflow_dispatch'");
-    expect(job.if).toContain("github.ref == 'refs/heads/main'");
+    expect(workflow.on.workflow_dispatch?.inputs).toBeUndefined(); // nothing a dispatcher can steer
+    expect(job.environment).toBe("ai-trace");
+    expect(code).not.toMatch(/inputs\./);
+    expect(job.if).toBe("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'");
   });
 
   test("permissions are read-only, the job has a short timeout and a serial concurrency group", () => {
@@ -154,25 +152,53 @@ describe("ai-trace-notion-read: requests", () => {
 });
 
 describe("ai-trace-notion-read: results", () => {
-  test("a healthy run prints ids, status 200, a validated timestamp and an unverified identity, and exits 0", async () => {
+  test("success needs three readable pages AND a matching bot identity: ids, 200, a validated timestamp, identity=match, exit 0", async () => {
     const { probe, PAGES } = await loaded;
-    const { lines, code: exit } = await probe(TOKEN, fake(happy).impl);
+    const { lines, code: exit } = await probe(TOKEN, fake(happy).impl, { expectedBotUserId: BOT });
     expect(exit).toBe(0);
     expect(lines).toEqual([
       ...PAGES.map((p) => `ai-trace-notion-probe: page=${p.label} id=${p.id} http=200 last_edited=2026-12-15T10:33:00.000Z`),
-      "ai-trace-notion-probe: identity=unverified http=200",
-      "ai-trace-notion-probe: result=ok pages_ok=3 pages=3 identity=unverified",
+      "ai-trace-notion-probe: identity=match http=200",
+      "ai-trace-notion-probe: result=ok pages_ok=3 pages=3 identity=match",
     ]);
   });
 
-  test("no pinned bot id is reported as unverified, a matching pin as match, a different one as a failure", async () => {
-    const { probe, EXPECTED_BOT_USER_ID } = await loaded;
-    expect(EXPECTED_BOT_USER_ID).toBe(""); // not pinned yet: the probe must say "unverified", not guess
-    expect((await probe(TOKEN, fake(happy).impl, { expectedBotUserId: BOT })).lines.at(-2)).toBe("ai-trace-notion-probe: identity=match http=200");
+  test("an unpinned, mismatching or unavailable identity fails the run even when all three pages answer 200", async () => {
+    const { probe } = await loaded;
+    const unpinned = await probe(TOKEN, fake(happy).impl, { expectedBotUserId: "" });
+    expect(unpinned.code).toBe(1);
+    expect(unpinned.lines.at(-1)).toBe("ai-trace-notion-probe: result=failed pages_ok=3 pages=3 identity=unverified");
     const wrong = await probe(TOKEN, fake(happy).impl, { expectedBotUserId: "00000000-0000-4000-8000-000000000000" });
     expect(wrong.code).toBe(1);
     expect(wrong.lines.at(-2)).toBe("ai-trace-notion-probe: identity=mismatch http=200");
     expect(wrong.lines.join("\n")).not.toContain(BOT);
+    const refused = await probe(TOKEN, fake((u) => (u.endsWith("/v1/users/me") ? json(403, { message: CANARY }) : happy(u))).impl, { expectedBotUserId: BOT });
+    expect(refused.code).toBe(1);
+    expect(refused.lines.at(-2)).toBe("ai-trace-notion-probe: identity=unavailable http=403"); // a safe diagnostic, nothing widened
+    expect(refused.lines.join("\n")).not.toContain(CANARY);
+  });
+
+  test("a person user, a wrong shape or an uppercase id is 'unavailable' and fails the run", async () => {
+    const { probe } = await loaded;
+    for (const body of [{ object: "user", type: "person", id: BOT }, { object: "user", type: "bot", id: BOT.toUpperCase() }, { object: "list", results: [] }, { object: "user", type: "bot" }, "[]"]) {
+      const r = await probe(TOKEN, fake((u) => (u.endsWith("/v1/users/me") ? json(200, body) : happy(u))).impl, { expectedBotUserId: BOT });
+      expect(r.code).toBe(1);
+      expect(r.lines.at(-2)).toBe("ai-trace-notion-probe: identity=unavailable http=200 error=bad-shape");
+    }
+  });
+
+  test("zero pages checked is never a success, even with a matching identity", async () => {
+    const { probe } = await loaded;
+    const r = await probe(TOKEN, fake(happy).impl, { expectedBotUserId: BOT, pages: [] } as never);
+    expect(r.code).toBe(1);
+  });
+
+  test("the pinned bot id is empty (until the owner pins it) or a lowercase UUID, and the default pin is what the run uses", async () => {
+    const { probe, EXPECTED_BOT_USER_ID } = await loaded;
+    expect(EXPECTED_BOT_USER_ID === "" || /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(EXPECTED_BOT_USER_ID)).toBe(true);
+    const viaDefault = await probe(TOKEN, fake(happy).impl); // no override: the constant decides
+    expect(viaDefault.lines.at(-2)).toBe(EXPECTED_BOT_USER_ID === "" ? "ai-trace-notion-probe: identity=unverified http=200" : "ai-trace-notion-probe: identity=mismatch http=200"); // the fake bot is never the pinned one
+    expect(viaDefault.code).toBe(1);
   });
 
   test.each([401, 403, 404, 429, 500, 503])("status %i is reported as a number and fails the run", async (status) => {
@@ -183,12 +209,9 @@ describe("ai-trace-notion-read: results", () => {
     expect(lines.join("\n")).not.toContain(CANARY);
   });
 
-  test("an unlisted status is 'other'; an identity endpoint the token may not call is 'unavailable', not a failure", async () => {
+  test("an unlisted status is 'other'", async () => {
     const { probe } = await loaded;
     expect((await probe(TOKEN, fake((u) => (u.endsWith("/v1/users/me") ? json(200, botBody()) : json(418, {}))).impl)).lines[0]).toContain("http=other");
-    const r = await probe(TOKEN, fake((u) => (u.endsWith("/v1/users/me") ? json(403, { message: CANARY }) : happy(u))).impl);
-    expect(r.code).toBe(0);
-    expect(r.lines.at(-2)).toBe("ai-trace-notion-probe: identity=unavailable http=403");
   });
 
   test("thrown errors become fixed classes and their text, which can quote the token, is never kept", async () => {
@@ -375,9 +398,7 @@ describe("ai-trace-notion-read: capability surface", () => {
     expect(body).not.toMatch(/\.name\b[^=]*\)\s*console/); // nothing like console.log(user.name)
   });
 
-  test("the expected bot id is a UUID or empty, and the token pattern is strict", async () => {
-    const { EXPECTED_BOT_USER_ID } = await loaded;
-    expect(EXPECTED_BOT_USER_ID === "" || /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(EXPECTED_BOT_USER_ID)).toBe(true);
+  test("the token pattern is strict", () => {
     expect(body).toMatch(/TOKEN = \/\^\[A-Za-z0-9_\.-\]\{20,300\}\$\//);
   });
 });

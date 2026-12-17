@@ -19,8 +19,9 @@
  *    property, header or body text can reach the log or the job summary.
  *
  * CLI:  NOTION_API_TOKEN=<secret> node evals/scripts/ai-trace-notion-read.mjs
- * Exit: 0 when all three pages answered 200 and the identity is not a mismatch; 1 otherwise. A
- *       missing expected bot id is "unverified", not a failure.
+ * Exit: 0 only when all three pages answered 200 with a valid timestamp AND the identity is a
+ *       match against the pinned bot user id. A mismatch, an unavailable identity, or a missing
+ *       pin ("unverified") is a failure: the probe exists to prove who is reading.
  */
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -39,8 +40,9 @@ export const PAGES = [
 ];
 
 /**
- * The Reader integration's bot user id, once the owner has pinned it. Empty means the identity is
- * reported as "unverified"; the probe never prints the id it receives.
+ * The Reader integration's bot user id (a UUID, not a credential), pinned by the owner after a
+ * one-off local read-only call. Empty means "unverified", which fails the run; the probe never
+ * prints the id it receives.
  */
 export const EXPECTED_BOT_USER_ID = "";
 
@@ -187,7 +189,7 @@ export async function probe(token, fetchImpl, options = {}) {
   lines.push(formatLine(idFields));
 
   const ok = results.filter((r) => r.http === "200" && !r.error && r.last_edited !== "invalid").length;
-  const failed = ok !== results.length || identity.identity === "mismatch";
+  const failed = results.length === 0 || ok !== results.length || identity.identity !== "match"; // identity is a condition of success; zero pages checked is not a success
   lines.push(formatLine({ result: failed ? "failed" : "ok", pages_ok: ok, pages: results.length, identity: identity.identity }));
   return { code: failed ? 1 : 0, lines, rows, identity };
 }

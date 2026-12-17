@@ -16,14 +16,17 @@ Verify round: n/a (no FR, BR or AC row is verified by S2; CR-006 and CR-007 are 
 | 3 | `npm --prefix evals run typecheck` and `eval:static` after the probe | 0 | static | Node 24.15.0 | 4 files, 228 tests passed (186 before; 42 new: workflow 7, requests 2, results 9, summary rows 1, token handling 11, CLI 2, capability surface 6, plus table-driven cases) |
 | 4 | Local run of the probe with a fake `fetch` (no network): four GET requests, three pages, bot identity | 0 | manual | Node 24 | Output lines as designed; identity `unavailable` for a fake body without a bot shape, `unverified` with a bot shape and no pin |
 | 5 | Mutations (20 + 3 re-runs): follow or manual redirects; no timeout; no size cap; a blocks request; another origin; print a thrown message; echo the raw timestamp; no version header; POST; read error bodies; no token check; colon in the alphabet; hashing import; identity mismatch ignored; pagination; workflow second secret, job-level secret, any ref, unpinned action, artifact upload | 1 | static | Node 24 | Each failed 1 to 7 tests, except two process notes: the first redirect mutation hit a comment (re-run on the code line: 2 failed) and the size-cap mutation hung the run because the test stream never ended (test changed so the fake stream ends after 64 chunks; re-run: 1 failed). Files restored from backups; `eval:static` back to 227 passed. After the security review, 6 more: unanchored timestamp (head and tail), an extra `fetch` init key, a `console.log` of response data, a table row without the guard, a huge timeout; each failed 1 to 2 tests, except the table row, which survived until a test was added (it also exposed that an unsafe row still carried its raw label; fixed: such a row now reads `unsafe`), then failed 1 |
-| 6 | Hosted probe on a GitHub-hosted runner | — | manual (runner) | — | **Owed**: after the owner merges, `gh workflow run ai-trace-notion-probe.yml --ref main -f environment=ai-trace` |
+| 6 | Owner decisions of 2026-12-17 after PR #26 review: identity is a condition of success; environment selector input removed; Q7 resolved as a one-off local read-only call; R9 stays for S3, R10 accepted, H1/H2 open | n/a | manual (owner) | — | Code and tests updated: `identity=match` is the only identity result that succeeds; `mismatch`, `unavailable`, `unverified` fail; fixed `environment: ai-trace`, no inputs |
+| 7 | `npm --prefix evals run typecheck` and `eval:static` after those changes | 0 | static | Node 24.15.0 | 231 tests passed after the round-2 review fixes (228 before; identity cases rewritten, tests added for a wrong identity shape and for zero pages). Existing behavioral tests already pin the exact four GET requests (URL set, method, no body, exact header set, exact `init` key set, `redirect: "error"`, signal, no blocks, bounds); no duplicate tests were added |
+| 8 | Mutations for the new guards: identity not required (mismatch only); unverified allowed; unavailable allowed; environment selector back; an input added; another environment | 1 | static | Node 24 | Each failed 1 to 2 tests; files restored from backups. After the round-2 review, 4 more: an empty page list succeeding, a weakened job `if`, a person user accepted as the bot, an uppercase id accepted; each failed tests (see log below); `eval:static` back to 231 passed |
+| 9 | Hosted probe on a GitHub-hosted runner | — | manual (runner) | — | **Owed**: after the owner merges, `gh workflow run ai-trace-notion-probe.yml --ref main` (no input; fixed environment) |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
 | Hosted probe run and full log review | Needs the merged workflow on `main` | S2 close |
-| Bot identity match | No expected bot user id is pinned; the probe reports `unverified` (plan Q7) | owner decision |
+| Bot identity match | The bot user id is not pinned yet: the owner reads it once locally (plan Q7), then it is pinned before the merge; until then the probe fails by design (`identity=unverified`) | owner, then S2 close |
 | Content hash, blocks, verifier, report | Out of scope of S2 by the owner's instruction | S3, S4 |
 | `actionlint` | Not installed (KAN-2 H9) | — |
 
@@ -33,7 +36,7 @@ No approved FR, BR or AC row is in scope. KAN-3 acceptance (Jira) is checked as 
 
 | KAN-3 item | Verdict | Mode | Evidence |
 | --- | --- | --- | --- |
-| AC1 read-only access to the two pages from a trusted hosted job | not verified | manual (runner) | probe implemented (#3, #5); run owed (#6) |
+| AC1 read-only access to the two pages from a trusted hosted job | not verified | manual (runner) | probe implemented (#3, #5, #7, #8); run owed (#9) |
 | AC6 security constraints (one secret, fixed host, no redirects, no prose in logs, no artifact, pinned actions, main-only) | met for the probe (static) | static + unit + mutation | #3, #5; hosted log review owed |
 | AC7 deterministic and tested, canary and capability guard, mutation checks | met for S2 | static | #3, #5 |
 | AC2-AC5, AC8, AC9 | not started or not verified | — | S3, S4, S5, S6 |
@@ -46,13 +49,27 @@ No approved FR, BR or AC row is in scope. KAN-3 acceptance (Jira) is checked as 
 | F2 | security-reviewer | SUGGESTION | `ai-trace-notion-read.mjs` summary rows | The summary table bypassed `formatLine` | fixed: an unsafe row is replaced by fixed words; test and mutation (this surfaced that the raw label stayed in the row; fixed) | 1 |
 | F3 | security-reviewer | SUGGESTION | test strength | `init` keys, timeout and size bounds, `console.log` use were not pinned | fixed: exact `init` key set, `TIMEOUT_MS <= 30 s`, `MAX_BYTES <= 4 MiB`, a single `console.log(line)` | 1 |
 | F4 | security-reviewer | SUGGESTION | script, archived pages | An archived or trashed page may answer 200 and counts as reachable | not applied (outside the owner's output allowlist); recorded as plan R9 for S3 | — |
-| F5 | security-reviewer | SUGGESTION | workflow environment selector | A selector could name an environment without the secret and fall back to a repository or organization secret of the same name | not applied (kept for parity with `ai-trace-smoke`; the deployment branch policy is the lock); owner choice, plan R10 | — |
+| F5 | security-reviewer | SUGGESTION | workflow environment selector | A selector could name an environment without the secret and fall back to a repository or organization secret of the same name | applied in round 2 by the owner's decision: the selector input is removed and the environment is fixed to `ai-trace` | — |
 | F6 | security-reviewer | SUGGESTION | public log | `last_edited_time` of private pages appears in a public log | accepted owner requirement; plan R10 | — |
 | F7 | security-reviewer | SUGGESTION | capability guard | Regex lint cannot catch a `process` alias or a `.constructor` trick; the dynamic request-shape test is the stronger guard | accepted; guard is a lint over human-reviewed code | — |
 
 Independent security-reviewer round 1 (static read, nothing executed): 0 CRITICAL, 0 WARNING, safe to commit and open a PR. Not verified by the reviewer: the redirect error shape of undici on Node 24 (a different shape still fails closed as `network`), whether `GET /v1/users/me` works with Read content only, the Notion status for pages not shared with the integration, the exact `last_edited_time` format, anything about a proxy or redirect on the runner: all need the hosted run.
 
+Round 2 (static read, after the owner's decisions; also reviewed the one-off local helper): 0 CRITICAL, 2 WARNING, 6 SUGGESTION, safe to commit and push; helper safe for the owner to run.
+
+| F# | Source | Sev | `file:line` | Summary | Status | Round |
+| --- | --- | --- | --- | --- | --- | --- |
+| F8 | security-reviewer | WARNING | `ai-trace-notion-read.mjs` result | An empty page list with a matching identity would exit 0 with zero pages checked (reachable only from tests or a future caller) | fixed: zero pages is a failure; test and mutation | 2 |
+| F9 | security-reviewer | WARNING | plan R10 | Text said the selector input was kept and removed | fixed | 2 |
+| F10 | security-reviewer | SUGGESTION | workflow test | The job `if` was checked with `toContain` | fixed: exact string; mutation | 2 |
+| F11 | security-reviewer | SUGGESTION | tests | No identity case for a person user, wrong shape or uppercase id; the default-pin test was weak | fixed: bad-shape cases and a clearer default-pin test; mutations | 2 |
+| F12 | security-reviewer | SUGGESTION | helper | A trailing newline from `pbpaste` gives `token-malformed`; run with a clean environment; clear the clipboard; copy the helper out of the scratchpad | fixed (newline stripped, strict pattern still decides); the instructions give `env -i`, the clipboard clear and a temp-directory copy | 2 |
+| F13 | security-reviewer | SUGGESTION | evidence F5 | Stale text about the selector | fixed | 2 |
+| F14 | security-reviewer | NOTE | pin | Storing the bot UUID in Git is appropriate: an identifier, not a credential; a Git constant is reviewed, tested and triggers the static workflow; token rotation keeps the same bot id | accepted; the owner confirms the pin | 2 |
+
 ## Log
 
 - 2026-12-17 S0 reported done by the owner; Q5 and Q6 closed; S2 scope refined by the owner (pages only, identity check, no blocks or hashing).
 - 2026-12-17 probe, workflow, tests and mutation runs written on branch `feature/KAN-3-ai-trace-notion-probe` from `main` `629b67a`. Independent security review round 1 done (0 CRITICAL); suggestions F1 to F3 applied, F4 to F7 recorded. 228 tests. No hosted run yet: it needs the merge.
+- 2026-12-17 owner decisions after reviewing PR #26: identity is mandatory for success, the environment is fixed, Q7 chosen as a one-off local call. Code, tests, plan and evidence updated on the same branch; security review round 2 and the bot id pin are pending; PR #26 not merged.
+- 2026-12-17 security review round 2: 0 CRITICAL; fixes F8 to F13 applied; 231 tests. The bot id pin and the hosted run are pending; PR #26 not merged.
