@@ -7,6 +7,7 @@ on:
       - ".agents/**"
       - ".codex/**"
       - ".github/workflows/ai-trace-smoke.yml"
+      - ".github/workflows/ai-trace-notion-probe.yml"
       - ".github/workflows/harness-static.yml"
       - "AGENTS.md"
       - "contracts/**"
