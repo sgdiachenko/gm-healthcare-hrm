@@ -91,11 +91,18 @@ export async function readPull(ctx, number) {
  * associates with the head commit, narrowed to exactly one of this repository, with that very head
  * and the base `main`. Zero or several matches resolve nothing; the number is then read again by readPull.
  */
-export async function resolvePullByHead(ctx, headSha) {
+export async function resolvePullByHead(ctx, headSha, headBranch) {
   need(SHA.test(headSha));
-  const list = await get(ctx, `/repos/${REPO}/commits/${headSha}/pulls?per_page=100`);
-  need(Array.isArray(list) && list.length < 100);
-  const hits = list.filter((p) => isObject(p) && Number.isInteger(p.number) && isObject(p.head) && p.head.sha === headSha && isObject(p.head.repo) && p.head.repo.full_name === REPO && isObject(p.base) && p.base.ref === "main");
+  const exact = (list) => {
+    need(Array.isArray(list) && list.length < 100);
+    return list.filter((p) => isObject(p) && Number.isInteger(p.number) && isObject(p.head) && p.head.sha === headSha && isObject(p.head.repo) && p.head.repo.full_name === REPO && isObject(p.base) && p.base.ref === "main");
+  };
+  let hits = exact(await get(ctx, `/repos/${REPO}/commits/${headSha}/pulls?per_page=100`));
+  // GitHub no longer lists a pull request closed without a merge for its head commit: look it up by its branch, any state.
+  // The branch name comes from the event, so it is only used when it has a plain shape, and every hit is still matched exactly.
+  if (hits.length === 0 && typeof headBranch === "string" && BRANCH.test(headBranch) && !headBranch.includes("..")) {
+    hits = exact(await get(ctx, `/repos/${REPO}/pulls?state=all&head=${encodeURIComponent(`${REPO.split("/")[0]}:${headBranch}`)}&per_page=100`));
+  }
   if (hits.length === 0) return { state: "none" };
   return hits.length === 1 ? { state: "ok", number: hits[0].number } : { state: "ambiguous" };
 }
@@ -157,6 +164,8 @@ export async function readTree(ctx, sha) {
   return new Map(t.tree.filter((e) => isObject(e) && e.type === "blob" && typeof e.path === "string").map((e) => [e.path, e.sha]));
 }
 
+const BRANCH = /^[A-Za-z0-9._\/-]{1,200}$/;
+
 const skip = (reason) => ({ publish: false, reason });
 
 /**
@@ -170,7 +179,7 @@ export async function collectReport(o) {
     const gh = { fetchImpl: o.fetchImpl, token: o.githubToken };
     let number = given;
     if (number === undefined) {
-      const found = await resolvePullByHead(gh, o.eventHeadSha);
+      const found = await resolvePullByHead(gh, o.eventHeadSha, o.eventHeadBranch);
       if (found.state !== "ok") return skip(found.state === "none" ? "pr-not-resolved" : "pr-ambiguous");
       number = String(found.number);
     }
