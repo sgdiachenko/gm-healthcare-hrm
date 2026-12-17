@@ -257,6 +257,40 @@ describe("targeted: idempotency across runs, closed without merge, shared concur
   });
 });
 
+describe("the pull request is found by its head commit when the event carries none", () => {
+  const pull = (o: any = {}) => ({ number: 22, head: { sha: H, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: "main" }, ...o });
+  const empty = (o: PrOptions = {}) => collect(o, { prNumber: "" });
+  test("exactly one pull request of this repository with this head and base main is resolved, then read again", async () => {
+    const { out, g } = await empty();
+    expect(out).toMatchObject({ publish: true, report: { key: "CR-006", pr: { number: 22 } } });
+    expect(g.calls.some((c: any) => c.url.includes(`/commits/${H}/pulls`))).toBe(true);
+    expect(g.calls.every((c: any) => c.method === "GET")).toBe(true);
+    expect((await collect({}, { prNumber: undefined })).out.publish).toBe(true);
+  });
+  test("a number given by the event is used as it is: no lookup", async () => {
+    const { g } = await collect();
+    expect(g.calls.some((c: any) => c.url.includes("/pulls?per_page"))).toBe(false);
+  });
+  test("no match, a fork, another head, another base and several matches resolve nothing", async () => {
+    const reason = async (pulls: any[]) => (await empty({ pulls })).out;
+    expect(await reason([])).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect(await reason([pull({ head: { sha: H, repo: { full_name: "evil/fork" } } })])).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect(await reason([pull({ head: { sha: R, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } } })])).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect(await reason([pull({ base: { ref: "dev" } })])).toEqual({ publish: false, reason: "pr-not-resolved" });
+    expect(await reason([pull({ number: "22" }), pull({ head: null })])).toEqual({ publish: false, reason: "pr-not-resolved" }); // malformed entries are not matches
+    expect(await reason([pull(), pull({ number: 23 })])).toEqual({ publish: false, reason: "pr-ambiguous" });
+    expect((await reason([pull(), pull({ number: 23, base: { ref: "dev" } })]))).toMatchObject({ publish: true }); // the other one does not match, so the answer is unique
+  });
+  test("a resolved number still goes through every check of the pull request itself", async () => {
+    expect((await empty({ draft: true })).out).toEqual({ publish: false, reason: "draft" });
+    expect((await empty({ body: "nothing" })).out).toEqual({ publish: false, reason: "cr-none" });
+  });
+  test("garbage is not a missing number; a missing number needs a valid head sha", async () => {
+    expect((await collect({}, { prNumber: "22; rm -rf" })).out).toEqual({ publish: false, reason: "input-invalid" });
+    expect((await collect({}, { prNumber: "", eventHeadSha: "nope" })).out).toEqual({ publish: false, reason: "input-invalid" });
+  });
+});
+
 describe("the report crossing the job boundary is validated again", () => {
   const raw = () => JSON.parse(JSON.stringify(build()));
   test("a clean report round-trips", () => {
@@ -532,7 +566,7 @@ function repoRoot() {
   return root;
 }
 
-type PrOptions = { closed?: boolean; drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
+type PrOptions = { pulls?: any[]; closed?: boolean; drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
 function github(o: PrOptions = {}) {
   const calls: { url: string; method: string }[] = [];
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -547,6 +581,7 @@ function github(o: PrOptions = {}) {
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/contents/docs/plans/ac-map.md?ref=${o.merged ? M : H}`) return json({ type: "file", encoding: "base64", content: b64(o.acMap ?? AC_MAP_PR) });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/contents/${EVIDENCE}?ref=${o.merged ? M : H}`) return json({ type: "file", encoding: "base64", content: b64(o.evidenceText ?? `# Evidence\nEvidence revision: ${H}\n`) });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/compare/${R}...${H}?per_page=100`) return o.compare ? json(o.compare) : new Response(null, { status: 404 });
+    if (path === `/repos/sgdiachenko/gm-healthcare-hrm/commits/${H}/pulls?per_page=100`) return json(o.pulls ?? [{ number: 22, head: { sha: H, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: "main" } }]);
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/commits/${M}`) return json({ parents: [{ sha: P }] });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/compare/${H}...${P}?per_page=100`) return json(o.drift ?? { status: "diverged", files: [] });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/git/trees/${M}?recursive=1`) return json({ truncated: false, tree: o.tree ?? files.filter((f) => f.status !== "removed").map((f) => ({ type: "blob", path: f.filename, sha: f.sha })) });

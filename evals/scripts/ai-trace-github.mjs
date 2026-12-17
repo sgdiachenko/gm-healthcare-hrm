@@ -85,6 +85,20 @@ export async function readPull(ctx, number) {
   };
 }
 
+/**
+ * The pull request of this event when `workflow_run.pull_requests` is empty: the pull requests GitHub
+ * associates with the head commit, narrowed to exactly one of this repository, with that very head
+ * and the base `main`. Zero or several matches resolve nothing; the number is then read again by readPull.
+ */
+export async function resolvePullByHead(ctx, headSha) {
+  need(SHA.test(headSha));
+  const list = await get(ctx, `/repos/${REPO}/commits/${headSha}/pulls?per_page=100`);
+  need(Array.isArray(list) && list.length < 100);
+  const hits = list.filter((p) => isObject(p) && Number.isInteger(p.number) && isObject(p.head) && p.head.sha === headSha && isObject(p.head.repo) && p.head.repo.full_name === REPO && isObject(p.base) && p.base.ref === "main");
+  if (hits.length === 0) return { state: "none" };
+  return hits.length === 1 ? { state: "ok", number: hits[0].number } : { state: "ambiguous" };
+}
+
 export async function readPullFiles(ctx, number) {
   need(NUMBER.test(String(number)));
   const files = [];
@@ -150,9 +164,16 @@ const skip = (reason) => ({ publish: false, reason });
  */
 export async function collectReport(o) {
   try {
-    if (!TOKEN.test(o.githubToken ?? "") || !NUMBER.test(String(o.prNumber))) return skip("input-invalid");
+    const given = o.prNumber === undefined || o.prNumber === "" ? undefined : String(o.prNumber); // empty: the event carried no pull request
+    if (!TOKEN.test(o.githubToken ?? "") || (given !== undefined && !NUMBER.test(given)) || (given === undefined && !SHA.test(o.eventHeadSha ?? ""))) return skip("input-invalid");
     const gh = { fetchImpl: o.fetchImpl, token: o.githubToken };
-    const pr = await readPull(gh, o.prNumber);
+    let number = given;
+    if (number === undefined) {
+      const found = await resolvePullByHead(gh, o.eventHeadSha);
+      if (found.state !== "ok") return skip(found.state === "none" ? "pr-not-resolved" : "pr-ambiguous");
+      number = String(found.number);
+    }
+    const pr = await readPull(gh, number);
     if (!SHA.test(o.eventHeadSha ?? "") || pr.headSha !== o.eventHeadSha) return skip("event-stale"); // the event is about another revision: a newer run handles the current one
     if (!pr.sameRepo) return skip("fork");
     if (pr.draft) return skip("draft");
