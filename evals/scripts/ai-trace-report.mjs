@@ -247,7 +247,8 @@ export function renderBlock(r) {
   body.push(h3("Outstanding actions"));
   body.push(...(r.outstanding.length > 0 ? r.outstanding.map((o) => bullet([rt(o)])) : [bullet([rt("None recorded.")])]));
   body.push(h3("Evidence and limitations"));
-  const sha = r.pr.mergeSha ?? r.pr.headSha;
+  // An open pull request carries a provisional merge commit from GitHub: only a real merge links to the merge commit.
+  const sha = r.pr.state === "MERGED" ? r.pr.mergeSha : r.pr.headSha;
   body.push(bullet([rt("Pull request #" + r.pr.number, { link: prUrl })]));
   if (r.evidencePath) body.push(bullet([rt("Engineering evidence", { link: `${REPO_URL}/blob/${sha}/${r.evidencePath}` })]));
   body.push(bullet([rt("Acceptance criteria map", { link: `${REPO_URL}/blob/${sha}/${AC_MAP_PATH}` })]));
