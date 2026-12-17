@@ -39,14 +39,15 @@ const SUBJECTS = [
 ];
 
 /** The Git inputs: the profile row, the baseline folder it names, the AC map and the CR register. */
-export function loadGitInputs(root) {
+export function loadGitInputs(root, acMapText) {
   const text = (rel) => readFileSync(join(root, rel), "utf8");
   const folder = parseBaselineFolder(text("docs/sdd-profile.md"));
   if (!folder) throw new ReadFailure("git-input-invalid");
   const files = readdirSync(join(root, folder)).filter((f) => f.endsWith(".md"));
   return {
     baselineIds: parseBaselineAcIds(files.map((f) => text(folder + f))),
-    acMap: parseAcMap(text("docs/plans/ac-map.md")),
+    // The report flow passes the AC map of the pull request revision as data; the register, the pin and the baseline always come from the trusted checkout.
+    acMap: parseAcMap(typeof acMapText === "string" ? acMapText : text("docs/plans/ac-map.md")),
     register: parseCrRegister(text("docs/product/change-requests.md")),
   };
 }
@@ -85,19 +86,21 @@ async function observe(ctx, subject, git) {
 
 /**
  * One run. Never throws: a failure of the run becomes a FAILED result with a fixed class and no verdicts.
- * @param {{ root: string, mode: "fixture" | "live", fetchImpl: typeof fetch, token: string, controlPageId: string, sleep?: Function, now?: Function }} options
+ * @param {{ root: string, mode: "fixture" | "live", fetchImpl: typeof fetch, token: string, controlPageId: string, sleep?: Function, now?: Function, subjects?: string[], acMapText?: string }} options
+ * `subjects` limits the run to the named CR ids (default: all); `acMapText` replaces the AC map file with text read from a pull request revision.
  */
 export async function runRequirements(options) {
   const state = { identity: undefined, control: undefined, archivedFields: undefined };
   const crs = [];
+  const subjects = options.subjects ? SUBJECTS.filter((s) => options.subjects.includes(s.id)) : SUBJECTS;
   let ctx = { requests: 0 };
-  const fail = (failure) => buildResult({ mode: options.mode, execution: "FAILED", failure, requests: ctx.requests, ...state, crs: SUBJECTS });
+  const fail = (failure) => buildResult({ mode: options.mode, execution: "FAILED", failure, requests: ctx.requests, ...state, crs: subjects });
   try {
     ctx = createContext({ fetchImpl: options.fetchImpl, token: options.token, sleep: options.sleep, now: options.now });
-    const git = loadGitInputs(options.root);
+    const git = loadGitInputs(options.root, options.acMapText);
     state.identity = await checkIdentity(ctx);
     state.control = await checkNegativeControl(ctx, options.controlPageId); // before any private text is read
-    for (const subject of SUBJECTS) {
+    for (const subject of subjects) {
       const entry = git.register.get(subject.id);
       const source = await observe(ctx, subject, entry);
       state.archivedFields = state.archivedFields === undefined || state.archivedFields === source.fields ? source.fields : "mixed";
