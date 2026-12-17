@@ -137,7 +137,7 @@ describe('review and commit (SPEC-05-AC-37, -41, -42, -44, -45, -47, -73, -152)'
     await t.until(() => expect(respond).toBeDefined());
     expect(night(t.controller.shownShifts()).assignedHeadcount).toBe(2);
     expect(t.notifications.all()[0]!.resultVisible()).toBe(false);
-    respond(icuShifts.map((s) => (s.id === NIGHT ? { ...s, version: '8', assignedHeadcount: 3, staffingGap: 0, assignedEmployees: [{ id: ANNA, displayName: 'Anna Becker' }, ...s.assignedEmployees] } : s)));
+    respond(icuShifts.map((s) => (s.id === NIGHT ? { ...s, version: '8', assignedHeadcount: 3, staffingGap: 0, assignedEmployees: [{ id: ANNA, assignmentId: api.confirmAssignment.mock.calls[0]![1].assignmentId, displayName: 'Anna Becker' }, ...s.assignedEmployees] } : s)));
     await t.until(() => expect(t.notifications.all()[0]!.resultVisible()).toBe(true));
   });
 });

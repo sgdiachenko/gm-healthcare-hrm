@@ -129,3 +129,77 @@ describe('confirmation calls (SPEC-05-AC-41, -58, -59, NFR-2)', () => {
     expect([CONFIRM_TIMEOUT_MS, READ_TIMEOUT_MS]).toEqual([15_000, 10_000]);
   });
 });
+
+describe('the removal write and its read (SPEC-06-AC-66, -83, -102, CC-R1)', () => {
+  let api: CoverageApi;
+  let http: HttpTestingController;
+  const ASSIGNMENT = 'e6000000-0000-4000-8000-000000000001';
+  const body = { expectedShiftVersion: '3', reasonCategory: 'UNAVAILABLE' } as const;
+  const receipt = { assignmentId: ASSIGNMENT, shiftId: NIGHT, employeeId: 'a1000000-0000-4000-8000-000000000004', removedAt: '2026-11-30T20:00:00Z' };
+  const problem = (status: number, code: string, detail = 'Static text.') => ({ type: 'about:blank', title: 'x', status, detail, code, traceId: '4bf92f3577b34da6a3ce929d0e0e4736' });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(CoverageApi);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => { http.verify(); vi.useRealTimers(); });
+
+  it('posts the body once to the removal of the assignment and returns the validated receipt with its status', async () => {
+    const pending = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    const request = http.expectOne(`/api/v1/shifts/${NIGHT}/assignments/${ASSIGNMENT}/removal`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    request.flush(receipt, { status: 201, statusText: 'Created' });
+    expect(await pending).toEqual({ status: 201, receipt });
+  });
+
+  it('validates a 200 replay body with the removal receipt schema (review F8)', async () => {
+    const pending = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    http.expectOne(() => true).flush(receipt, { status: 200, statusText: 'OK' });
+    expect(await pending).toEqual({ status: 200, receipt });
+    const other = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    const { removedAt, ...withoutRemovedAt } = receipt as Record<string, unknown>;
+    void removedAt;
+    http.expectOne(() => true).flush(withoutRemovedAt, { status: 200, statusText: 'OK' });
+    expect(await other, 'a replay body without removedAt is no removal receipt').toEqual({ status: 200 });
+  });
+
+  it('gives no receipt for a 2xx body that fails its schema', async () => {
+    const pending = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    http.expectOne(() => true).flush({ assignmentId: 'x' }, { status: 201, statusText: 'Created' });
+    expect(await pending).toEqual({ status: 201 });
+  });
+
+  it('keeps the code and trace ID of a problem, and of a 400 only that it names the reason (AC-124)', async () => {
+    const first = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    http.expectOne(() => true).flush(problem(409, 'SHIFT_STARTED', 'secret detail'), { status: 409, statusText: 'Conflict' });
+    expect(await first).toEqual({ status: 409, code: 'SHIFT_STARTED', traceId: '4bf92f3577b34da6a3ce929d0e0e4736' });
+    const second = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    http.expectOne(() => true).flush(problem(400, 'VALIDATION_FAILED', "The body field 'reasonCategory' is invalid."), { status: 400, statusText: 'Bad Request' });
+    expect(await second).toEqual({ status: 400, code: 'VALIDATION_FAILED', traceId: '4bf92f3577b34da6a3ce929d0e0e4736', namesReasonCategory: true });
+    const third = api.removeAssignment(NIGHT, ASSIGNMENT, body);
+    http.expectOne(() => true).flush(problem(400, 'VALIDATION_FAILED', "The body field 'expectedShiftVersion' is invalid."), { status: 400, statusText: 'Bad Request' });
+    expect(await third).toEqual({ status: 400, code: 'VALIDATION_FAILED', traceId: '4bf92f3577b34da6a3ce929d0e0e4736' });
+  });
+
+  it('gives the write up after 15 s and reports no response', async () => {
+    vi.useFakeTimers();
+    let answer: unknown;
+    void api.removeAssignment(NIGHT, ASSIGNMENT, body).then((value) => (answer = value));
+    const request = http.expectOne(() => true);
+    await vi.advanceTimersByTimeAsync(CONFIRM_TIMEOUT_MS - 1);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toEqual({ status: 0 });
+    expect(request.cancelled).toBe(true);
+  });
+
+  it('reads a removed assignment with removedAt through the reconciliation read (AC-85)', async () => {
+    const pending = api.assignment(NIGHT, ASSIGNMENT);
+    const removed = { ...receipt, confirmedAt: '2026-11-29T09:00:00Z' };
+    http.expectOne(() => true).flush(removed);
+    expect(await pending).toEqual({ status: 200, receipt: removed });
+  });
+});
+

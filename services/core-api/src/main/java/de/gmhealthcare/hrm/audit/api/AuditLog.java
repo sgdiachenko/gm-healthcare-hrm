@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class AuditLog {
-    public enum Action { ASSIGNMENT_CONFIRMED, PROPOSAL_ASSIGNMENT_APPLIED }
+    public enum Action { ASSIGNMENT_CONFIRMED, PROPOSAL_ASSIGNMENT_APPLIED, ASSIGNMENT_REMOVED }
 
     private final AuditStore store;
 
@@ -26,11 +26,18 @@ public class AuditLog {
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(Instant occurredAt, UUID actorUserId, Action action, UUID assignmentId, UUID optimizationId,
                        String traceId) {
+        append(occurredAt, actorUserId, action, assignmentId, optimizationId, traceId, null);
+    }
+
+    /** The removal row also carries the reason category, a closed value and never free text (NULL where none). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void append(Instant occurredAt, UUID actorUserId, Action action, UUID assignmentId, UUID optimizationId,
+                       String traceId, String reasonCategory) {
         Objects.requireNonNull(occurredAt);
         Objects.requireNonNull(actorUserId);
         Objects.requireNonNull(action);
         Objects.requireNonNull(assignmentId);
         Objects.requireNonNull(traceId);
-        store.insert(occurredAt, actorUserId, action.name(), assignmentId, optimizationId, traceId);
+        store.insert(occurredAt, actorUserId, action.name(), assignmentId, optimizationId, traceId, reasonCategory);
     }
 }

@@ -73,10 +73,10 @@ export class ConfirmQueries {
   }
 
   /** Writes the committed assignment into the cache; answers whether the shift on screen could take it (AC-152). */
-  writeCommitted(userId: string, intent: Intent): boolean {
+  writeCommitted(userId: string, intent: Intent, assignmentId: string): boolean {
     const keys = this.keys(userId, intent);
     const shifts = this.client.getQueryData<ShiftSummary[]>(keys.shifts);
-    const written = shifts && shiftsAfterAssignment(shifts, intent);
+    const written = shifts && shiftsAfterAssignment(shifts, intent, assignmentId);
     if (!written) return false;
     this.client.setQueryData(keys.shifts, written);
     const workload = this.client.getQueryData<WorkloadResponse>(keys.workload);

@@ -141,13 +141,13 @@ describe('coverage controller', () => {
     const { controller, query, until } = await open(`/coverage?department=${ICU}&week=${WEEK}&shift=${NIGHT}`);
     await until(() => expect(controller.shiftSelection().state).toBe('selected'));
     const lock = TestBed.inject(NavigationLock);
-    lock.held.set(true);
+    lock.hold('test', true);
     api.shifts.mockResolvedValue(icuShifts.filter((s) => s.id !== NIGHT));
     await controller.shifts.refetch();
     await until(() => expect(controller.shiftSelection().state).toBe('unknown'));
     expect(query()['shift']).toBe(NIGHT);
     expect(TestBed.inject(Notifications).all()).toEqual([]);
-    lock.held.set(false);
+    lock.hold('test', false);
     await until(() => expect(query()['shift']).toBeUndefined());
     expect(TestBed.inject(Notifications).all().map((n) => [n.title, n.line])).toEqual([['This shift is no longer available', 'Night shift, Mon 30 Nov, 22:00–06:00 CET']]);
   });

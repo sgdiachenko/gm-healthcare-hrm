@@ -7,6 +7,7 @@ import { RECONCILE_DELAYS_MS, reconciliationOutcome, writeOutcome } from './conf
 import { windowView } from './confirm-states';
 
 const ANNA = 'a1000000-0000-4000-8000-000000000001';
+const ASSIGNMENT = 'f1000000-0000-4000-8000-000000000001';
 const frame = { departmentId: ICU, departmentName: 'Intensive Care Unit', weekStart: '2026-11-30', shifts: icuShifts, candidates: nightCandidates };
 const intent = intentFrom(frame, NIGHT, ANNA)!;
 const night = intent.shift;
@@ -134,15 +135,17 @@ describe('outcome of the write (SPEC-05-AC-44, -56, -58, -62)', () => {
 
 describe('cache write of a committed assignment (SPEC-05-AC-152)', () => {
   it('adds the person in the contract order and moves the counts and the version', () => {
-    const written = shiftsAfterAssignment(icuShifts, intent)!;
+    const written = shiftsAfterAssignment(icuShifts, intent, ASSIGNMENT)!;
     expect(written.find((shift) => shift.id === NIGHT)).toMatchObject({ assignedHeadcount: 3, staffingGap: 0, version: '4' });
     expect(written.find((shift) => shift.id === NIGHT)!.assignedEmployees.map((e) => e.displayName)).toEqual(['Anna Becker', 'David Wagner', 'Greta Neumann']);
+    // The entry carries the command's own assignment ID (CC-R6).
+    expect(written.find((shift) => shift.id === NIGHT)!.assignedEmployees.find((e) => e.id === ANNA)!.assignmentId).toBe(ASSIGNMENT);
     expect(written.filter((shift) => shift.id !== NIGHT)).toEqual(icuShifts.filter((shift) => shift.id !== NIGHT));
   });
 
   it('writes nothing onto another version, and never a negative gap', () => {
-    expect(shiftsAfterAssignment(withShift({ version: '4' }), intent)).toBeUndefined();
-    expect(shiftsAfterAssignment(withShift({ staffingGap: 0 }), intent)!.find((s) => s.id === NIGHT)!.staffingGap).toBe(0);
+    expect(shiftsAfterAssignment(withShift({ version: '4' }), intent, ASSIGNMENT)).toBeUndefined();
+    expect(shiftsAfterAssignment(withShift({ staffingGap: 0 }), intent, ASSIGNMENT)!.find((s) => s.id === NIGHT)!.staffingGap).toBe(0);
   });
 
   it('writes the projected hours only over the reviewed current hours', () => {

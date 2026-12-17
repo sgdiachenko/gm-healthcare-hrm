@@ -87,4 +87,59 @@ public final class Scene {
     public void dropAvailability(String employee) {
         owner.update("DELETE FROM employee_availability WHERE employee_id = ?::uuid", employee);
     }
+
+    // ---- removal helpers (SPEC-06): rows keep their identity, so these read by assignment ID -------------------
+
+    /** Inserts one SEED assignment and returns its ID (a row the removal path must treat like any other). */
+    public String seed(String shift, String employee) {
+        String id = id();
+        owner.update("INSERT INTO assignment (id, shift_id, department_id, shift_starts_at, shift_ends_at, employee_id, "
+                + "source, confirmed_at) SELECT ?::uuid, id, department_id, starts_at, ends_at, ?::uuid, 'SEED', "
+                + "starts_at FROM shift WHERE id = ?::uuid", id, employee, shift);
+        return id;
+    }
+
+    /** Inserts one assignment of the given source; MANUAL and OPTIMIZATION rows name the manager Mara as actor. */
+    public String assignWithSource(String shift, String employee, String source) {
+        String id = id();
+        String actor = source.equals("SEED") ? null : MARA;
+        Long version = source.equals("MANUAL") ? 1L : null;
+        owner.update("INSERT INTO assignment (id, shift_id, department_id, shift_starts_at, shift_ends_at, "
+                + "employee_id, source, confirmed_at, confirmed_by_user_id, expected_shift_version) "
+                + "SELECT ?::uuid, id, department_id, starts_at, ends_at, ?::uuid, ?, starts_at, ?::uuid, ? "
+                + "FROM shift WHERE id = ?::uuid", id, employee, source, actor, version, shift);
+        return id;
+    }
+
+    /** Assignments of the shift that are still active (not removed). */
+    public int activeAssignments(String shift) {
+        return owner.queryForObject("SELECT count(*) FROM assignment WHERE shift_id = ?::uuid AND removed_at IS NULL",
+                Integer.class, shift);
+    }
+
+    public int removedAssignments(String shift) {
+        return owner.queryForObject(
+                "SELECT count(*) FROM assignment WHERE shift_id = ?::uuid AND removed_at IS NOT NULL", Integer.class,
+                shift);
+    }
+
+    /** True when the assignment row has a removal time, false while it is active. */
+    public boolean isRemoved(String assignmentId) {
+        return owner.queryForObject("SELECT removed_at IS NOT NULL FROM assignment WHERE id = ?::uuid", Boolean.class,
+                assignmentId);
+    }
+
+    public int auditsOf(String assignmentId, String action) {
+        return owner.queryForObject("SELECT count(*) FROM audit_record WHERE assignment_id = ?::uuid AND action = ?",
+                Integer.class, assignmentId, action);
+    }
+
+    public int allAudits() {
+        return owner.queryForObject("SELECT count(*) FROM audit_record", Integer.class);
+    }
+
+    public int removalAudits(String shift) {
+        return owner.queryForObject("SELECT count(*) FROM audit_record WHERE action = 'ASSIGNMENT_REMOVED' "
+                + "AND assignment_id IN (SELECT id FROM assignment WHERE shift_id = ?::uuid)", Integer.class, shift);
+    }
 }

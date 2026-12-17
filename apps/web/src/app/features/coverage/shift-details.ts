@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, output, viewChild } from '@angular/core';
 import { ConfirmController } from './confirm/confirm-controller';
 import { ConfirmCard } from './confirm/confirm-card';
+import { previewOf } from './confirm/confirm-model';
+import { AssignedList } from './remove/assigned-list';
+import { RemoveController } from './remove/remove-controller';
+import { COPY as REMOVE_COPY } from './remove/remove-copy';
+import { previewOf as removalPreview } from './remove/remove-model';
 import { DetailsTab, ShiftDetailsController } from './shift-details-controller';
 import { CandidateList } from './ui/candidate-list';
 import { DataRegion, RegionContent } from './ui/data-region';
@@ -8,7 +13,6 @@ import { Icon } from '../../shared/ui/icon';
 import { NameSearch } from './ui/name-search';
 import { NoMatch } from './ui/no-match';
 import { Notifications } from './ui/notifications';
-import { PersonEntry } from './ui/person-entry';
 
 /**
  * Shift details with the "Assigned" and "Candidates" tabs (SPEC-04-AC-63–65, AC-71–72, AC-248–268, AC-270–277, AC-309,
@@ -18,7 +22,7 @@ import { PersonEntry } from './ui/person-entry';
   selector: 'app-shift-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ShiftDetailsController],
-  imports: [CandidateList, ConfirmCard, DataRegion, Icon, NameSearch, NoMatch, PersonEntry, RegionContent],
+  imports: [AssignedList, CandidateList, ConfirmCard, DataRegion, Icon, NameSearch, NoMatch, RegionContent],
   template: `
     @if (details.header(); as s) {
       <header class="top">
@@ -43,14 +47,11 @@ import { PersonEntry } from './ui/person-entry';
           @if (details.searching() && details.matchCount() === 0) { <app-no-match [query]="details.query()" (cleared)="clearSearch()" /> }
           @else {
             @if (!details.searching() && s.gap) {
-              <div class="free"><span>@if (s.assignedHeadcount === 0) { Nobody is assigned yet · }{{ s.staffingGap }} free {{ s.staffingGap === 1 ? 'slot' : 'slots' }}</span><button class="cv-btn" type="button" (click)="selectTab('candidates')">View candidates <span aria-hidden="true">›</span></button></div>
-            } @else if (!details.searching() && s.assignedHeadcount === 0) { <p class="empty">Nobody is assigned yet</p> }
+              <div class="free"><span>{{ s.staffingGap }} free {{ s.staffingGap === 1 ? 'slot' : 'slots' }}</span><button class="cv-btn" type="button" (click)="selectTab('candidates')">View candidates <span aria-hidden="true">›</span></button></div>
+            }
+            @if (!details.searching() && s.assignedHeadcount === 0) { <p class="empty">Nobody is assigned yet</p> }
             <app-data-region [view]="details.candidatesRegion()" [copy]="details.assignedCopy()" [focusTo]="heading" (retry)="details.retry()" />
-            <ul class="list">
-              @for (person of details.assigned(); track person.id) {
-                <li class="entry"><app-person-entry [person]="person" /></li>
-              }
-            </ul>
+            <app-assigned-list [people]="details.assigned()" [choosable]="remove.choosable()" [chosen]="remove.chosen()" [opened]="removalCard" (picked)="remove.choose($event.id)" />
           }
         } @else {
           <app-data-region [view]="details.candidatesRegion()" [copy]="details.candidatesCopy()" [focusTo]="heading" (retry)="details.retry()">
@@ -64,7 +65,8 @@ import { PersonEntry } from './ui/person-entry';
         }
       </div>
     }
-    <ng-template #card let-person><app-confirm-card [intent]="offerFor(person.id)" (cleared)="clearChoice()" (reviewed)="confirm.open()" /></ng-template>`,
+    <ng-template #removalCard let-person><app-confirm-card [view]="removalFor(person.id)" [copy]="removeCopy" (cleared)="clearRemovalChoice()" (reviewed)="remove.open()" /></ng-template>
+    <ng-template #card let-person><app-confirm-card [view]="offerFor(person.id)" (cleared)="clearChoice()" (reviewed)="confirm.open()" /></ng-template>`,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; line-height: 20px; }
     .top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; background: #fff; }
@@ -92,7 +94,8 @@ import { PersonEntry } from './ui/person-entry';
     .entry { padding: 12px 2px; border-bottom: 1px solid #edf0f4; overflow-wrap: anywhere; }
     .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; padding: 1px 4px 1px 12px; border: 1px dashed #b8762a; border-radius: 6px; background: #fdf6ec; color: #7a4106; font-weight: 600; }
     .free .cv-btn { border-color: transparent; background: transparent; color: #1755ad; font-weight: 600; text-decoration: underline; }
-    .empty { margin: 8px 0; font-size: 12px; line-height: 16px; color: #526176; }
+    /* Under the free-slots row, centred (SPEC-06-AC-139, frame remove-1280-assigned-empty). */
+    .empty { margin: 0; padding: 28px 12px; text-align: center; font-size: 14px; line-height: 20px; color: #526176; }
   `,
 })
 export class ShiftDetails {
@@ -101,6 +104,8 @@ export class ShiftDetails {
   protected readonly tabs = ['assigned', 'candidates'] as const;
   private readonly search = viewChild(NameSearch);
   protected readonly confirm = inject(ConfirmController);
+  protected readonly remove = inject(RemoveController);
+  protected readonly removeCopy = REMOVE_COPY.card;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly notifications = inject(Notifications);
@@ -114,7 +119,23 @@ export class ShiftDetails {
   /** What the card of this candidate can offer to review: only the chosen one's (SPEC-05-AC-84). */
   protected offerFor(employeeId: string) {
     const offer = this.confirm.offer();
-    return offer?.candidate.employee.id === employeeId ? offer : undefined;
+    return offer && offer.candidate.employee.id === employeeId ? { ...previewOf(offer), name: offer.candidate.employee.displayName } : undefined;
+  }
+
+  /** What the card of this assigned entry can offer to review: only the chosen one's (SPEC-06-AC-127). */
+  protected removalFor(employeeId: string) {
+    const offer = this.remove.offer();
+    return offer && offer.entry.id === employeeId ? { ...removalPreview(offer), name: offer.entry.displayName } : undefined;
+  }
+
+  /** "Clear choice" of a removal: no announcement; focus goes to the entry that was chosen, without waiting (SPEC-06-AC-128). */
+  protected clearRemovalChoice(): void {
+    const id = this.remove.chosen();
+    this.remove.clearChoice();
+    afterNextRender(() => {
+      const entry = this.host.querySelector<HTMLElement>(`input[name="assigned"][value="${id}"]`);
+      (entry ?? this.host.querySelector<HTMLElement>('[role=tab][aria-selected=true]'))?.focus();
+    }, { injector: this.injector });
   }
 
   /** The user's own change: no announcement; focus goes to the entry that was chosen (SPEC-05-AC-89, AC-90). */

@@ -53,8 +53,15 @@ export class CoverageController {
   /** Set by the view: candidates are not read below the full version, team names only while team hours is shown. */
   readonly candidatesWanted = signal(true);
   readonly teamHoursShown = signal(false);
-  /** Set by the confirmation window: while it is open, it owns the reads and says what changed (SPEC-05-AC-73). */
-  readonly confirmOpen = signal(false);
+  /** True while a confirmation or removal window is open: it owns the reads and says what changed (SPEC-05-AC-73, SPEC-06-AC-74). */
+  private readonly openWindows = signal<ReadonlySet<string>>(new Set());
+  readonly confirmOpen = computed(() => this.openWindows().size > 0);
+
+  /** Each window reports under its own name, so that a window that stays closed never hides another that is open. */
+  windowOpen(owner: string, open: boolean): void {
+    if (this.openWindows().has(owner) === open) return;
+    this.openWindows.update((set) => { const next = new Set(set); if (open) next.add(owner); else next.delete(owner); return next; });
+  }
   /** A shift this client has just written, whose candidates still carry the version before the write (ADR-0011). */
   private readonly written = signal<{ readonly shiftId: string; readonly from: string } | undefined>(undefined);
 
@@ -195,6 +202,9 @@ export class CoverageController {
   /** The chosen candidate; any change of department, week or shift forgets it (AC-48). */
   private readonly chosenCandidate = linkedSignal<string, string | null>({ source: this.selectionKey, computation: () => null });
 
+  /** The chosen entry of the Assigned list (SPEC-06-AC-118); any change of department, week or shift forgets it. */
+  private readonly chosenAssigned = linkedSignal<string, string | null>({ source: this.selectionKey, computation: () => null });
+
   private readonly versionPhase = linkedSignal<string, VersionState>({ source: this.selectionKey, computation: () => 'ok' });
   /** The candidates are those from before this client's own write; nobody can be chosen from them. */
   readonly awaitingCandidates = computed(() => {
@@ -213,6 +223,7 @@ export class CoverageController {
   readonly versionState = computed<VersionState>(() => (this.versionsDiffer() ? this.versionPhase() === 'changed' ? 'changed' : 'refetching' : 'ok'));
 
   readonly candidateId = computed(() => (this.versionState() === 'ok' ? this.chosenCandidate() : null));
+  readonly assignedId = computed(() => (this.versionState() === 'ok' ? this.chosenAssigned() : null));
 
   /** The shift the loaded week confirmed last, so that its disappearance can be named (AC-80, AC-119). */
   private confirmed: { readonly key: string; readonly shift: ShiftSummary } | null = null;
@@ -375,6 +386,11 @@ export class CoverageController {
   /** A choice needs agreeing versions; clearing it is always possible. */
   selectCandidate(employeeId: string | null): void {
     if (employeeId === null || this.versionState() === 'ok') this.chosenCandidate.set(employeeId);
+  }
+
+  /** Choosing an assigned entry needs agreeing versions; clearing it is always possible. */
+  selectAssigned(employeeId: string | null): void {
+    if (employeeId === null || this.versionState() === 'ok') this.chosenAssigned.set(employeeId);
   }
 
   /** Called before a committed assignment is written into the shift of version `from`. */

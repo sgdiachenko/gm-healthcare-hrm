@@ -6,6 +6,8 @@ export interface Notification {
   readonly tone?: 'success' | 'warning';
   readonly title: string;
   readonly line: string;
+  /** Overrides how long the notification stays while it is neither hovered nor focused (SPEC-06-AC-159). */
+  readonly closeAfterMs?: number;
   /** Whether the page shows the result; the time to close it runs only while it does (SPEC-05-AC-134). */
   readonly resultVisible: Signal<boolean>;
   /** Called once when the notification goes, however it goes. */

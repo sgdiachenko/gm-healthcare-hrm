@@ -125,8 +125,15 @@ public class AssignmentConfirmationTransaction {
         return exact ? new ConfirmOutcome.Replayed(receipt(stored)) : new ConfirmOutcome.IdReused();
     }
 
+    /** The confirmation receipt: the original fact, also for an assignment that has since been removed (AC-21). */
     static AssignmentReceipt receipt(AssignmentStore.Stored stored) {
         return new AssignmentReceipt(stored.id(), stored.shiftId(), stored.employeeId(), stored.confirmedAt());
+    }
+
+    /** The reconciliation read: the same fields plus {@code removedAt} where the assignment is removed. */
+    static AssignmentReceipt readReceipt(AssignmentStore.Stored stored) {
+        return new AssignmentReceipt(stored.id(), stored.shiftId(), stored.employeeId(), stored.confirmedAt(),
+                stored.removedAt());
     }
 
     private static EmployeeFacts facts(Employee employee, Period period) {

@@ -216,11 +216,11 @@ describe('after the answer (SPEC-05-AC-44, -48, -113–118, -122, -153)', () => 
     expect(refused.q('app-confirm-table')).toBeNull();
   });
 
-  it('offers "Close" then "Try again" when the assignment is not found, neither emphasized', async () => {
+  it('offers "Close" then "Try again" when the assignment is not found; "Try again" is the Primary action (owner decision 2026-12-16)', async () => {
     const m = await answered({ status: 503, traceId: TRACE });
     await m.until(() => expect(text(m.q('app-inline-message b'))).toBe('The assignment was not found yet'));
     expect(windowButtons(m).map(text)).toEqual(['Close', 'Try again']);
-    expect(windowButtons(m).some((b) => b.classList.contains('primary'))).toBe(false);
+    expect(windowButtons(m).map((b) => b.classList.contains('primary'))).toEqual([false, true]);
     expect(m.q('app-confirm-table')).not.toBeNull();
     expect(m.q('app-support-reference')).not.toBeNull();
   });

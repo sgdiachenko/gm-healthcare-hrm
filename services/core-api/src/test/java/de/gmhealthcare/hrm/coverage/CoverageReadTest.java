@@ -1,5 +1,6 @@
 package de.gmhealthcare.hrm.coverage;
 
+import de.gmhealthcare.hrm.support.TestSql;
 import static de.gmhealthcare.hrm.coverage.ReadFixture.*;
 import static de.gmhealthcare.hrm.support.Fixtures.ICU;
 import static de.gmhealthcare.hrm.support.Fixtures.OTHER;
@@ -231,7 +232,7 @@ class CoverageReadTest {
       assertThat(texts(api.read("departments/" + ICU + "/shifts" + WEEK), "id")).doesNotContain(midnight, overlap);
     } finally {
       for (String shift : List.of(overlap, tooSoon, rested, midnight)) {
-        owner.update("DELETE FROM assignment WHERE shift_id = ?::uuid", shift);
+        TestSql.deleteAssignmentsOfShift(owner, shift);
         owner.update("DELETE FROM shift WHERE id = ?::uuid", shift);
       }
     }
@@ -327,7 +328,7 @@ class CoverageReadTest {
     JdbcTemplate owner = Databases.owner(postgres, url);
     AtomicBoolean committed = new AtomicBoolean();
     SqlProbe.beforeStatement(sql -> {
-      if (sql.startsWith("SELECT shift_id, employee_id FROM assignment") && committed.compareAndSet(false, true)) {
+      if (sql.startsWith("SELECT id, shift_id, employee_id FROM active_assignment") && committed.compareAndSet(false, true)) {
         new Fixtures(owner).assign(MONDAY_EARLY, SAME_LOW);
         owner.update("UPDATE shift SET version = 5 WHERE id = ?::uuid", MONDAY_EARLY);
       }
@@ -342,7 +343,7 @@ class CoverageReadTest {
       assertThat(after.path("version").asString()).isEqualTo("5");
       assertThat(after.path("assignedHeadcount").asInt()).isEqualTo(1);
     } finally {
-      owner.update("DELETE FROM assignment WHERE shift_id = ?::uuid", MONDAY_EARLY);
+      TestSql.deleteAssignmentsOfShift(owner, MONDAY_EARLY);
       owner.update("UPDATE shift SET version = 4 WHERE id = ?::uuid", MONDAY_EARLY);
     }
   }
@@ -358,7 +359,7 @@ class CoverageReadTest {
       probes.add(new Probe("temporary in the read", () -> statement(fragment, "57P03"), path, 503, "57P03"));
       probes.add(new Probe("permanent in the read", () -> statement(fragment, "42P01"), path, 500, "42P01"));
     }
-    probes.add(new Probe("late failure after shifts were read", () -> statement("FROM assignment", "08006"), shifts, 503, "08006"));
+    probes.add(new Probe("late failure after shifts were read", () -> statement("FROM active_assignment", "08006"), shifts, 503, "08006"));
     probes.add(new Probe("no connection for the read", () -> connection(2), shifts, 503, "08001"));
     probes.add(new Probe("no connection for the caller snapshot", () -> connection(1), shifts, 503, "08001"));
     probes.add(new Probe("temporary in the caller snapshot", () -> statement("FROM app_user", "57P01"), shifts, 503, "57P01"));

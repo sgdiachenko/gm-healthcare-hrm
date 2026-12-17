@@ -56,14 +56,15 @@ describe('shift details (S11)', () => {
     await m.until(() => expect(document.activeElement).toBe(tab(m, 'candidates')));
   });
 
-  it('shows "Nobody is assigned yet" with the action once for an empty shift (AC-365)', async () => {
+  it('shows the free-slots row with the action once and "Nobody is assigned yet" below it for an empty shift (SPEC-06-AC-139, which refines AC-365)', async () => {
     const api = fakeApi();
     api.shifts.mockResolvedValue(icuShifts.map((s) => (s.id === NIGHT ? { ...s, assignedHeadcount: 0, staffingGap: 3, assignedEmployees: [] } : s)));
     api.candidates.mockImplementation(async (_d: string, shiftId: string) => ({ ...nightCandidates, shiftId, shiftVersion: nightCandidates.shiftVersion }));
     const m = await details({ api });
-    expect(text(m.q('.free'))).toContain('Nobody is assigned yet');
+    expect(text(m.q('.free'))).toContain('3 free slots');
+    expect(text(m.q('.free'))).not.toContain('Nobody');
     expect(m.all('.free button')).toHaveLength(1);
-    expect(m.q('.empty')).toBeNull();
+    expect(text(m.q('.empty'))).toBe('Nobody is assigned yet');
   });
 
   it('lists the assigned people with role, qualifications, hours and balance now, over-limit first (AC-255–257, AC-266, AC-291)', async () => {

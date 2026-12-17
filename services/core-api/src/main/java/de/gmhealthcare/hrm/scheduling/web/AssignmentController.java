@@ -2,6 +2,11 @@ package de.gmhealthcare.hrm.scheduling.web;
 
 import de.gmhealthcare.hrm.access.api.CallerSnapshot;
 import de.gmhealthcare.hrm.scheduling.application.AssignmentConfirmation;
+import de.gmhealthcare.hrm.scheduling.application.AssignmentRemoval;
+import de.gmhealthcare.hrm.scheduling.application.RemovalReceipt;
+import de.gmhealthcare.hrm.scheduling.application.RemoveCommand;
+import de.gmhealthcare.hrm.scheduling.application.RemoveOutcome;
+import de.gmhealthcare.hrm.scheduling.domain.RemovalRules;
 import de.gmhealthcare.hrm.scheduling.application.AssignmentReadService;
 import de.gmhealthcare.hrm.scheduling.application.AssignmentReceipt;
 import de.gmhealthcare.hrm.scheduling.application.ConfirmCommand;
@@ -34,13 +39,17 @@ import tools.jackson.databind.JsonNode;
 @RequestMapping("/api/v1")
 class AssignmentController {
     private static final Set<String> COMMAND_MEMBERS = Set.of("assignmentId", "employeeId", "expectedShiftVersion");
+    private static final Set<String> REMOVAL_MEMBERS = Set.of("expectedShiftVersion", "reasonCategory");
 
     private final AssignmentConfirmation confirmation;
+    private final AssignmentRemoval removal;
     private final AssignmentReadService reads;
     private final ProblemWriter problems;
 
-    AssignmentController(AssignmentConfirmation confirmation, AssignmentReadService reads, ProblemWriter problems) {
+    AssignmentController(AssignmentConfirmation confirmation, AssignmentRemoval removal, AssignmentReadService reads,
+                         ProblemWriter problems) {
         this.confirmation = confirmation;
+        this.removal = removal;
         this.reads = reads;
         this.problems = problems;
     }
@@ -83,11 +92,52 @@ class AssignmentController {
         return null;
     }
 
+    // Same `produces` rule as the confirmation: a request that accepts no JSON is refused before the write can commit.
+    @PostMapping(value = "/shifts/{shiftId}/assignments/{assignmentId}/removal",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<RemovalReceipt> remove(@PathVariable String shiftId, @PathVariable String assignmentId,
+                                          @RequestBody JsonNode body,
+                                          @RequestAttribute(CallerSnapshot.ATTRIBUTE) CallerSnapshot caller,
+                                          HttpServletRequest request, HttpServletResponse response)
+            throws IOException {
+        UUID shift = RequestFields.pathId("shiftId", shiftId);
+        UUID assignment = RequestFields.pathId("assignmentId", assignmentId);
+        JsonNode command = RequestFields.object(body, REMOVAL_MEMBERS);
+        String version = RequestFields.bodyVersion(command, "expectedShiftVersion");
+        String category = RequestFields.bodyChoice(command, "reasonCategory", RemovalRules.REASON_CATEGORIES,
+                RemovalRules.reasonRequiredEverywhere());
+        RemoveOutcome outcome = removal.remove(caller, new RemoveCommand(shift, assignment, version, category,
+                problems.traceId(request)));
+        switch (outcome) {
+            case RemoveOutcome.Removed removed -> {
+                return removalReceipt(HttpStatus.CREATED, removed.receipt());
+            }
+            case RemoveOutcome.Replayed replayed -> {
+                return removalReceipt(HttpStatus.OK, replayed.receipt());
+            }
+            case RemoveOutcome.NotFound ignored -> problems.resourceNotFound(request, response);
+            case RemoveOutcome.ShiftStarted ignored -> problems.write(request, response, 409, "SHIFT_STARTED",
+                    "The shift has already started. The assignment cannot be removed.");
+            case RemoveOutcome.VersionConflict ignored -> problems.write(request, response, 409,
+                    "SHIFT_VERSION_CONFLICT", "The shift has changed since it was reviewed. Refresh and confirm again.");
+            case RemoveOutcome.TemporarilyUnavailable unavailable ->
+                    problems.failure(request, response, true, unavailable.cause());
+            case RemoveOutcome.InternalFailure failure -> problems.failure(request, response, false, failure.cause());
+        }
+        return null;
+    }
+
     @GetMapping("/shifts/{shiftId}/assignments/{assignmentId}")
     AssignmentReceipt assignment(@PathVariable String shiftId, @PathVariable String assignmentId,
                                  @RequestAttribute(CallerSnapshot.ATTRIBUTE) CallerSnapshot caller) {
         return reads.receipt(caller, RequestFields.pathId("shiftId", shiftId),
                 RequestFields.pathId("assignmentId", assignmentId));
+    }
+
+    private static ResponseEntity<RemovalReceipt> removalReceipt(HttpStatus status, RemovalReceipt receipt) {
+        return ResponseEntity.status(status)
+                .header("Location", "/api/v1/shifts/" + receipt.shiftId() + "/assignments/" + receipt.assignmentId())
+                .body(receipt);
     }
 
     private static ResponseEntity<AssignmentReceipt> receipt(HttpStatus status, AssignmentReceipt receipt) {

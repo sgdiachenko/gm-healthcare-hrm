@@ -104,7 +104,14 @@ class SeedRulesTest {
         new BerlinWeek(monday.plusWeeks(1)).range().end());
     return new Seed(rows, shifts.assignmentsStartingIn(scope, department, around), employees,
         workforce.periods(employees.stream().map(Employee::id).toList()),
-        shifts.assigneesStartingIn(scope, department, new BerlinWeek(monday).range()));
+        employeeIdsByShift(shifts.assigneesStartingIn(scope, department, new BerlinWeek(monday).range())));
+  }
+
+  /** The read now gives each employee's assignment ID too (CC-R6); the seed rules need the employees only. */
+  private static Map<UUID, Set<UUID>> employeeIdsByShift(Map<UUID, Map<UUID, UUID>> assignees) {
+    Map<UUID, Set<UUID>> byShift = new java.util.HashMap<>();
+    assignees.forEach((shift, employees) -> byShift.put(shift, employees.keySet()));
+    return byShift;
   }
 
   /** Capacity, and every rule for each assignment against the employee's other assignments (SPEC-01-AC-92). */

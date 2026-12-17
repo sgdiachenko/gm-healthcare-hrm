@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, output, untracked } from '@angular/core';
 import { Icon } from '../../../shared/ui/icon';
 import { COPY } from './confirm-copy';
-import { Intent, previewOf } from './confirm-model';
 
 /** How long a card takes to close and to open (SPEC-05-NFR-7). */
 export const CARD_COLLAPSE_MS = 150;
@@ -10,6 +9,10 @@ export const CARD_EXPAND_MS = 200;
 const REMOVE_AFTER_MS = CARD_COLLAPSE_MS + 50;
 
 let nextId = 0;
+
+/** What a card shows: the one figure and the name its actions are described by. */
+export interface CardView { readonly before: string; readonly after: string; readonly name: string }
+export interface CardCopy { readonly line: string; readonly clear: string; readonly review: string }
 
 /**
  * The part of a candidate card that opens for the chosen candidate: what the shift would become, "Clear choice" and
@@ -23,18 +26,18 @@ let nextId = 0;
   host: {
     '[style.--card-collapse]': `'${CARD_COLLAPSE_MS}ms'`,
     '[style.--card-expand]': `'${CARD_EXPAND_MS}ms'`,
-    '[attr.inert]': "intent() ? null : ''",
+    '[attr.inert]': "view() ? null : ''",
     '(transitionend)': 'transitioned($event)',
   },
   template: `
     @if (shown(); as s) {
       <div class="clip">
         <div class="part">
-          <p class="line"><span class="label">{{ copy.line }}</span>&ngsp;<span class="value">{{ s.before }} → {{ s.after }}</span></p>
+          <p class="line"><span class="label">{{ copy().line }}</span>&ngsp;<span class="value">{{ s.before }} → {{ s.after }}</span></p>
           <span [id]="nameId" hidden>{{ s.name }}</span>
           <div class="actions">
-            <button type="button" class="clear" [attr.aria-describedby]="nameId" (click)="cleared.emit()"><app-icon name="close" [size]="14" />{{ copy.clear }}</button>
-            <button type="button" class="review" [attr.aria-describedby]="nameId" (click)="review($event)">{{ copy.review }}</button>
+            <button type="button" class="clear" [attr.aria-describedby]="nameId" (click)="cleared.emit()"><app-icon name="close" [size]="14" />{{ copy().clear }}</button>
+            <button type="button" class="review" [attr.aria-describedby]="nameId" (click)="review($event)">{{ copy().review }}</button>
           </div>
         </div>
       </div>
@@ -52,21 +55,23 @@ let nextId = 0;
     .value { font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ctl, 32px); border: 0; border-radius: 6px; font-size: 14px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+    /* The ring of the card's actions: 2 px, 2 px away (SPEC-06-AC-137). */
+    button:focus-visible { outline: 2px solid #175bb8; outline-offset: 2px; }
     .clear { padding: 0 8px; background: none; color: #124a96; font-weight: 500; }
     .review { padding: 6px 8px; background: #175bb8; color: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(23, 35, 52, .16); }
   `,
 })
 export class ConfirmCard {
-  /** What can be reviewed, when this card's candidate is the chosen one. */
-  readonly intent = input<Intent>();
+  /** What can be reviewed, when this card's entry is the chosen one; the card is open while it is set. */
+  readonly view = input<CardView>();
+  readonly copy = input<CardCopy>(COPY.panel);
   readonly cleared = output<void>();
   readonly reviewed = output<void>();
-  protected readonly copy = COPY.panel;
   protected readonly nameId = `confirm-card-name-${++nextId}`;
-  private readonly open = computed(() => !!this.intent());
-  protected readonly shown = linkedSignal<Intent | undefined, { before: string; after: string; name: string } | undefined>({
-    source: this.intent,
-    computation: (intent, previous) => (intent ? { ...previewOf(intent), name: intent.candidate.employee.displayName } : previous?.value),
+  private readonly open = computed(() => !!this.view());
+  protected readonly shown = linkedSignal<CardView | undefined, CardView | undefined>({
+    source: this.view,
+    computation: (view, previous) => view ?? previous?.value,
   });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private removal: ReturnType<typeof setTimeout> | undefined;

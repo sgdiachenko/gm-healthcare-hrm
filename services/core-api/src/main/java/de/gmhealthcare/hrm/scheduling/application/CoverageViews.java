@@ -11,7 +11,8 @@ import java.util.UUID;
 public final class CoverageViews {
     private CoverageViews() {}
 
-    public record AssignedEmployee(UUID id, String displayName) {}
+    /** One assigned employee with the identity of the active assignment (CC-R6): the path identity of a removal. */
+    public record AssignedEmployee(UUID id, UUID assignmentId, String displayName) {}
 
     public record ShiftSummary(UUID id, UUID departmentId, Instant startsAt, Instant endsAt, String shiftType,
                                String requiredRole, String requiredQualification, int requiredHeadcount,

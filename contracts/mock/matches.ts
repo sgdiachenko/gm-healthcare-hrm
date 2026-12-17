@@ -6,10 +6,10 @@ import type { ScenarioKey } from './config.ts';
 
 export type ExampleSet = 'default' | 'overLimit';
 /**
- * What the mock last answered to `confirmAssignment` (CC-1, SPEC-05-AC-70): a committed write (201, or a 200 replay) or the
+ * What the mock last answered to `confirmAssignment` or `removeAssignment` (CC-1, CC-R5, SPEC-05-AC-70): a committed write (201, or a 200 replay) or the
  * business conflict of a 409. The matched reads of the default set then serve the state that follows it.
  */
-export type WriteOutcome = 'none' | 'confirmed' | 'shiftFull' | 'shiftChanged' | 'candidateIneligible';
+export type WriteOutcome = 'none' | 'confirmed' | 'removed' | 'shiftFull' | 'shiftChanged' | 'candidateIneligible';
 export interface MatchRequest { readonly params: Readonly<Record<string, string>>; readonly query: URLSearchParams }
 export interface Matcher {
   /** The lookup key of a request, or `undefined` when a needed parameter is absent. */
@@ -40,7 +40,7 @@ export const MATCHERS: Readonly<Record<string, Matcher>> = {
       overLimit: { [`${ICU} 2026-11-30`]: '200:icuWeekBeforeConfirmation' },
     },
     afterWrite: {
-      confirmed: { [WEEK_KEY]: '200:icuWeek' }, shiftFull: { [WEEK_KEY]: '200:icuWeekShiftFull' },
+      confirmed: { [WEEK_KEY]: '200:icuWeek' }, removed: { [WEEK_KEY]: '200:icuWeekAfterRemoval' }, shiftFull: { [WEEK_KEY]: '200:icuWeekShiftFull' },
       shiftChanged: { [WEEK_KEY]: '200:icuWeekShiftChanged' }, candidateIneligible: { [WEEK_KEY]: '200:icuWeekCandidateIneligible' },
     },
   },
@@ -51,7 +51,7 @@ export const MATCHERS: Readonly<Record<string, Matcher>> = {
       overLimit: { [`${ICU} 2026-11-30`]: '200:icuWeekOverLimit' },
     },
     afterWrite: {
-      confirmed: { [WEEK_KEY]: '200:icuWeek' }, shiftFull: { [WEEK_KEY]: '200:icuWeekShiftFull' },
+      confirmed: { [WEEK_KEY]: '200:icuWeek' }, removed: { [WEEK_KEY]: '200:icuWeekAfterRemoval' }, shiftFull: { [WEEK_KEY]: '200:icuWeekShiftFull' },
       shiftChanged: { [WEEK_KEY]: '200:icuWeekShiftChanged' }, candidateIneligible: { [WEEK_KEY]: '200:icuWeekCandidateIneligible' },
     },
   },
@@ -62,7 +62,7 @@ export const MATCHERS: Readonly<Record<string, Matcher>> = {
       overLimit: { [shift('1')]: '200:overLimitNight', [shift('3')]: '200:overLimitWednesdayLate', [shift('5')]: '200:overLimitFridayEarly' },
     },
     afterWrite: {
-      confirmed: { [NIGHT]: '200:icuNightAfterConfirmation' }, shiftFull: { [NIGHT]: '200:icuNightShiftFull' },
+      confirmed: { [NIGHT]: '200:icuNightAfterConfirmation' }, removed: { [NIGHT]: '200:icuNightAfterRemoval' }, shiftFull: { [NIGHT]: '200:icuNightShiftFull' },
       shiftChanged: { [NIGHT]: '200:icuNightShiftChanged' }, candidateIneligible: { [NIGHT]: '200:icuNightCandidateIneligible' },
     },
   },

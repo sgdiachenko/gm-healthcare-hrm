@@ -148,7 +148,7 @@ export class ConfirmController {
     if (outcome.kind === 'unknown') { await this.check(intent, command, outcome.traceId, ticket); return; }
     this.pending.discard();
     switch (outcome.kind) {
-      case 'committed': await this.commit(intent, ticket); break;
+      case 'committed': await this.commit(intent, command.assignmentId, ticket); break;
       case 'conflict': await this.update(intent, outcome.reasons, ticket); break;
       case 'unavailable':
         this.coverage.selectCandidate(null);
@@ -177,7 +177,7 @@ export class ConfirmController {
       const answer = await this.queries.assignment(intent.shift.id, command.assignmentId);
       if (!ticket()) return;
       switch (reconciliationOutcome(answer, intent.shift.id, command)) {
-        case 'committed': this.pending.discard(); await this.commit(intent, ticket); return;
+        case 'committed': this.pending.discard(); await this.commit(intent, command.assignmentId, ticket); return;
         case 'not-found': this.show({ kind: 'not-found', intent, command, traceId }); return;
         case 'unauthenticated': return;
         case 'failed': break;
@@ -187,7 +187,7 @@ export class ConfirmController {
   }
 
   /** The write is committed: show it at once, then let the server's values replace it (AC-44, AC-45, AC-152). */
-  private async commit(intent: Intent, ticket: () => boolean): Promise<void> {
+  private async commit(intent: Intent, assignmentId: string, ticket: () => boolean): Promise<void> {
     const userId = this.auth.principal()?.userId;
     if (!userId) return;
     await this.queries.cancel(userId, intent);
@@ -196,7 +196,7 @@ export class ConfirmController {
     const watch = this.queries.watchAssigned(userId, intent);
     // The candidates still carry the old version until their refetch answers: expected, not a change to reconcile.
     this.coverage.expectNewVersion(intent.shift.id, intent.shiftVersion);
-    const written = this.queries.writeCommitted(userId, intent);
+    const written = this.queries.writeCommitted(userId, intent, assignmentId);
     if (written) watch.dispose();
     this.show({ kind: 'closed' });
     this.notifications.add({
@@ -239,7 +239,7 @@ export class ConfirmController {
 
   private show(state: ConfirmState): void {
     this.current.set(state);
-    this.coverage.confirmOpen.set(state.kind !== 'closed');
-    this.lock.held.set(state.kind === 'sending' || state.kind === 'checking');
+    this.coverage.windowOpen('confirm', state.kind !== 'closed');
+    this.lock.hold('confirm', state.kind === 'sending' || state.kind === 'checking');
   }
 }

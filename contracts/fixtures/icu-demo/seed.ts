@@ -2,6 +2,7 @@
  * It completes the ICU demo week that V004 populated, under SPEC-01's named V005 exception. Once V005 has run on any
  * database its text is frozen by the Flyway checksum: a later dataset change needs a new migration, not a new V005. */
 import { EMPLOYEES, FIXTURE_NIGHT, ICU, WEEK_SHIFTS } from './dataset.ts';
+import { seedAssignmentId } from './assignment-ids.ts';
 import type { Shift } from './rules.ts';
 
 /* What V004 already holds. */
@@ -43,11 +44,11 @@ export function buildSeed(): string {
       + `  WHERE id = ${text(s.id)};`;
   });
   const newShifts = others.filter((s) => !V004_SHIFTS.has(s.id)).map((s) => row(s.id, ICU, ...columns(s)));
-  let sequence = 0x100;
   const assignments = others.flatMap((s) => s.assigned.map((name) => {
     const employee = ids.get(name);
-    if (!employee) throw new Error(`Unknown employee ${name}`);
-    return row(`e6000000-0000-4000-8000-${(++sequence).toString(16).padStart(12, '0')}`, s.id, ICU, s.startsAt, s.endsAt, employee, 'SEED', '2026-11-29T12:00:00Z');
+    const id = seedAssignmentId(s.id, name);
+    if (!employee || !id) throw new Error(`Unknown employee or assignment ${name}`);
+    return row(id, s.id, ICU, s.startsAt, s.endsAt, employee, 'SEED', '2026-11-29T12:00:00Z');
   }));
 
   return [

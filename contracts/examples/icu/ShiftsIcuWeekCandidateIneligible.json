@@ -15,118 +15,147 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000148",
+          "assignmentId": "e6000000-0000-4000-8000-000000000101",
           "displayName": "Amelie Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000001",
+          "assignmentId": "6a8e0c2d-4b17-4d39-b5f2-3c9a7e1d6b44",
           "displayName": "Anna Becker"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000102",
           "displayName": "Emilia Winkler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000145",
+          "assignmentId": "e6000000-0000-4000-8000-000000000103",
           "displayName": "Erik Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000119",
+          "assignmentId": "e6000000-0000-4000-8000-000000000104",
           "displayName": "Erik Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000005",
+          "assignmentId": "e6000000-0000-4000-8000-000000000105",
           "displayName": "Eva Fischer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000114",
+          "assignmentId": "e6000000-0000-4000-8000-000000000106",
           "displayName": "Frieda Brandt"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000107",
           "displayName": "Isabel Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000157",
+          "assignmentId": "e6000000-0000-4000-8000-000000000108",
           "displayName": "Jakob Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000109",
           "displayName": "Jakob Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011a",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010a",
           "displayName": "Johanna Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011f",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010b",
           "displayName": "Karim Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014a",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010c",
           "displayName": "Katharina Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000112",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010d",
           "displayName": "Lea Schäfer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000131",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010e",
           "displayName": "Leon Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012e",
+          "assignmentId": "e6000000-0000-4000-8000-00000000010f",
           "displayName": "Marie Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000147",
+          "assignmentId": "e6000000-0000-4000-8000-000000000110",
           "displayName": "Max Schubert"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000154",
+          "assignmentId": "e6000000-0000-4000-8000-000000000111",
           "displayName": "Melina Pohl"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000139",
+          "assignmentId": "e6000000-0000-4000-8000-000000000112",
           "displayName": "Milan Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000113",
+          "assignmentId": "e6000000-0000-4000-8000-000000000113",
           "displayName": "Moritz Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000129",
+          "assignmentId": "e6000000-0000-4000-8000-000000000114",
           "displayName": "Oskar König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000152",
+          "assignmentId": "e6000000-0000-4000-8000-000000000115",
           "displayName": "Paula Busch"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000142",
+          "assignmentId": "e6000000-0000-4000-8000-000000000116",
           "displayName": "Sarah Keller"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012c",
+          "assignmentId": "e6000000-0000-4000-8000-000000000117",
           "displayName": "Selin Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000130",
+          "assignmentId": "e6000000-0000-4000-8000-000000000118",
           "displayName": "Sophie Albrecht"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000120",
+          "assignmentId": "e6000000-0000-4000-8000-000000000119",
           "displayName": "Theresa Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000117",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011a",
           "displayName": "Tom Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000143",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011b",
           "displayName": "Tom Peters"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000153",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011c",
           "displayName": "Yusuf Köhler"
         }
       ],
@@ -146,10 +175,12 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000004",
+          "assignmentId": "e6000000-0000-4000-8000-000000000001",
           "displayName": "David Wagner"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000007",
+          "assignmentId": "e6000000-0000-4000-8000-000000000002",
           "displayName": "Greta Neumann"
         }
       ],
@@ -169,106 +200,132 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000148",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011d",
           "displayName": "Amelie Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011c",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011e",
           "displayName": "Amelie Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000156",
+          "assignmentId": "e6000000-0000-4000-8000-00000000011f",
           "displayName": "Carlotta Heinrich"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000120",
           "displayName": "Emilia Winkler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000145",
+          "assignmentId": "e6000000-0000-4000-8000-000000000121",
           "displayName": "Erik Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000135",
+          "assignmentId": "e6000000-0000-4000-8000-000000000122",
           "displayName": "Finn Lehmann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000122",
+          "assignmentId": "e6000000-0000-4000-8000-000000000123",
           "displayName": "Isabel Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000157",
+          "assignmentId": "e6000000-0000-4000-8000-000000000124",
           "displayName": "Jakob Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000146",
+          "assignmentId": "e6000000-0000-4000-8000-000000000125",
           "displayName": "Johanna Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000126",
           "displayName": "Jonas Schäfer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000127",
           "displayName": "Karim Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000131",
+          "assignmentId": "e6000000-0000-4000-8000-000000000128",
           "displayName": "Leon Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000129",
           "displayName": "Marie Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011b",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012a",
           "displayName": "Max Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013c",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012b",
           "displayName": "Mia Möller"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000139",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012c",
           "displayName": "Milan Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013f",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012d",
           "displayName": "Moritz Kuhn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000144",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012e",
           "displayName": "Nina Vogel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000129",
+          "assignmentId": "e6000000-0000-4000-8000-00000000012f",
           "displayName": "Oskar König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000152",
+          "assignmentId": "e6000000-0000-4000-8000-000000000130",
           "displayName": "Paula Busch"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000126",
+          "assignmentId": "e6000000-0000-4000-8000-000000000131",
           "displayName": "Paula Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000116",
+          "assignmentId": "e6000000-0000-4000-8000-000000000132",
           "displayName": "Sarah Köhler"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012c",
+          "assignmentId": "e6000000-0000-4000-8000-000000000133",
           "displayName": "Selin Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014c",
+          "assignmentId": "e6000000-0000-4000-8000-000000000134",
           "displayName": "Theresa Huber"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000135",
           "displayName": "Tim Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000153",
+          "assignmentId": "e6000000-0000-4000-8000-000000000136",
           "displayName": "Yusuf Köhler"
         }
       ],
@@ -288,122 +345,152 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000148",
+          "assignmentId": "e6000000-0000-4000-8000-000000000137",
           "displayName": "Amelie Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000001",
+          "assignmentId": "e6000000-0000-4000-8000-000000000138",
           "displayName": "Anna Becker"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000124",
+          "assignmentId": "e6000000-0000-4000-8000-000000000139",
           "displayName": "Ayla Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000156",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013a",
           "displayName": "Carlotta Heinrich"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000119",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013b",
           "displayName": "Erik Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000006",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013c",
           "displayName": "Felix Weber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000121",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013d",
           "displayName": "Florian Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000114",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013e",
           "displayName": "Frieda Brandt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000140",
+          "assignmentId": "e6000000-0000-4000-8000-00000000013f",
           "displayName": "Frieda Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000138",
+          "assignmentId": "e6000000-0000-4000-8000-000000000140",
           "displayName": "Hannah König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000125",
+          "assignmentId": "e6000000-0000-4000-8000-000000000141",
           "displayName": "Henrik Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000134",
+          "assignmentId": "e6000000-0000-4000-8000-000000000142",
           "displayName": "Julia Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000143",
           "displayName": "Karim Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000144",
           "displayName": "Karim Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000145",
           "displayName": "Katharina Peters"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000132",
+          "assignmentId": "e6000000-0000-4000-8000-000000000146",
           "displayName": "Laura Otto"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000112",
+          "assignmentId": "e6000000-0000-4000-8000-000000000147",
           "displayName": "Lea Schäfer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012d",
+          "assignmentId": "e6000000-0000-4000-8000-000000000148",
           "displayName": "Lukas Frank"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000149",
           "displayName": "Matteo Graf"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000123",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014a",
           "displayName": "Matteo Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011b",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014b",
           "displayName": "Max Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000139",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014c",
           "displayName": "Milan Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013f",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014d",
           "displayName": "Moritz Kuhn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000113",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014e",
           "displayName": "Moritz Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000136",
+          "assignmentId": "e6000000-0000-4000-8000-00000000014f",
           "displayName": "Nele Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000118",
+          "assignmentId": "e6000000-0000-4000-8000-000000000150",
           "displayName": "Nina Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000144",
+          "assignmentId": "e6000000-0000-4000-8000-000000000151",
           "displayName": "Nina Vogel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000126",
+          "assignmentId": "e6000000-0000-4000-8000-000000000152",
           "displayName": "Paula Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000149",
+          "assignmentId": "e6000000-0000-4000-8000-000000000153",
           "displayName": "Simon Krause"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000127",
+          "assignmentId": "e6000000-0000-4000-8000-000000000154",
           "displayName": "Yusuf Busch"
         }
       ],
@@ -423,114 +510,142 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-00000000011c",
+          "assignmentId": "e6000000-0000-4000-8000-000000000155",
           "displayName": "Amelie Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000003",
+          "assignmentId": "e6000000-0000-4000-8000-000000000156",
           "displayName": "Clara Schulz"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000137",
+          "assignmentId": "e6000000-0000-4000-8000-000000000157",
           "displayName": "Elias Dietrich"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000158",
           "displayName": "Emilia Winkler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000135",
+          "assignmentId": "e6000000-0000-4000-8000-000000000159",
           "displayName": "Finn Lehmann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000151",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015a",
           "displayName": "Henrik Schreiber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000122",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015b",
           "displayName": "Isabel Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000157",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015c",
           "displayName": "Jakob Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013d",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015d",
           "displayName": "Jan Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000146",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015e",
           "displayName": "Johanna Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012f",
+          "assignmentId": "e6000000-0000-4000-8000-00000000015f",
           "displayName": "Jonas Schäfer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000160",
           "displayName": "Katharina Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000161",
           "displayName": "Lea Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000131",
+          "assignmentId": "e6000000-0000-4000-8000-000000000162",
           "displayName": "Leon Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000147",
+          "assignmentId": "e6000000-0000-4000-8000-000000000163",
           "displayName": "Max Schubert"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000141",
+          "assignmentId": "e6000000-0000-4000-8000-000000000164",
           "displayName": "Niklas Brandt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000115",
+          "assignmentId": "e6000000-0000-4000-8000-000000000165",
           "displayName": "Niklas Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000155",
+          "assignmentId": "e6000000-0000-4000-8000-000000000166",
           "displayName": "Oskar Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000152",
+          "assignmentId": "e6000000-0000-4000-8000-000000000167",
           "displayName": "Paula Busch"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000116",
+          "assignmentId": "e6000000-0000-4000-8000-000000000168",
           "displayName": "Sarah Köhler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000158",
+          "assignmentId": "e6000000-0000-4000-8000-000000000169",
           "displayName": "Selin Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012c",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016a",
           "displayName": "Selin Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011d",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016b",
           "displayName": "Simon Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000130",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016c",
           "displayName": "Sophie Albrecht"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014c",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016d",
           "displayName": "Theresa Huber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000120",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016e",
           "displayName": "Theresa Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013b",
+          "assignmentId": "e6000000-0000-4000-8000-00000000016f",
           "displayName": "Tim Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000117",
+          "assignmentId": "e6000000-0000-4000-8000-000000000170",
           "displayName": "Tom Lorenz"
         }
       ],
@@ -550,106 +665,132 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000001",
+          "assignmentId": "e6000000-0000-4000-8000-000000000171",
           "displayName": "Anna Becker"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000150",
+          "assignmentId": "e6000000-0000-4000-8000-000000000172",
           "displayName": "Ayla Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000156",
+          "assignmentId": "e6000000-0000-4000-8000-000000000173",
           "displayName": "Carlotta Heinrich"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000174",
           "displayName": "Carlotta Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000145",
+          "assignmentId": "e6000000-0000-4000-8000-000000000175",
           "displayName": "Erik Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000005",
+          "assignmentId": "e6000000-0000-4000-8000-000000000176",
           "displayName": "Eva Fischer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000006",
+          "assignmentId": "e6000000-0000-4000-8000-000000000177",
           "displayName": "Felix Weber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000121",
+          "assignmentId": "e6000000-0000-4000-8000-000000000178",
           "displayName": "Florian Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014d",
+          "assignmentId": "e6000000-0000-4000-8000-000000000179",
           "displayName": "Florian Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000140",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017a",
           "displayName": "Frieda Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000138",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017b",
           "displayName": "Hannah König"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014e",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017c",
           "displayName": "Isabel Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014b",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017d",
           "displayName": "Karim Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000132",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017e",
           "displayName": "Laura Otto"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012e",
+          "assignmentId": "e6000000-0000-4000-8000-00000000017f",
           "displayName": "Marie Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000123",
+          "assignmentId": "e6000000-0000-4000-8000-000000000180",
           "displayName": "Matteo Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000181",
           "displayName": "Max Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000128",
+          "assignmentId": "e6000000-0000-4000-8000-000000000182",
           "displayName": "Melina Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000154",
+          "assignmentId": "e6000000-0000-4000-8000-000000000183",
           "displayName": "Melina Pohl"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013c",
+          "assignmentId": "e6000000-0000-4000-8000-000000000184",
           "displayName": "Mia Möller"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000185",
           "displayName": "Moritz Kuhn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000129",
+          "assignmentId": "e6000000-0000-4000-8000-000000000186",
           "displayName": "Oskar König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000133",
+          "assignmentId": "e6000000-0000-4000-8000-000000000187",
           "displayName": "Paul Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000126",
+          "assignmentId": "e6000000-0000-4000-8000-000000000188",
           "displayName": "Paula Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000143",
+          "assignmentId": "e6000000-0000-4000-8000-000000000189",
           "displayName": "Tom Peters"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000153",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018a",
           "displayName": "Yusuf Köhler"
         }
       ],
@@ -669,126 +810,157 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000148",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018b",
           "displayName": "Amelie Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013a",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018c",
           "displayName": "Emilia Winkler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000135",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018d",
           "displayName": "Finn Lehmann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000151",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018e",
           "displayName": "Henrik Schreiber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000122",
+          "assignmentId": "e6000000-0000-4000-8000-00000000018f",
           "displayName": "Isabel Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012b",
+          "assignmentId": "e6000000-0000-4000-8000-000000000190",
           "displayName": "Jakob Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000146",
+          "assignmentId": "e6000000-0000-4000-8000-000000000191",
           "displayName": "Johanna Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011a",
+          "assignmentId": "e6000000-0000-4000-8000-000000000192",
           "displayName": "Johanna Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000134",
+          "assignmentId": "e6000000-0000-4000-8000-000000000193",
           "displayName": "Julia Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000194",
           "displayName": "Karim Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000195",
           "displayName": "Katharina Peters"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013e",
+          "assignmentId": "e6000000-0000-4000-8000-000000000196",
           "displayName": "Lea Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000131",
+          "assignmentId": "e6000000-0000-4000-8000-000000000197",
           "displayName": "Leon Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012d",
+          "assignmentId": "e6000000-0000-4000-8000-000000000198",
           "displayName": "Lukas Frank"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014f",
+          "assignmentId": "e6000000-0000-4000-8000-000000000199",
           "displayName": "Matteo Graf"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000147",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019a",
           "displayName": "Max Schubert"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000136",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019b",
           "displayName": "Nele Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000141",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019c",
           "displayName": "Niklas Brandt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000118",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019d",
           "displayName": "Nina Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000144",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019e",
           "displayName": "Nina Vogel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000155",
+          "assignmentId": "e6000000-0000-4000-8000-00000000019f",
           "displayName": "Oskar Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000152",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a0",
           "displayName": "Paula Busch"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000142",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a1",
           "displayName": "Sarah Keller"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012c",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a2",
           "displayName": "Selin Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000149",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a3",
           "displayName": "Simon Krause"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a4",
           "displayName": "Simon Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000130",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a5",
           "displayName": "Sophie Albrecht"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000120",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a6",
           "displayName": "Theresa Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013b",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a7",
           "displayName": "Tim Horn"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000117",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a8",
           "displayName": "Tom Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000127",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001a9",
           "displayName": "Yusuf Busch"
         }
       ],
@@ -808,98 +980,122 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-00000000011c",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001aa",
           "displayName": "Amelie Jäger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000001",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ab",
           "displayName": "Anna Becker"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000150",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ac",
           "displayName": "Ayla Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000124",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ad",
           "displayName": "Ayla Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ae",
           "displayName": "Carlotta Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000004",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001af",
           "displayName": "David Wagner"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000137",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b0",
           "displayName": "Elias Dietrich"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000119",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b1",
           "displayName": "Erik Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000006",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b2",
           "displayName": "Felix Weber"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b3",
           "displayName": "Florian Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000125",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b4",
           "displayName": "Henrik Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014e",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b5",
           "displayName": "Isabel Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000157",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b6",
           "displayName": "Jakob Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b7",
           "displayName": "Jan Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012f",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b8",
           "displayName": "Jonas Schäfer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001b9",
           "displayName": "Katharina Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000128",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ba",
           "displayName": "Melina Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013c",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001bb",
           "displayName": "Mia Möller"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000139",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001bc",
           "displayName": "Milan Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000115",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001bd",
           "displayName": "Niklas Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000133",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001be",
           "displayName": "Paul Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000116",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001bf",
           "displayName": "Sarah Köhler"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000158",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c0",
           "displayName": "Selin Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014c",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c1",
           "displayName": "Theresa Huber"
         }
       ],
@@ -919,98 +1115,122 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000124",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c2",
           "displayName": "Ayla Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c3",
           "displayName": "Carlotta Maier"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000137",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c4",
           "displayName": "Elias Dietrich"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000006",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c5",
           "displayName": "Felix Weber"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000121",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c6",
           "displayName": "Florian Engel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000140",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c7",
           "displayName": "Frieda Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000138",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c8",
           "displayName": "Hannah König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000125",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001c9",
           "displayName": "Henrik Schmitt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000151",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ca",
           "displayName": "Henrik Schreiber"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012b",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001cb",
           "displayName": "Jakob Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001cc",
           "displayName": "Johanna Zimmermann"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000134",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001cd",
           "displayName": "Julia Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013e",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ce",
           "displayName": "Lea Fuchs"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000123",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001cf",
           "displayName": "Matteo Krüger"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000147",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d0",
           "displayName": "Max Schubert"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000128",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d1",
           "displayName": "Melina Haas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000141",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d2",
           "displayName": "Niklas Brandt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000118",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d3",
           "displayName": "Nina Roth"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000133",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d4",
           "displayName": "Paul Thomas"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000158",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d5",
           "displayName": "Selin Seidel"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000130",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d6",
           "displayName": "Sophie Albrecht"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000120",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d7",
           "displayName": "Theresa Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000117",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d8",
           "displayName": "Tom Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000127",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001d9",
           "displayName": "Yusuf Busch"
         }
       ],
@@ -1030,94 +1250,117 @@
       "assignedEmployees": [
         {
           "id": "a1000000-0000-4000-8000-000000000150",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001da",
           "displayName": "Ayla Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001db",
           "displayName": "Emilia Winkler"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001dc",
           "displayName": "Florian Nowak"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000007",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001dd",
           "displayName": "Greta Neumann"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014e",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001de",
           "displayName": "Isabel Stein"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000013d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001df",
           "displayName": "Jan Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000146",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e0",
           "displayName": "Johanna Lorenz"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011e",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e1",
           "displayName": "Katharina Peters"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014a",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e2",
           "displayName": "Katharina Sauer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000132",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e3",
           "displayName": "Laura Otto"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e4",
           "displayName": "Lukas Frank"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000014f",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e5",
           "displayName": "Matteo Graf"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000154",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e6",
           "displayName": "Melina Pohl"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000136",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e7",
           "displayName": "Nele Schröder"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000115",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e8",
           "displayName": "Niklas Groß"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000129",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001e9",
           "displayName": "Oskar König"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000155",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ea",
           "displayName": "Oskar Voigt"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000152",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001eb",
           "displayName": "Paula Busch"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000142",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ec",
           "displayName": "Sarah Keller"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000012c",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ed",
           "displayName": "Selin Sommer"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000149",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ee",
           "displayName": "Simon Krause"
         },
         {
           "id": "a1000000-0000-4000-8000-00000000011d",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001ef",
           "displayName": "Simon Lange"
         },
         {
           "id": "a1000000-0000-4000-8000-000000000143",
+          "assignmentId": "e6000000-0000-4000-8000-0000000001f0",
           "displayName": "Tom Peters"
         }
       ],

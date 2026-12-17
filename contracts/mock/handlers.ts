@@ -59,7 +59,7 @@ export function resetMockSequences(): void {
 /** What identifies one confirmation: the receipt must name these, or a client cannot take it as its answer. */
 interface Identity { readonly assignmentId: string; readonly shiftId: string; readonly employeeId: string }
 /** The write outcome of each handler set (CC-1) and the commands it confirmed, cleared by `resetMockState()`. */
-interface WriteState { outcome: WriteOutcome; readonly confirmed: Map<string, Identity> }
+interface WriteState { outcome: WriteOutcome; readonly confirmed: Map<string, Identity>; readonly removed: Set<string> }
 const WRITE_STATE = new Set<WeakRef<WriteState>>();
 
 /**
@@ -70,15 +70,15 @@ export function resetMockState(): void {
   resetMockSequences();
   for (const ref of WRITE_STATE) {
     const state = ref.deref();
-    if (state) { state.outcome = 'none'; state.confirmed.clear(); }
+    if (state) { state.outcome = 'none'; state.confirmed.clear(); state.removed.clear(); }
     else WRITE_STATE.delete(ref);
   }
 }
 
-/** What an answered `confirmAssignment` means for the reads that follow (CC-1); `undefined` when it decides nothing (400, 401, 403, 404, 500, 503, 409 `ASSIGNMENT_ID_REUSED`). */
-function outcomeOf(scenario: Scenario | undefined): WriteOutcome | undefined {
+/** What an answered `confirmAssignment` or `removeAssignment` means for the reads that follow (CC-1, CC-R5); `undefined` when it decides nothing (400, 401, 403, 404, 500, 503, 409 `ASSIGNMENT_ID_REUSED`, 409 `SHIFT_STARTED`). */
+function outcomeOf(scenario: Scenario | undefined, operationId = 'confirmAssignment'): WriteOutcome | undefined {
   if (!scenario) return undefined;
-  if (scenario.status === 200 || scenario.status === 201) return 'confirmed';
+  if (scenario.status === 200 || scenario.status === 201) return operationId === 'removeAssignment' ? 'removed' : 'confirmed';
   const code = (scenario.body as { code?: string } | undefined)?.code;
   if (scenario.status !== 409) return undefined;
   return code === 'SHIFT_FULL' ? 'shiftFull' : code === 'SHIFT_VERSION_CONFLICT' ? 'shiftChanged' : code === 'CANDIDATE_INELIGIBLE' ? 'candidateIneligible' : undefined;
@@ -179,6 +179,21 @@ async function commandIdentity(request: Request, shiftId: unknown): Promise<Iden
   return { assignmentId, shiftId, employeeId };
 }
 
+/** The employee of each seeded assignment of the fixture night shift, read from the contract's own example (CC-R6): the mock knows no other seed. */
+const FIXTURE_EMPLOYEES: ReadonlyMap<string, string> = (() => {
+  const example = (components.examples as unknown as Readonly<Record<string, { readonly value?: unknown }>>)['ShiftsIcuWeekBeforeConfirmation'];
+  const shifts = (Array.isArray(example?.value) ? example.value : []) as ReadonlyArray<{ readonly assignedEmployees?: ReadonlyArray<{ readonly id: string; readonly assignmentId: string }> }>;
+  return new Map(shifts.flatMap((s) => (s.assignedEmployees ?? []).map((e) => [e.assignmentId, e.id] as const)));
+})();
+
+/** The identity of a removal: the path names the assignment and the shift, the employee comes from the fixture or from a command confirmed since the last reset. */
+function removalIdentity(params: Readonly<Record<string, unknown>>, write: WriteState): Identity | undefined {
+  const { assignmentId, shiftId } = params;
+  if (typeof assignmentId !== 'string' || typeof shiftId !== 'string' || !UUID.test(assignmentId) || !UUID.test(shiftId)) return undefined;
+  const employeeId = FIXTURE_EMPLOYEES.get(assignmentId) ?? write.confirmed.get(assignmentId)?.employeeId;
+  return employeeId ? { assignmentId, shiftId, employeeId } : undefined;
+}
+
 /** The answer of a matched read: the example listed for these parameters, otherwise a labelled 404 miss. */
 function match(matcher: Matcher, set: NonNullable<MockConfig['exampleSet']>, outcome: WriteOutcome, candidates: readonly Scenario[], request: Request, params: Readonly<Record<string, unknown>>): Response | Promise<Response> {
   const lookup = matcher.key({ params: params as Record<string, string>, query: new URL(request.url).searchParams });
@@ -205,7 +220,7 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
 
   const origin = config.origin === undefined ? '*' : new URL(config.origin).origin;
   if (origin === 'null' || !/^https?:/.test(origin === '*' ? 'http:' : origin)) throw new Error(`Mock origin must be an http(s) URL, got "${String(config.origin)}"`);
-  const write: WriteState = { outcome: 'none', confirmed: new Map() };
+  const write: WriteState = { outcome: 'none', confirmed: new Map(), removed: new Set() };
   WRITE_STATE.add(new WeakRef(write));
   return [...byOperation.entries()].map(([operationId, candidates]) => {
     const selection = selections[operationId] ?? defaultSelection(candidates);
@@ -239,7 +254,18 @@ export function createHandlers(config: MockConfig): HttpHandler[] {
         if (identity && scenario && scenario.status < 300) write.confirmed.set(identity.assignmentId, identity);
         return respond(chosen, candidates, identity);
       }
+      // CC-R5: a committed removal turns the matched reads to the state that follows it and makes `getAssignment` report `removedAt`.
+      if (operationId === 'removeAssignment') {
+        const scenario = candidates.find((s) => s.key === chosen);
+        write.outcome = outcomeOf(scenario, operationId) ?? write.outcome;
+        const identity = removalIdentity(params, write);
+        if (identity && scenario && scenario.status < 300) write.removed.add(identity.assignmentId);
+        return respond(chosen, candidates, identity);
+      }
       if (operationId === 'getAssignment') {
+        if (write.removed.has(String(params['assignmentId'])) && candidates.some((s) => s.key === '200:removed')) {
+          return respond('200:removed', candidates, removalIdentity(params, write));
+        }
         const known = write.confirmed.get(String(params['assignmentId']));
         return respond(chosen, candidates, known?.shiftId === params['shiftId'] ? known : undefined);
       }

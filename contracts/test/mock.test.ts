@@ -355,6 +355,62 @@ describe('CC-1: the matched reads follow the last confirmation (SPEC-05-AC-70)',
   });
 });
 
+describe('CC-R5: the matched reads and getAssignment follow a removal (SPEC-06)', () => {
+  const ICU = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const DAVID = 'a1000000-0000-4000-8000-000000000004';
+  const DAVID_ASSIGNMENT = 'e6000000-0000-4000-8000-000000000001';
+  const GRETA_ASSIGNMENT = 'e6000000-0000-4000-8000-000000000002';
+  const shiftId = (suffix: string) => `5e000000-0000-4000-8000-${suffix.padStart(12, '0')}`;
+  const read = async (path: string) => ((await fetch(`${ORIGIN}/api/v1${path}`)).json()) as Promise<any>;
+  const night = async () => (await read(`/departments/${ICU}/shifts?weekStart=2026-11-30`)).find((s: any) => s.id === shiftId('1'));
+  const remove = (assignmentId = DAVID_ASSIGNMENT, body: unknown = { expectedShiftVersion: '3', reasonCategory: 'UNAVAILABLE' }) =>
+    fetch(`${ORIGIN}/api/v1/shifts/${shiftId('1')}/assignments/${assignmentId}/removal`, { method: 'POST', body: JSON.stringify(body) });
+  const use = (config: Partial<MockConfig> = {}) => server.use(...createHandlers({ dataSource: MOCK_DATA_SOURCE, ...config }));
+
+  it('gives every assigned entry the assignmentId of its seeded assignment (CC-R6, SPEC-06-AC-160)', async () => {
+    use();
+    const entries = (await night()).assignedEmployees;
+    expect(entries).toEqual([
+      { id: DAVID, assignmentId: DAVID_ASSIGNMENT, displayName: 'David Wagner' },
+      { id: 'a1000000-0000-4000-8000-000000000007', assignmentId: GRETA_ASSIGNMENT, displayName: 'Greta Neumann' },
+    ]);
+  });
+
+  it('answers a removal with the identity of the path and the fixture employee, then serves the removed state', async () => {
+    use();
+    const created = await remove();
+    expect(created.status).toBe(201);
+    expect(created.headers.get('Location')).toMatch(/^\/api\/v1\//);
+    expect(await created.json()).toMatchObject({ assignmentId: DAVID_ASSIGNMENT, shiftId: shiftId('1'), employeeId: DAVID });
+    expect(await night()).toMatchObject({ assignedHeadcount: 1, staffingGap: 2, version: '4' });
+    expect((await night()).assignedEmployees.map((e: any) => e.id)).not.toContain(DAVID);
+    const candidates = await read(`/shifts/${shiftId('1')}/candidates`);
+    expect(candidates.shiftVersion).toBe('4');
+    expect(candidates.candidates.some((c: any) => c.employee.id === DAVID)).toBe(true);
+    const removed = await read(`/shifts/${shiftId('1')}/assignments/${DAVID_ASSIGNMENT}`);
+    expect(removed).toMatchObject({ assignmentId: DAVID_ASSIGNMENT, shiftId: shiftId('1'), employeeId: DAVID });
+    expect(removed.removedAt).toEqual(expect.any(String));
+    // Negative controls: another assignment has no removedAt, and a reset restores the before-state.
+    expect((await read(`/shifts/${shiftId('1')}/assignments/${GRETA_ASSIGNMENT}`)).removedAt).toBeUndefined();
+    resetMockState();
+    expect(await night()).toMatchObject({ assignedHeadcount: 2, version: '3' });
+    expect((await read(`/shifts/${shiftId('1')}/assignments/${DAVID_ASSIGNMENT}`)).removedAt).toBeUndefined();
+  });
+
+  it('moves the reads to the changed-shift state on a 409 version conflict and decides nothing on SHIFT_STARTED, a lost request or an error', async () => {
+    use({ scenarios: { removeAssignment: ['409:shiftStarted', '400:validationFailedShiftId', '404:resourceNotFound', NETWORK_ERROR, '409:shiftVersionConflict'] } });
+    for (const status of [409, 400, 404]) {
+      expect((await remove()).status).toBe(status);
+      expect(await night()).toMatchObject({ assignedHeadcount: 2, version: '3' });
+    }
+    await expect(remove()).rejects.toThrow();
+    expect(await night()).toMatchObject({ assignedHeadcount: 2, version: '3' });
+    expect((await remove()).status).toBe(409);
+    expect(await night()).toMatchObject({ assignedHeadcount: 2, requiredHeadcount: 4, version: '4' });
+    expect((await night()).assignedEmployees.map((e: any) => e.id)).toContain(DAVID);
+  });
+});
+
 describe('CC-2: a request that never gets a response (SPEC-05-AC-58)', () => {
   const confirm = scenarios.find((s) => s.operationId === 'confirmAssignment')!;
   const timed = async (config: Partial<MockConfig>) => {

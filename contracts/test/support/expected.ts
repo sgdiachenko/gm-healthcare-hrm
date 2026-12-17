@@ -12,6 +12,7 @@ export const OPERATIONS: Record<string, [string, string]> = {
   getShiftCandidates: ['GET', '/shifts/{shiftId}/candidates'],
   confirmAssignment: ['POST', '/shifts/{shiftId}/assignments'],
   getAssignment: ['GET', '/shifts/{shiftId}/assignments/{assignmentId}'],
+  removeAssignment: ['POST', '/shifts/{shiftId}/assignments/{assignmentId}/removal'],
   getDepartmentWorkload: ['GET', '/departments/{departmentId}/workload'],
   startScheduleOptimization: ['POST', '/departments/{departmentId}/schedule-optimizations'],
   getScheduleOptimization: ['GET', '/schedule-optimizations/{optimizationId}'],
@@ -35,6 +36,7 @@ export const MATRIX: Record<string, Record<string, string[]>> = {
   getShiftCandidates: { 200: [], ...READ },
   confirmAssignment: { 200: [], 201: [], ...WRITE, 409: ['ASSIGNMENT_ID_REUSED', 'CANDIDATE_INELIGIBLE', 'SHIFT_FULL', 'SHIFT_VERSION_CONFLICT'], ...E503 },
   getAssignment: { 200: [], ...READ },
+  removeAssignment: { 200: [], 201: [], ...WRITE, 409: ['SHIFT_STARTED', 'SHIFT_VERSION_CONFLICT'], ...E503 },
   getDepartmentWorkload: { 200: [], ...READ },
   startScheduleOptimization: { 200: [], 202: [], ...WRITE, 409: ['OPTIMIZATION_ID_REUSED'], 503: ['OPTIMIZATION_CAPACITY_EXHAUSTED', 'SERVICE_TEMPORARILY_UNAVAILABLE'] },
   getScheduleOptimization: { 200: [], ...READ },
@@ -44,7 +46,7 @@ export const MATRIX: Record<string, Record<string, string[]>> = {
 
 export const PROBLEM_CODES = [
   'VALIDATION_FAILED', 'AUTHENTICATION_REQUIRED', 'AUTHENTICATION_FAILED', 'CSRF_INVALID', 'ACCESS_DENIED', 'RESOURCE_NOT_FOUND',
-  'SHIFT_VERSION_CONFLICT', 'SHIFT_FULL', 'CANDIDATE_INELIGIBLE', 'ASSIGNMENT_ID_REUSED', 'OPTIMIZATION_ID_REUSED',
+  'SHIFT_VERSION_CONFLICT', 'SHIFT_FULL', 'CANDIDATE_INELIGIBLE', 'ASSIGNMENT_ID_REUSED', 'SHIFT_STARTED', 'OPTIMIZATION_ID_REUSED',
   'OPTIMIZATION_NOT_READY', 'OPTIMIZATION_FAILED', 'PROPOSAL_VERSION_CONFLICT', 'PROPOSAL_STALE', 'PROPOSAL_NOT_APPLICABLE',
   'INTERNAL_ERROR', 'SERVICE_TEMPORARILY_UNAVAILABLE', 'OPTIMIZATION_CAPACITY_EXHAUSTED',
 ];

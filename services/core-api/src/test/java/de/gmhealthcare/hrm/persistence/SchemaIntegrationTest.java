@@ -62,7 +62,7 @@ class SchemaIntegrationTest {
     try (Connection connection = owner(); Statement sql = connection.createStatement()) {
       try (ResultSet versions = sql.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE success")) {
         assertTrue(versions.next());
-        assertEquals(6, versions.getInt(1));
+        assertEquals(8, versions.getInt(1));
       }
       try (ResultSet users = sql.executeQuery("SELECT count(*) FROM app_user")) {
         assertTrue(users.next());
@@ -84,7 +84,7 @@ class SchemaIntegrationTest {
          Statement sql = connection.createStatement()) {
       try (ResultSet versions = sql.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE success")) {
         assertTrue(versions.next());
-        assertEquals(3, versions.getInt(1));
+        assertEquals(4, versions.getInt(1));
       }
       try (ResultSet users = sql.executeQuery("SELECT count(*) FROM app_user")) {
         assertTrue(users.next());
@@ -217,6 +217,8 @@ class SchemaIntegrationTest {
       case "shift" -> column.equals("version");
       case "optimization_job" -> Set.of("status", "started_at", "finished_at", "failure_code").contains(column);
       case "optimization_proposal" -> column.equals("body_purged_at");
+      // SPEC-06-AC-39, ADR-0012 section 3: the one column-scoped exception to insert-only.
+      case "assignment" -> Set.of("removed_at", "removed_by_user_id", "removal_reason").contains(column);
       default -> false;
     };
   }

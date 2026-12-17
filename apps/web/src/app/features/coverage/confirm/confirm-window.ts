@@ -1,7 +1,7 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, untracked, viewChild } from '@angular/core';
-import { Viewport } from '../../../shared/layout/viewport';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { BusyLayer } from '../ui/busy-layer';
+import { keepModalFocus } from '../ui/modal-focus';
 import { Icon } from '../../../shared/ui/icon';
 import { InlineMessage } from '../../../shared/ui/inline-message';
 import { SupportReference } from '../ui/support-reference';
@@ -9,9 +9,6 @@ import { ConfirmController } from './confirm-controller';
 import { COPY } from './confirm-copy';
 import { WindowAction, windowView } from './confirm-states';
 import { ConfirmTable } from './confirm-table';
-
-/** How long after taking focus the new window makes the page behind it inert. */
-const BLOCK_BACKGROUND_DELAY_MS = 100;
 
 /**
  * The review window: a modal dialog over the whole page with one layout for every state (SPEC-05-AC-38, AC-43, AC-75,
@@ -55,7 +52,7 @@ const BLOCK_BACKGROUND_DELAY_MS = 100;
             </div>
             <footer>
               @for (action of v.actions; track action.id) {
-                <button type="button" [class.primary]="action.id === 'confirm'" [disabled]="!!v.busy" (click)="run(action)">{{ action.label }}</button>
+                <button type="button" [class.primary]="action.id === 'confirm' || action.id === 'retry'" [disabled]="!!v.busy" (click)="run(action)">{{ action.label }}</button>
               }
             </footer>
           </div>
@@ -70,36 +67,8 @@ export class ConfirmWindow {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   protected readonly view = computed(() => { const state = this.confirm.state(); return state.kind === 'closed' ? undefined : windowView(state); });
   protected readonly nowLabel = COPY.facts.now;
-  /** What this window made inert, to give it back. */
-  private readonly inerted = new Set<Element>();
-
   constructor() {
-    const injector = inject(Injector);
-    const app = inject(ApplicationRef).injector;
-    const vp = inject(Viewport);
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const commits = this.confirm.committed();
-    // Focus first, block a moment later: VoiceOver loses its place if what it is on turns inert before it has followed
-    // the focus, and then stays behind the window, on an "empty" panel. The scrim and the focus trap hold meanwhile.
-    let opened = false;
-    let opening: ReturnType<typeof setTimeout> | undefined;
-    afterNextRender(() => {
-      this.heading()?.nativeElement.focus();
-      opening = setTimeout(() => { this.blockBackground(); opened = true; }, BLOCK_BACKGROUND_DELAY_MS);
-    });
-    // A new state may remove or disable what has the focus; a new layout may bring a drawer that takes it (AC-72).
-    effect(() => {
-      this.confirm.state();
-      vp.layout();
-      untracked(() => afterNextRender(() => queueMicrotask(() => { if (opened) this.blockBackground(); this.keepFocus(); }), { injector }));
-    });
-    inject(DestroyRef).onDestroy(() => {
-      clearTimeout(opening);
-      for (const element of this.inerted) element.removeAttribute('inert');
-      const committed = this.confirm.committed() !== commits;
-      // After the render that removes the window and, for a cleared choice, the action that opened it.
-      afterNextRender(() => giveFocusBack(committed, opener), { injector: app });
-    });
+    keepModalFocus({ heading: () => this.heading()?.nativeElement, state: () => this.confirm.state(), committed: () => this.confirm.committed() });
   }
 
   protected run(action: WindowAction): void {
@@ -122,41 +91,4 @@ export class ConfirmWindow {
   protected leaving(event: Event): void {
     if (this.confirm.writing()) event.preventDefault();
   }
-
-  /** Everything beside the window is inert; live regions stay readable. */
-  private blockBackground(): void {
-    for (let node: Element = this.host; node.parentElement && node !== document.body; node = node.parentElement) {
-      for (const sibling of node.parentElement.children) {
-        if (sibling === node || sibling.hasAttribute('inert') || sibling.matches('[aria-live], script, style')) continue;
-        sibling.setAttribute('inert', '');
-        this.inerted.add(sibling);
-      }
-    }
-  }
-
-  private keepFocus(): void {
-    if (!this.host.isConnected) return;
-    const active = document.activeElement;
-    if (!active || !this.host.contains(active) || (active as HTMLButtonElement).disabled) this.heading()?.nativeElement.focus();
-  }
-}
-
-/** The opening action, else the panel heading; after a committed write the panel's current tab (AC-44, AC-75). */
-function giveFocusBack(committed: boolean, opener: HTMLElement | null): void {
-  const panel = document.querySelector('app-shift-details');
-  if (committed) {
-    const tab = panel?.querySelector<HTMLElement>('[role=tab][aria-selected=true]');
-    if (tab) {
-      // The ring is drawn whatever started the confirmation, pointer or keyboard (AC-136).
-      tab.setAttribute('data-ring', '');
-      tab.addEventListener('blur', () => tab.removeAttribute('data-ring'), { once: true });
-      tab.focus();
-      return;
-    }
-  } else if (opener?.isConnected && opener !== document.body && !opener.closest('[inert]')) {
-    // Not the action of a card that is closing: it is still there, but takes no focus (AC-160).
-    opener.focus();
-    return;
-  }
-  document.querySelector<HTMLElement>('app-coverage-page [data-panel-title]')?.focus();
 }

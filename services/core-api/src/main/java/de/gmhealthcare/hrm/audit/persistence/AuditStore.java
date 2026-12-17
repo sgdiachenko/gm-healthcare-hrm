@@ -19,11 +19,12 @@ public class AuditStore {
     }
 
     public void insert(Instant occurredAt, UUID actor, String action, UUID assignmentId, UUID optimizationId,
-                       String traceId) {
+                       String traceId, String reasonCategory) {
         jdbc.update("""
                 INSERT INTO audit_record (occurred_at, actor_user_id, action, outcome, assignment_id, optimization_id,
-                                          trace_id)
-                VALUES (?, ?, ?, 'SUCCEEDED', ?, ?, ?)
-                """, SqlValues.parameter(occurredAt), actor, action, assignmentId, optimizationId, traceId);
+                                          trace_id, reason_category)
+                VALUES (?, ?, ?, 'SUCCEEDED', ?, ?, ?, ?)
+                """, SqlValues.parameter(occurredAt), actor, action, assignmentId, optimizationId, traceId,
+                reasonCategory);
     }
 }

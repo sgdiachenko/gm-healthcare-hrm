@@ -7,7 +7,12 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Assignment rows by identity, and the manual insert. Assignments are immutable: insert only, never merge. */
+/**
+ * Assignment rows by identity, the manual insert and the one-way removal. The by-ID lookups, the insert and the removal
+ * update are the only direct uses of the {@code assignment} table: every count and rule input reads the view
+ * {@code active_assignment} (ADR-0012 addendum, SPEC-06-AC-45). The lookups see removed rows on purpose: replay and the
+ * assignment-ID namespace cover them (ADR-0012 section 7).
+ */
 @Repository
 public class AssignmentStore {
     private final JdbcTemplate jdbc;
@@ -48,6 +53,17 @@ public class AssignmentStore {
                 shiftId);
     }
 
+    /**
+     * Marks one active assignment removed. The guard {@code removed_at IS NULL} and the database trigger make the change
+     * one-way; the row, its ID and its confirmation fields are never touched. Returns the rows changed (1 or 0).
+     */
+    public int markRemoved(UUID assignmentId, Instant removedAt, UUID removedBy, String reason) {
+        return jdbc.update("""
+                UPDATE assignment SET removed_at = ?, removed_by_user_id = ?, removal_reason = ?
+                WHERE id = ? AND removed_at IS NULL
+                """, SqlValues.parameter(removedAt), removedBy, reason, assignmentId);
+    }
+
     /** The one mechanism that changes {@code shift.version}: exactly +1 in a transaction that adds assignments. */
     public void raiseShiftVersion(UUID shiftId) {
         jdbc.update("UPDATE shift SET version = version + 1 WHERE id = ?", shiftId);
@@ -55,15 +71,24 @@ public class AssignmentStore {
 
     private Optional<Stored> read(UUID assignmentId) {
         return jdbc.query("""
-                SELECT id, shift_id, employee_id, source, confirmed_by_user_id, expected_shift_version, confirmed_at
+                SELECT id, shift_id, employee_id, source, confirmed_by_user_id, expected_shift_version, confirmed_at,
+                       removed_at, removed_by_user_id, removal_reason
                 FROM assignment WHERE id = ?
                 """, (rs, row) -> new Stored(rs.getObject("id", UUID.class), rs.getObject("shift_id", UUID.class),
                 rs.getObject("employee_id", UUID.class), rs.getString("source"),
                 rs.getObject("confirmed_by_user_id", UUID.class),
                 rs.getObject("expected_shift_version") == null ? null : rs.getLong("expected_shift_version"),
-                SqlValues.instant(rs, "confirmed_at")), assignmentId).stream().findFirst();
+                SqlValues.instant(rs, "confirmed_at"),
+                rs.getObject("removed_at") == null ? null : SqlValues.instant(rs, "removed_at"),
+                rs.getObject("removed_by_user_id", UUID.class), rs.getString("removal_reason")), assignmentId)
+                .stream().findFirst();
     }
 
     public record Stored(UUID id, UUID shiftId, UUID employeeId, String source, UUID confirmedByUserId,
-                         Long expectedShiftVersion, Instant confirmedAt) {}
+                         Long expectedShiftVersion, Instant confirmedAt, Instant removedAt, UUID removedByUserId,
+                         String removalReason) {
+        public boolean removed() {
+            return removedAt != null;
+        }
+    }
 }
