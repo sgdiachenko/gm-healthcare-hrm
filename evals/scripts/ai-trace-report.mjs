@@ -163,7 +163,7 @@ export function buildReport(i) {
   return {
     schema: REPORT_SCHEMA,
     key: cr.id,
-    pr: { number: i.pr.number, state: i.pr.state, headSha: i.pr.headSha, mergeSha: i.pr.mergeSha },
+    pr: { number: i.pr.number, state: i.pr.state, headSha: i.pr.headSha, mergeSha: i.pr.mergeSha, mergedAt: i.pr.mergedAt },
     generatedAt: i.generatedAt,
     runUrl: i.runUrl,
     evidencePath: i.evidencePath,
@@ -251,11 +251,13 @@ export function renderBlock(r) {
   body.push(bullet([rt("Pull request #" + r.pr.number, { link: prUrl })]));
   if (r.evidencePath) body.push(bullet([rt("Engineering evidence", { link: `${REPO_URL}/blob/${sha}/${r.evidencePath}` })]));
   body.push(bullet([rt("Acceptance criteria map", { link: `${REPO_URL}/blob/${sha}/${AC_MAP_PATH}` })]));
-  if (r.runUrl) body.push(bullet([rt("AI-TRACE report run", { link: r.runUrl })]));
+  const runLink = r.runUrl ? bullet([rt("AI-TRACE report run (last change of this report)", { link: r.runUrl })]) : undefined;
   body.push(para([rt("MET_RECORDED means the delivery process recorded evidence at the required mode. SOURCE_MATCH confirms the pinned normalized Notion statement, not semantic equivalence to every Git acceptance criterion. The evidence revision is what the evidence file states; AI-TRACE does not prove it. A merge does not raise the Verification Status.", { color: "gray" })]));
 
+  // The digest covers what the evidence says, not the run that wrote it: a new run with unchanged evidence is not a change.
   const digest = createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 16);
-  const marker = formatMarker({ key: r.key, pr: r.pr.number, sha: r.pr.headSha, state: r.pr.state, status: r.verification, gen: r.generatedAt, digest });
+  if (runLink) body.splice(body.length - 1, 0, runLink); // before the closing note
+  const marker = formatMarker({ key: r.key, pr: r.pr.number, sha: r.pr.headSha, state: r.pr.state, merged: r.pr.mergedAt, status: r.verification, gen: r.generatedAt, digest });
   const block = { object: "block", type: "heading_2", heading_2: { rich_text: [rt(headingFor(r.pr.state))], is_toggleable: true, children: [para([rt(marker, { color: "gray" })]), ...body] } };
   return { block, digest, marker };
 }
@@ -264,17 +266,18 @@ export function renderBlock(r) {
 // Marker: the stable key and the guard against stale events
 // ---------------------------------------------------------------------------------------------
 
-const MARKER = /^ai-trace-report\/v1 key=(CR-\d{3}) pr=(\d{1,6}) sha=([0-9a-f]{40}) state=(IN_REVIEW|MERGED) status=(NOT_VERIFIED|STALE|PARTIAL|RECORDED_MET) gen=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) digest=([0-9a-f]{16})$/;
+const MARKER = /^ai-trace-report\/v1 key=(CR-\d{3}) pr=(\d{1,6}) sha=([0-9a-f]{40}) state=(IN_REVIEW|MERGED) merged=(none|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) status=(NOT_VERIFIED|STALE|PARTIAL|RECORDED_MET) gen=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) digest=([0-9a-f]{16})$/;
 
-export function formatMarker({ key, pr, sha, state, status, gen, digest }) {
-  const text = `ai-trace-report/v1 key=${key} pr=${pr} sha=${sha} state=${state} status=${status} gen=${gen} digest=${digest}`;
+export function formatMarker({ key, pr, sha, state, merged, status, gen, digest }) {
+  if ((state === "MERGED") !== (merged !== undefined)) throw new Error("marker-invalid"); // a merge time exactly for a merged report
+  const text = `ai-trace-report/v1 key=${key} pr=${pr} sha=${sha} state=${state} merged=${merged ?? "none"} status=${status} gen=${gen} digest=${digest}`;
   if (!MARKER.test(text)) throw new Error("marker-invalid");
   return text;
 }
 
 export function parseMarker(text) {
   const m = MARKER.exec(String(text ?? "").trim());
-  return m ? { key: m[1], pr: Number(m[2]), sha: m[3], state: m[4], status: m[5], gen: m[6], digest: m[7] } : undefined;
+  return m ? { key: m[1], pr: Number(m[2]), sha: m[3], state: m[4], merged: m[5] === "none" ? undefined : m[5], status: m[6], gen: m[7], digest: m[8] } : undefined;
 }
 
 /**
@@ -290,7 +293,7 @@ export function shouldWrite(existing, ours) {
     if (existing.sha === ours.sha && existing.state === ours.state && existing.digest === ours.digest) return { write: false, reason: "unchanged" };
     return { write: true, reason: "update" };
   }
-  if (existing.state === "MERGED" && ours.state === "MERGED") return ours.gen > existing.gen ? { write: true, reason: "newer-merge" } : { write: false, reason: "older-merge" }; // delivered slot: the later merge wins
+  if (existing.state === "MERGED" && ours.state === "MERGED") return ours.merged > existing.merged ? { write: true, reason: "newer-merge" } : { write: false, reason: "older-merge" }; // delivered slot: the actual merge order decides, never the time a run happened to generate its report
   return ours.pr > existing.pr ? { write: true, reason: "newer-pull-request" } : { write: false, reason: "older-pull-request" };
 }
 
@@ -309,6 +312,7 @@ export function validateReport(raw) {
     if (!isObj(raw) || raw.schema !== REPORT_SCHEMA || !Object.hasOwn(WRITABLE_CRS, raw.key) || !isObj(raw.pr) || !isObj(raw.freshness) || !isObj(raw.counts)) return undefined;
     const pr = raw.pr;
     if (!Number.isInteger(pr.number) || pr.number < 1 || pr.number > 999_999 || !SHA.test(pr.headSha) || !DELIVERY.includes(pr.state) || (pr.mergeSha !== undefined && !SHA.test(pr.mergeSha))) return undefined;
+    if ((pr.state === "MERGED") !== (pr.mergedAt !== undefined) || (pr.mergedAt !== undefined && !TS.test(pr.mergedAt))) return undefined;
     if (!TS.test(raw.generatedAt) || !VERIFICATION.includes(raw.verification) || raw.delivery !== pr.state || !["COMPLETED", "FAILED"].includes(raw.execution)) return undefined;
     if (!["APPROVED", "DRAFT", "UNKNOWN", "CONFLICT"].includes(raw.approval) || !WORD.test(raw.integrity) || !WORD.test(raw.verdict) || (raw.verdictReason !== undefined && !WORD.test(raw.verdictReason))) return undefined;
     if (!["CURRENT", "STALE", "NOT_RECORDED"].includes(raw.freshness.value) || (raw.freshness.revision !== undefined && !SHA.test(raw.freshness.revision)) || !Array.isArray(raw.freshness.reasons) || raw.freshness.reasons.length > 5) return undefined;
@@ -324,7 +328,7 @@ export function validateReport(raw) {
     return {
       schema: REPORT_SCHEMA,
       key: raw.key,
-      pr: { number: pr.number, state: pr.state, headSha: pr.headSha, mergeSha: pr.mergeSha },
+      pr: { number: pr.number, state: pr.state, headSha: pr.headSha, mergeSha: pr.mergeSha, mergedAt: pr.mergedAt },
       generatedAt: raw.generatedAt,
       runUrl: raw.runUrl,
       evidencePath: raw.evidencePath,

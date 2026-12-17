@@ -7,23 +7,39 @@
  */
 import { pathToFileURL } from "node:url";
 import { readPull } from "./ai-trace-github.mjs";
-import { createWriteContext, publishReport } from "./ai-trace-notion-write.mjs";
-import { validateReport } from "./ai-trace-report.mjs";
+import { createWriteContext, publishReport, retirePending } from "./ai-trace-notion-write.mjs";
+import { WRITABLE_CRS, validateReport } from "./ai-trace-report.mjs";
 
 async function main() {
   try {
-    let raw;
-    try {
-      raw = JSON.parse(process.env.REPORT_JSON ?? "");
-    } catch {
-      raw = undefined;
+    const parse = (text) => {
+      try {
+        return JSON.parse(text ?? "");
+      } catch {
+        return undefined;
+      }
+    };
+    const gh = { fetchImpl: fetch, token: process.env.GITHUB_TOKEN };
+    if (!process.env.REPORT_JSON && process.env.RETIRE_JSON) {
+      // A pull request closed without a merge: retire its pending report.
+      const r = parse(process.env.RETIRE_JSON);
+      if (!r || !Object.hasOwn(WRITABLE_CRS, r.key) || !Number.isInteger(r.pr) || r.pr < 1 || r.pr > 999_999) {
+        console.log("ai-trace-report: result=failed reason=retire-invalid");
+        return 1;
+      }
+      const ctx = createWriteContext({ fetchImpl: fetch, token: process.env.NOTION_WRITER_TOKEN });
+      const out = await retirePending(ctx, { key: r.key, pr: r.pr, confirmClosed: async () => {
+        const pr = await readPull(gh, r.pr);
+        return !pr.open && !pr.merged;
+      } });
+      console.log(`ai-trace-report: result=${out.result} reason=${out.reason} cr=${r.key} pr=${r.pr} requests=${out.requests}`);
+      return 0;
     }
-    const report = validateReport(raw);
+    const report = validateReport(parse(process.env.REPORT_JSON));
     if (!report) {
       console.log("ai-trace-report: result=failed reason=report-invalid");
       return 1;
     }
-    const gh = { fetchImpl: fetch, token: process.env.GITHUB_TOKEN };
     const confirmCurrent = async (r) => {
       const pr = await readPull(gh, r.pr.number);
       return pr.headSha === r.pr.headSha && pr.merged === (r.pr.state === "MERGED") && (pr.merged || pr.open) && !pr.draft;

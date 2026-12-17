@@ -80,6 +80,7 @@ export async function readPull(ctx, number) {
     baseRef: isObject(p.base) ? p.base.ref : undefined,
     headSha: p.head.sha,
     mergeSha: SHA.test(p.merge_commit_sha ?? "") ? p.merge_commit_sha : undefined,
+    mergedAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(p.merged_at ?? "") ? p.merged_at : undefined,
     body: typeof p.body === "string" ? p.body.slice(0, 20_000) : "",
   };
 }
@@ -155,11 +156,15 @@ export async function collectReport(o) {
     if (!SHA.test(o.eventHeadSha ?? "") || pr.headSha !== o.eventHeadSha) return skip("event-stale"); // the event is about another revision: a newer run handles the current one
     if (!pr.sameRepo) return skip("fork");
     if (pr.draft) return skip("draft");
-    if (!pr.open && !pr.merged) return skip("closed-unmerged");
+    if (!pr.open && !pr.merged) {
+      // A pull request closed without a merge must not leave its pending report standing: ask the publisher to retire it.
+      const closedFor = parseVerificationCr(pr.body);
+      return closedFor.state === "ok" ? { publish: false, reason: "closed-unmerged", retire: { key: closedFor.id, pr: pr.number } } : skip("closed-unmerged");
+    }
     if (pr.baseRef !== "main") return skip("base-not-main");
     const named = parseVerificationCr(pr.body);
     if (named.state !== "ok") return skip(`cr-${named.state}`);
-    if (pr.merged && pr.mergeSha === undefined) return skip("merge-sha-missing");
+    if (pr.merged && (pr.mergeSha === undefined || pr.mergedAt === undefined)) return skip("merge-sha-missing");
 
     const state = pr.merged ? "MERGED" : "IN_REVIEW";
     const ref = pr.merged ? pr.mergeSha : pr.headSha; // the merged tree is what was integrated; the head is what is under review
@@ -193,7 +198,7 @@ export async function collectReport(o) {
     const report = buildReport({
       cr,
       execution: result.run.execution,
-      pr: { number: pr.number, state, headSha: pr.headSha, mergeSha: pr.mergeSha },
+      pr: { number: pr.number, state, headSha: pr.headSha, mergeSha: pr.mergeSha, mergedAt: pr.mergedAt },
       freshness: fresh,
       owed: parseAcOwed(acMapText),
       evidencePath: picked.state === "ok" ? picked.path : undefined,

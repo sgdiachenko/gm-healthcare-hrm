@@ -17,6 +17,10 @@ Goal: a BA/PO sees the verification result of a pull request in Notion **before 
 
 The CR page holds at most two managed blocks that are never mixed: **Verification Report** (delivered, the merged pull request) and **Verification Report — pending change** (one open pull request, with a note that it does not change the delivered state). A pending report never touches or deletes the delivered one (nor the manual report); when its pull request merges it becomes the delivered report and the pending block is removed. The manual report is replaced only by a delivered report. After a merge, evidence is also STALE when the base branch changed since the branch was cut, in any file except `docs/retros/` and `INSIGHTS.md` files (`BASE_CHANGED_UNCONFIRMED`), or when that cannot be judged (`BASE_DRIFT_UNKNOWN`); an up-to-date branch is unaffected.
 
+## Follow-up after the independent check of PR #31 (owner, 2026-12-17)
+
+1. The digest covers what the evidence says, not the run link, so a new workflow run with unchanged evidence writes nothing. 2. A pull request closed without a merge retires its own pending report (`retirePending`: only an `IN_REVIEW` block of that PR, re-checked closed just before the delete; the delivered and manual reports stay). 3. One concurrency group `ai-trace-report` serializes every run, because all runs touch the shared CR report; GitHub keeps one pending run per group, so a dropped run is repaired by the next event of that pull request. 4. The delivered slot follows the actual merge order (`merged_at` of the pull request, stored in the marker), not the time a run generated its report: a late run of an older merge is skipped (`older-merge`).
+
 ## Security review (independent `security-reviewer`, 2026-12-17)
 
 No CRITICAL or HIGH finding. Fixed: adoption of the manual report now needs its known headings and its closing note (M1); an open pull request never replaces a merged report (M2; see the two slots below); concurrency per pull request (M4); an event whose head is not the current head is dropped (M5); wording says the revision is *claimed* by the evidence file (M6); compare uses 100 per page and refuses a full page (L1); publish re-checks that the PR is still open (L3); plain URLs are removed from untrusted notes (L4); a failure to collect is a red run, expected skips are green.
@@ -34,6 +38,6 @@ Accepted and recorded: (M3) a skipped or failed run leaves the previous report o
 | Check | Result | Mode |
 | --- | --- | --- |
 | `npm --prefix evals run typecheck` | exit 0 | static |
-| `npm --prefix evals run eval:static` (425 tests, 58 new in `ai-trace-report.test.ts`) | exit 0 | static, fixture |
+| `npm --prefix evals run eval:static` (431 tests, 64 new in `ai-trace-report.test.ts`) | exit 0 | static, fixture |
 | Mutation spot checks (docs neutral, merge promotes, older event overwrites, no same-repository guard) | each caught by a test | static |
 | Hosted run | not run: needs the owner prerequisites and the merge | owed |

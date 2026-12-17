@@ -108,7 +108,7 @@ describe("freshness: evidence is current only for the revision it names", () => 
 const crResult = (acs: any[], over: any = {}) => ({ id: "CR-006", approval: "APPROVED", integrity: "SOURCE_MATCH", verdict: "AC_STATUS_REPORTED", acs, ...over });
 const ac = (n: number, status: string, over: any = {}) => ({ id: `AC-${String(n).padStart(3, "0")}`, status, required: "L", reached: "L", ...over });
 const SEVEN = [ac(23, "PARTIAL"), ac(24, "MET_RECORDED"), ac(25, "MET_RECORDED"), ac(26, "MET_RECORDED"), ac(27, "MET_RECORDED"), ac(28, "PARTIAL"), ac(29, "MET_RECORDED")];
-const MERGED_PR = { number: 22, state: "MERGED", headSha: H, mergeSha: M };
+const MERGED_PR = { number: 22, state: "MERGED", headSha: H, mergeSha: M, mergedAt: "2026-12-18T09:00:00Z" };
 const build = (over: any = {}) =>
   rep.buildReport({
     cr: crResult(SEVEN),
@@ -151,7 +151,7 @@ describe("statuses: recorded is not confirmed, stale is not current, a merge doe
     expect(build({ execution: "FAILED", cr: { id: "CR-006", approval: "UNKNOWN", integrity: "NOT_EVALUATED", verdict: "VERIFICATION_NOT_COMPLETED" } }).verification).toBe("NOT_VERIFIED");
   });
   test("a merge never raises the status of the same head; a different head is not capped", () => {
-    const merged = build({ pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M }, cr: crResult(SEVEN.map((a) => ac(Number(a.id.slice(3)), "MET_RECORDED"))) });
+    const merged = build({ pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M, mergedAt: "2026-12-18T09:00:00Z" }, cr: crResult(SEVEN.map((a) => ac(Number(a.id.slice(3)), "MET_RECORDED"))) });
     expect(merged.verification).toBe("RECORDED_MET");
     expect(rep.applyPrevious(merged, { sha: H, status: "PARTIAL" }).verification).toBe("PARTIAL");
     expect(rep.applyPrevious(merged, { sha: H, status: "STALE" }).verification).toBe("STALE");
@@ -168,6 +168,7 @@ describe("statuses: recorded is not confirmed, stale is not current, a merge doe
 
 describe("the stable key is the CR id; stale and repeated events do not overwrite a newer result", () => {
   const ours = { pr: 22, sha: H, state: "IN_REVIEW", gen: "2026-12-18T10:00:00Z", digest: "0123456789abcdef" };
+  const merged = (pr: number, at: string) => ({ pr, state: "MERGED", merged: at });
   test("marker round trip and strict parse", () => {
     const m = rep.renderBlock(build()).marker;
     expect(rep.parseMarker(m)).toMatchObject({ key: "CR-006", pr: 22, sha: H, state: "IN_REVIEW", status: "PARTIAL" });
@@ -180,15 +181,79 @@ describe("the stable key is the CR id; stale and repeated events do not overwrit
     expect(rep.shouldWrite(ex({ sha: R }), ours).write).toBe(true); // a new head updates the same report
     expect(rep.shouldWrite(ex({ digest: "f".repeat(16) }), ours).write).toBe(true);
     expect(rep.shouldWrite(ex({ gen: "2026-12-18T11:00:00Z", sha: R }), ours)).toEqual({ write: false, reason: "older-event" });
-    expect(rep.shouldWrite(ex({ state: "MERGED" }), ours)).toEqual({ write: false, reason: "older-event" }); // a late event cannot undo a merge
+    expect(rep.shouldWrite(ex({ state: "MERGED", merged: "2026-12-18T00:00:00Z" }), ours)).toEqual({ write: false, reason: "older-event" }); // a late event cannot undo a merge
     expect(rep.shouldWrite(ex({ pr: 30 }), ours)).toEqual({ write: false, reason: "older-pull-request" });
     expect(rep.shouldWrite(ex({ pr: 10 }), ours)).toEqual({ write: true, reason: "newer-pull-request" });
-    expect(rep.shouldWrite(ex({ pr: 10, state: "MERGED", gen: "2026-12-17T00:00:00Z" }), { ...ours, state: "MERGED" })).toEqual({ write: true, reason: "newer-merge" }); // delivered slot: the later merge wins, whatever the numbers
-    expect(rep.shouldWrite(ex({ pr: 30, state: "MERGED", gen: "2026-12-19T00:00:00Z" }), { ...ours, state: "MERGED" })).toEqual({ write: false, reason: "older-merge" });
+    // Delivered slot: the actual merge order decides, whatever the numbers or the time a report was generated.
+    expect(rep.shouldWrite(ex({ ...merged(10, "2026-12-17T00:00:00Z") }), { ...ours, ...merged(22, "2026-12-18T00:00:00Z") })).toEqual({ write: true, reason: "newer-merge" });
+    expect(rep.shouldWrite(ex({ ...merged(30, "2026-12-19T00:00:00Z"), gen: "2026-12-17T00:00:00Z" }), { ...ours, ...merged(22, "2026-12-18T00:00:00Z") })).toEqual({ write: false, reason: "older-merge" }); // a late run of an older merge, generated later, does not win
   });
   test("the digest ignores the generation time, so a repeated run is not a change", () => {
     expect(rep.renderBlock(build()).digest).toBe(rep.renderBlock(build({ generatedAt: "2026-12-19T00:00:00Z" })).digest);
     expect(rep.renderBlock(build()).digest).not.toBe(rep.renderBlock(build({ pr: { number: 22, state: "IN_REVIEW", headSha: R } })).digest);
+  });
+});
+
+describe("targeted: idempotency across runs, closed without merge, shared concurrency, delivered order", () => {
+  test("1. the digest ignores the run link: a new workflow run with unchanged evidence writes nothing", async () => {
+    const a = rep.renderBlock(build({ runUrl: "https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/1" }));
+    const b = rep.renderBlock(build({ runUrl: "https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/2", generatedAt: "2026-12-19T00:00:00Z" }));
+    expect(a.digest).toBe(b.digest);
+    expect(JSON.stringify(b.block)).toContain("actions/runs/2"); // the link is still on the page, before the closing note
+    expect(rep.renderBlock(build({ runUrl: undefined })).digest).toBe(a.digest);
+    const n = notion([...PAGE_BODY()]);
+    await publish(n, build({ runUrl: "https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/1" }));
+    n.calls.length = 0;
+    expect(await publish(n, build({ runUrl: "https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/2", generatedAt: "2026-12-18T10:30:00Z" }))).toMatchObject({ result: "skipped", reason: "unchanged" });
+    expect(n.writes()).toEqual([]);
+  });
+
+  test("2. a pull request closed without a merge retires only its own pending report", async () => {
+    const n = notion([...PAGE_BODY()]);
+    await publish(n, build({ pr: MERGED_PR })); // delivered, PR 22
+    await publish(n, build({ generatedAt: "2026-12-19T10:00:00Z", pr: { number: 30, state: "IN_REVIEW", headSha: R } })); // pending, PR 30
+    expect(managed(n)).toHaveLength(2);
+    const retire = (o: any = {}) => wr.retirePending(ctxFor(n), { key: "CR-006", pr: 30, confirmClosed: async () => true, expectedBotId: BOT, ...o });
+    expect(await retire({ pr: 99 })).toMatchObject({ result: "skipped", reason: "no-pending-report" });
+    expect(await retire({ pr: 22 })).toMatchObject({ result: "skipped", reason: "no-pending-report" }); // a delivered report is never retired
+    expect(await retire({ confirmClosed: async () => false })).toMatchObject({ result: "skipped", reason: "superseded" }); // reopened in the meantime
+    expect(managed(n)).toHaveLength(2);
+    expect(await retire()).toMatchObject({ result: "retired" });
+    expect(managed(n).map((b) => b.heading_2.rich_text[0].plain_text)).toEqual(["Verification Report"]);
+    expect(await retire()).toMatchObject({ result: "skipped", reason: "no-pending-report" });
+    await expect(retire({ key: "CR-007" })).rejects.toMatchObject({ kind: "cr-not-enabled" });
+  });
+  test("2. collection asks for the retirement of a closed-unmerged pull request, only when it names an enabled CR", async () => {
+    expect((await collect({ closed: true })).out).toEqual({ publish: false, reason: "closed-unmerged", retire: { key: "CR-006", pr: 22 } });
+    expect((await collect({ closed: true, body: "no marker" })).out).toEqual({ publish: false, reason: "closed-unmerged" });
+    expect((await collect({ closed: true, body: "Verification-CR: CR-007" })).out).toEqual({ publish: false, reason: "closed-unmerged" });
+  });
+
+  test("3. one concurrency group serializes every run that touches the shared CR report", () => {
+    const wf = parseYaml(wfText("ai-trace-report.yml")) as any;
+    expect(wf.concurrency).toEqual({ group: "ai-trace-report", "cancel-in-progress": false });
+    expect(JSON.stringify(wf.concurrency)).not.toContain("${{");
+  });
+
+  test("4. the delivered report follows the actual merge order, not the time a run generated its report", async () => {
+    const n = notion([...PAGE_BODY()]);
+    const merge = (number: number, mergedAt: string, generatedAt: string, headSha: string) => build({ generatedAt, pr: { number, state: "MERGED", headSha, mergeSha: M, mergedAt } });
+    await publish(n, merge(30, "2026-12-19T10:00:00Z", "2026-12-19T10:05:00Z", R)); // merged second, reported first
+    const marker = () => rep.parseMarker(n.kids.get(managed(n)[0].id)![0].paragraph.rich_text[0].plain_text);
+    n.calls.length = 0;
+    // The run for PR 22, merged EARLIER (and with a lower number), arrives late and generates its report later: it must not win.
+    expect(await publish(n, merge(22, "2026-12-18T09:00:00Z", "2026-12-19T12:00:00Z", H))).toMatchObject({ result: "skipped", reason: "older-merge" });
+    expect(n.writes()).toEqual([]);
+    expect(marker()).toMatchObject({ pr: 30, merged: "2026-12-19T10:00:00Z" });
+    // The reverse order is accepted: a later merge replaces the delivered report.
+    expect(await publish(n, merge(31, "2026-12-20T09:00:00Z", "2026-12-20T09:05:00Z", H))).toMatchObject({ result: "written", reason: "newer-merge" });
+    expect(managed(n)).toHaveLength(1);
+    expect(marker()).toMatchObject({ pr: 31 });
+  });
+  test("4. the merge time comes from the pull request and a merged report without one is refused", async () => {
+    expect((await collect({ merged: true })).out.report.pr.mergedAt).toBe("2026-12-18T09:00:00Z");
+    expect(() => rep.formatMarker({ key: "CR-006", pr: 22, sha: H, state: "MERGED", status: "PARTIAL", gen: "2026-12-18T10:00:00Z", digest: "0123456789abcdef" })).toThrow();
+    expect(rep.validateReport({ ...JSON.parse(JSON.stringify(build({ pr: MERGED_PR }))), pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M } })).toBeUndefined();
   });
 });
 
@@ -327,7 +392,7 @@ describe("writer: one managed report per CR, in place of the manual one", () => 
   });
   test("an older event cannot overwrite a newer result, and a late open event cannot undo a merge", async () => {
     const n = notion([...PAGE_BODY()]);
-    await publish(n, build({ generatedAt: "2026-12-18T12:00:00Z", pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M } }));
+    await publish(n, build({ generatedAt: "2026-12-18T12:00:00Z", pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M, mergedAt: "2026-12-18T09:00:00Z" } }));
     n.calls.length = 0;
     expect(await publish(n, build({ generatedAt: "2026-12-18T10:00:00Z" }))).toMatchObject({ result: "skipped", reason: "older-event" });
     expect(await publish(n, build({ generatedAt: "2026-12-18T13:00:00Z", pr: { number: 22, state: "IN_REVIEW", headSha: H } }))).toMatchObject({ result: "skipped", reason: "older-event" });
@@ -337,7 +402,7 @@ describe("writer: one managed report per CR, in place of the manual one", () => 
     const n = notion([...PAGE_BODY()]);
     await publish(n, build({ generatedAt: "2026-12-18T10:00:00Z" })); // PARTIAL
     const allMet = crResult(SEVEN.map((a) => ac(Number(a.id.slice(3)), "MET_RECORDED")));
-    await publish(n, build({ generatedAt: "2026-12-18T11:00:00Z", cr: allMet, pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M } }));
+    await publish(n, build({ generatedAt: "2026-12-18T11:00:00Z", cr: allMet, pr: { number: 22, state: "MERGED", headSha: H, mergeSha: M, mergedAt: "2026-12-18T09:00:00Z" } }));
     expect(rep.parseMarker(n.kids.get(managed(n)[0].id)![0].paragraph.rich_text[0].plain_text)).toMatchObject({ state: "MERGED", status: "PARTIAL" });
   });
   test("a report superseded before the write is not written", async () => {
@@ -402,7 +467,7 @@ describe("writer: it fails closed before any write", () => {
     const marker = (b: any) => rep.parseMarker(n.kids.get(b.id)![0].paragraph.rich_text[0].plain_text);
     expect(marker(managed(n)[0])).toMatchObject({ pr: 22, state: "MERGED" });
     expect(marker(managed(n)[1])).toMatchObject({ pr: 30, state: "IN_REVIEW" });
-    expect((await publish(n, next({ generatedAt: "2026-12-19T11:00:00Z", pr: { number: 30, state: "MERGED", headSha: R, mergeSha: M } }))).result).toBe("written");
+    expect((await publish(n, next({ generatedAt: "2026-12-19T11:00:00Z", pr: { number: 30, state: "MERGED", headSha: R, mergeSha: M, mergedAt: "2026-12-19T10:30:00Z" } }))).result).toBe("written");
     expect(managed(n)).toHaveLength(1);
     expect(marker(managed(n)[0])).toMatchObject({ pr: 30, state: "MERGED" });
   });
@@ -467,7 +532,7 @@ function repoRoot() {
   return root;
 }
 
-type PrOptions = { drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
+type PrOptions = { closed?: boolean; drift?: any; body?: string; draft?: boolean; merged?: boolean; fork?: boolean; base?: string; files?: any[]; evidenceText?: string; compare?: any; tree?: any[]; acMap?: string };
 function github(o: PrOptions = {}) {
   const calls: { url: string; method: string }[] = [];
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -477,7 +542,7 @@ function github(o: PrOptions = {}) {
     expect((init.headers as any).Authorization).toBe(`Bearer ${GH_TOKEN}`);
     const path = url.replace("https://api.github.com", "");
     if (path === "/repos/sgdiachenko/gm-healthcare-hrm/pulls/22")
-      return json({ number: 22, state: o.merged ? "closed" : "open", draft: o.draft ?? false, merged: o.merged ?? false, head: { sha: H, repo: { full_name: o.fork ? "evil/fork" : "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: o.base ?? "main" }, merge_commit_sha: o.merged ? M : null, body: o.body ?? "Verification-CR: CR-006" });
+      return json({ number: 22, state: o.merged || o.closed ? "closed" : "open", draft: o.draft ?? false, merged: o.merged ?? false, head: { sha: H, repo: { full_name: o.fork ? "evil/fork" : "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: o.base ?? "main" }, merge_commit_sha: o.merged ? M : null, merged_at: o.merged ? "2026-12-18T09:00:00Z" : null, body: o.body ?? "Verification-CR: CR-006" });
     if (path.startsWith("/repos/sgdiachenko/gm-healthcare-hrm/pulls/22/files")) return json(files);
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/contents/docs/plans/ac-map.md?ref=${o.merged ? M : H}`) return json({ type: "file", encoding: "base64", content: b64(o.acMap ?? AC_MAP_PR) });
     if (path === `/repos/sgdiachenko/gm-healthcare-hrm/contents/${EVIDENCE}?ref=${o.merged ? M : H}`) return json({ type: "file", encoding: "base64", content: b64(o.evidenceText ?? `# Evidence\nEvidence revision: ${H}\n`) });
@@ -620,7 +685,7 @@ describe("workflows: untrusted pull request, trusted code, separated secrets", (
     }
     expect(reportCode).not.toMatch(/head_branch|head_ref|github\.event\.pull_request|\.head\.|pull_requests\[0\]\.(head|title|body)/);
     expect([...reportCode.matchAll(/github\.event\.workflow_run\.[a-z_.\[\]0-9]+/g)].map((m) => m[0]).sort()).toEqual(
-      ["github.event.workflow_run.conclusion", "github.event.workflow_run.event", "github.event.workflow_run.head_repository.full_name", "github.event.workflow_run.head_sha", "github.event.workflow_run.pull_requests[0].number", "github.event.workflow_run.pull_requests[0].number"].sort(),
+      ["github.event.workflow_run.conclusion", "github.event.workflow_run.event", "github.event.workflow_run.head_repository.full_name", "github.event.workflow_run.head_sha", "github.event.workflow_run.pull_requests[0].number"].sort(),
     );
   });
   test("two jobs, two environments, each with only its own Notion token; nothing writes to GitHub", () => {
@@ -643,12 +708,12 @@ describe("workflows: untrusted pull request, trusted code, separated secrets", (
     for (const s of steps.filter((x) => x.uses)) expect(s.uses).toMatch(/^actions\/(checkout|setup-node)@[0-9a-f]{40}$/);
     expect(reportCode).not.toMatch(/\bnpm\b|\byarn\b|\bpnpm\b|\bpip\b|\bcurl\b|\bwget\b/);
     expect(steps.map((s) => s.run).filter(Boolean)).toEqual(["node evals/scripts/ai-trace-report-collect.mjs", "node evals/scripts/ai-trace-report-publish.mjs"]);
-    expect(report.concurrency).toEqual({ group: "ai-trace-report-${{ github.event.workflow_run.pull_requests[0].number }}", "cancel-in-progress": false }); // per pull request: a queued merge event of one PR is not replaced by another PR
+    expect(report.concurrency).toEqual({ group: "ai-trace-report", "cancel-in-progress": false }); // one group for the shared CR report, not per pull request
   });
   test("the publish job gets the report as data through its environment", () => {
     const step = report.jobs.publish.steps.find((s: Step) => s.run);
     expect(step.env.REPORT_JSON).toBe("${{ needs.verify.outputs.report }}");
-    expect(Object.keys(step.env).sort()).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON"]);
+    expect(Object.keys(step.env).sort()).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON", "RETIRE_JSON"]);
     expect(Object.keys(report.jobs.verify.steps.find((s: Step) => s.run).env).sort()).toEqual(["GITHUB_TOKEN", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
   });
   test("harness-static runs when these workflows change", () => {
@@ -680,7 +745,7 @@ describe("capability surface: one writer, GET-only readers, no execution, no mod
   test("each entry reads only its own environment variables", () => {
     const vars = (f: string) => [...new Set([...codeOf(readSrc(`evals/scripts/${f}`)).matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1]))].sort();
     expect(vars("ai-trace-report-collect.mjs")).toEqual(["GITHUB_OUTPUT", "GITHUB_RUN_ID", "GITHUB_TOKEN", "HEAD_SHA", "NOTION_API_TOKEN", "PR_NUMBER"]);
-    expect(vars("ai-trace-report-publish.mjs")).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON"]);
+    expect(vars("ai-trace-report-publish.mjs")).toEqual(["GITHUB_TOKEN", "NOTION_WRITER_TOKEN", "REPORT_JSON", "RETIRE_JSON"]);
   });
   test("the GitHub reader has one fixed origin, GET only, and reads only the AC map and evidence files", () => {
     const code = codeOf(readSrc("evals/scripts/ai-trace-github.mjs"));

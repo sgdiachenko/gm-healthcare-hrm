@@ -177,7 +177,8 @@ export async function publishReport(ctx, { report, confirmCurrent, expectedBotId
 
   // Two slots that are never mixed: the delivered report (merged) and the report of one open pull request (pending change).
   const delivered = (m) => m.marker.state === "MERGED";
-  const newestOf = (list) => list.reduce((a, b) => (a === undefined || b.marker.gen > a.marker.gen ? b : a), undefined);
+  const order = (m) => `${m.marker.merged ?? ""}|${m.marker.gen}`; // delivered reports: merge order first
+  const newestOf = (list) => list.reduce((a, b) => (a === undefined || order(b) > order(a) ? b : a), undefined);
   const mine = report.pr.state === "MERGED" ? delivered : (m) => !delivered(m);
   const inSlot = managed.filter(mine);
   const newest = newestOf(inSlot);
@@ -185,7 +186,7 @@ export async function publishReport(ctx, { report, confirmCurrent, expectedBotId
 
   const adjusted = applyPrevious(report, sameRequest?.marker);
   const { block, digest } = renderBlock(adjusted);
-  const ours = { pr: adjusted.pr.number, sha: adjusted.pr.headSha, state: adjusted.pr.state, gen: adjusted.generatedAt, digest };
+  const ours = { pr: adjusted.pr.number, sha: adjusted.pr.headSha, state: adjusted.pr.state, merged: adjusted.pr.mergedAt, gen: adjusted.generatedAt, digest };
   // A late "open" event for a pull request that is already delivered cannot bring back a pending report.
   if (ours.state !== "MERGED" && managed.some((m) => delivered(m) && m.marker.pr === ours.pr)) return { result: "skipped", reason: "older-event", requests: ctx.requests };
   const decision = shouldWrite(newest?.marker, ours);
@@ -208,4 +209,26 @@ export async function publishReport(ctx, { report, confirmCurrent, expectedBotId
     if (r.status !== 200) throw new WriteFailure("delete-failed");
   }
   return { result: "written", reason: decision.reason, requests: ctx.requests };
+}
+
+/**
+ * A pull request closed without a merge: its pending report is removed. Only a pending (IN_REVIEW)
+ * block of exactly that pull request is deleted; the delivered report and the manual report stay.
+ * `confirmClosed` re-reads the pull request just before the delete.
+ * @returns {{ result: "retired" | "skipped", reason: string, requests: number }}
+ */
+export async function retirePending(ctx, { key, pr, confirmClosed, expectedBotId = EXPECTED_WRITER_BOT_USER_ID, pageIds = WRITABLE_CRS }) {
+  if (!Object.hasOwn(pageIds, key) || !Number.isInteger(pr)) throw new WriteFailure("cr-not-enabled");
+  await checkIdentity(ctx, expectedBotId);
+  await checkNoAccess(ctx, [PAGES.find((p) => p.label === "cr-007").id, NEGATIVE_CONTROL_PAGE_ID]);
+  const { blocks, complete } = await listChildren(ctx, pageIds[key], { all: true });
+  if (!complete) throw new WriteFailure("page-too-long");
+  const pending = (await findManaged(ctx, blocks, key)).filter((m) => m.marker.state === "IN_REVIEW" && m.marker.pr === pr);
+  if (pending.length === 0) return { result: "skipped", reason: "no-pending-report", requests: ctx.requests };
+  if (!(await confirmClosed())) return { result: "skipped", reason: "superseded", requests: ctx.requests };
+  for (const m of pending) {
+    const r = await send(ctx, "DELETE", `/v1/blocks/${m.id}`);
+    if (r.status !== 200) throw new WriteFailure("delete-failed");
+  }
+  return { result: "retired", reason: "closed-unmerged", requests: ctx.requests };
 }

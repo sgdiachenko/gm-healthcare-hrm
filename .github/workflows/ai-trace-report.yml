@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-trace-report-${{ github.event.workflow_run.pull_requests[0].number }}
+  group: ai-trace-report
   cancel-in-progress: false
 
 jobs:
@@ -41,6 +41,7 @@ jobs:
     outputs:
       publish: ${{ steps.collect.outputs.publish }}
       report: ${{ steps.collect.outputs.report }}
+      retire: ${{ steps.collect.outputs.retire }}
     steps:
       # The default branch: scripts, the profile and the approved product files (the CR register and its pins).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,7 +68,7 @@ jobs:
 
   publish:
     needs: verify
-    if: needs.verify.outputs.publish == 'true'
+    if: needs.verify.outputs.publish == 'true' || needs.verify.outputs.retire != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ai-trace-writer
@@ -91,4 +92,5 @@ jobs:
           NOTION_WRITER_TOKEN: ${{ secrets.NOTION_WRITER_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPORT_JSON: ${{ needs.verify.outputs.report }}
+          RETIRE_JSON: ${{ needs.verify.outputs.retire }}
         run: node evals/scripts/ai-trace-report-publish.mjs
