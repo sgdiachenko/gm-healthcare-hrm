@@ -2,6 +2,7 @@
 
 Plan: `docs/plans/2026-12-14-assignment-removal.md` · Phase: implement (S1 to S10 done; S13 done; S14 verify, review, close next)
 Verify round: 0/2 · Review round: 0/3 · Extra instructions: none
+Evidence revision: b9b90bcbfe99dc5a85428795543c65ff2ec562f1
 
 ## Environment
 
