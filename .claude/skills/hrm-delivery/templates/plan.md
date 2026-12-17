@@ -50,5 +50,6 @@ Baseline: <the folder in the "Approved baseline" row of `docs/sdd-profile.md`> Â
 
 - Technical docs, contract, ADR updated in this slice: <list or N/A with reason>
 - Notion impact: none | status update after merge | change request CR-NNN
+- AI-TRACE: `Verification-CR: CR-NNN` in the PR description (enabled CR, one evidence file) | N/A (CR not enabled); the Verification Report is published by AI-TRACE, not by hand
 
 ## Risks and open questions

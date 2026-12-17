@@ -40,4 +40,8 @@ Accepted and recorded: (M3) a skipped or failed run leaves the previous report o
 | `npm --prefix evals run typecheck` | exit 0 | static |
 | `npm --prefix evals run eval:static` (431 tests, 64 new in `ai-trace-report.test.ts`) | exit 0 | static, fixture |
 | Mutation spot checks (docs neutral, merge promotes, older event overwrites, no same-repository guard) | each caught by a test | static |
-| Hosted run | not run: needs the owner prerequisites and the merge | owed |
+| Hosted: pre-merge publication ([run 50098532588](https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50098532588)) | PASS | hosted |
+| Hosted: idempotency, `unchanged` ([run 50121700327](https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50121700327)) | PASS | hosted |
+| Hosted: close without merge, pending report retired ([run 50126668724](https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50126668724)) | PASS | hosted |
+| Hosted: post-merge publication, PR #36, merge commit 126ff6627caa81fa80518d05747258f5be56ecfc ([run 50131896373](https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50131896373)) | PASS: Notion shows MERGED / STALE, 5 MET_RECORDED, 2 PARTIAL, one delivered report, no pending report, approved requirements unchanged (checked independently by the owner's reviewer) | hosted |
+| Hosted: CURRENT → STALE after a new commit; pre-merge evidence links at the reviewed head | not run: moved to the next real product slice | owed |

@@ -20,7 +20,7 @@ How each stage of the AI engineering harness is implemented here. Status: **done
 | Agents | test-writer, architecture-reviewer, plan-verifier, doc-writer, security-reviewer, brainstorm | `test-writer`, `architecture-reviewer`, `plan-verifier`, `doc-writer`, `security-reviewer`, `brainstorm` (+ `domain-transaction-reviewer`) | adapted |
 | Agents | Test agents; end-to-end handoff | Reviewers checked by evals (`domain-transaction-reviewer`, `security-reviewer`) and dispatch in workflow evals | partial: run all agents on the first real slice |
 | Agents | Cross-client specialist reviews | `docs/harness/reviewers/` is the one checklist source; `.claude/agents/` and `.codex/agents/` contain native entry points | wired; fresh-session Codex role check owed |
-| Tools & MCP | Measure MCP overhead; MCP only for a needed action | No project MCP. Notion read tools allowed for `researcher` only | done (decision); `/context` measurement owed |
+| Tools & MCP | Measure MCP overhead; MCP only for a needed action | No project MCP. Notion MCP read tools allowed for `researcher` only. Separately, GitHub Actions call the Notion API directly (not MCP): a Reader token for requirement checks and, for AI-TRACE, a Writer token in its own environment that only publishes the Verification Report of enabled CRs (`docs/sdd-profile.md`) | done (decision); `/context` measurement owed |
 | SDD workflow | `spec-creator` | `spec-creator`, `specs/README.md`, EARS and six clarification categories embedded in the agent, `specs/guides/ux-design-review.md` | adapted (approved IDs preserved) |
 | SDD workflow | `implementation-planner` | `implementation-planner` | adapted |
 | SDD workflow | `workflow-retro` + ledger | `.claude/skills/workflow-retro/`, `docs/retros/ledger.md` | adapted |
