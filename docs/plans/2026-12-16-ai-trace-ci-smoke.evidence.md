@@ -33,14 +33,17 @@ Verify round: n/a (no approved FR/BR/AC row in scope) · Review round: 0/3 · Ex
 | 19 | Mutation: diagnostic `if: always()`; script prints the free-text result; path check removed | 1 | static | Node 24 | 2, 3 and 4 tests failed respectively; files restored byte-for-byte; `eval:static` back to 177 passed |
 | 20 | `npm --prefix evals run typecheck` and `eval:static` after owner-approved S1/S3/S4 (PR #24 round 2) | 0 | static | Node 24 | 3 files, 186 tests passed (177 before; 9 new: missing and empty `execution_file`, oversized sparse file, directory and FIFO, unwritable summary, descriptor-based read, 4 capability-surface tests) |
 | 21 | Mutation (after security review round 2 also: `process["env"]`, `getBuiltinModule`, `export * from`, no `O_NOFOLLOW` guard, close not in `finally`, each 1-2 failures): `if` back to the output condition; `if: always()`; no `O_NOFOLLOW`; no `closeSync`; no size check; summary write may throw; network import; `child_process` import; dynamic `import()`; whole `process.env`; `fetch`; extra `node:fs` name; ENOENT not mapped to `missing` | 1 | static | Node 24 | 13 mutations, each failed 1-2 tests (first attempt at the summary mutation was a syntax error, 29 failures, and was redone as a rethrowing catch: 1 failure); files restored from backups, `eval:static` back to 186 passed |
+| 22 | Hosted run `https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50026217475` (manual dispatch on `main`, merge commit `8d238c7`): job result, step conclusions, artifacts count, full log scan | 0 | manual (runner) | GitHub-hosted ubuntu runner, Claude Code 2.1.345, SDK 0.3.337, `claude-haiku-5-5` | Job success; Claude step `is_error: false`, 3503 ms, 4 turns, $0.00297427, 0 permission denials; checker passed with `docs/product/v0.2.4/`, `v0.2.4`, `directory_exists: true`; clean-tree check passed; diagnostic skipped; artifacts 0. Log scan: 0 matches for `sk-ant`, `oat01` and other token patterns; no assistant or tool-result text; token inputs shown as `***`; `show_full_output: false`; no debug markers; `execution_file` path printed (a runner path, not content). Owner cross-checked through a GitHub connector |
+| 23 | H11 maintenance: Atlassian MCP v1 → v2. `claude mcp list` / `get` (server `atlassian`, local scope, http, no headers, URL `/v1/mcp`); official upgrade guide read; backup of `~/.claude.json` (mode 600); `claude mcp remove atlassian -s local` and `claude mcp add-json atlassian '{"type":"http","url":"https://mcp.atlassian.com/v2/mcp"}' -s local`; status `Needs authentication`; owner re-authorized with `/mcp`; status `Connected` on `/v2/mcp`; read-only `getJiraIssue` for KAN-1 (To Do), KAN-2 (Done, category In Progress), KAN-3 (To Do) | 0 | manual | Claude Code 2.1.349, Atlassian MCP v2 | All three issues read; the deprecation warning is no longer in the server instructions; no credential printed; other MCP servers, the Jira workflow and PR #22 untouched; no separate PR (local configuration only) |
 
 ## Skipped or owed
 
 | Check | Reason | Owner slice |
 | --- | --- | --- |
-| Second workflow run on a GitHub-hosted runner | After this follow-up is merged and the owner re-created the secret: `gh workflow run ai-trace-smoke.yml --ref main -f environment=ai-trace`; read the diagnostic line if it fails. (First run: failed, #12.) Originally: not possible before merge: a dispatch workflow is runnable from the default branch, and environment `ai-trace` accepts `main` only. Run after merge: `gh workflow run ai-trace-smoke.yml --ref main -f environment=ai-trace`, then read the job log and summary | KAN-2 (owner) |
+| Second workflow run on a GitHub-hosted runner | Done 2026-12-17: run 50026217475 passed (#22) | — |
 | `actionlint` / YAML schema lint | Not installed; `actionlint` was not on `PATH` and the profile lists no command. The YAML parsed through `js-yaml` in the static test | — |
-| Notion update (pilot feature: result, action commit, run link) | After merge and the runner run | KAN-2 (owner) |
+| Notion update (pilot feature: result, action commit, run link) | Done 2026-12-17 (AI-TRACE-01 playbook entry and pilot feature card) | KAN-2 |
+| Diagnostic step on a runner | Skipped in the passing run; `reason=missing`, symlink, oversized file and unwritable summary are covered by tests only (#20, #21) | next failing run, if any |
 
 ## AC status
 
@@ -53,12 +56,13 @@ No approved FR, BR or AC row is in scope; `docs/plans/ac-map.md` is unchanged. A
 | Read-only GitHub permissions | met | static | `permissions: contents: read` at both levels; static test |
 | Environment-scoped `CLAUDE_CODE_OAUTH_TOKEN`; no paid API fallback | met | static | single `secrets.` reference; no API key or provider input; static test |
 | Third-party actions pinned by full SHA | met | static | all four `uses:` carry 40-hex SHAs |
-| Read-only inspection; MCP, plugins and unnecessary tools off | met (local) / owed on runner | manual | #3–#5; parser run (#2) |
-| No secrets or full transcript in public logs | met (first run's log read in full: only the sanitized summary, #12) | static | no `show_full_output`, no artifact upload; diagnostic prints allowlisted values only (#18, #19); org-level step debugging not visible (plan R2) |
+| Read-only inspection; MCP, plugins and unnecessary tools off | met | manual | #3–#5; parser run (#2); runner run #22 (0 permission denials, no MCP, tools Read/Glob/Grep) |
+| No secrets or full transcript in public logs | met (both runs' logs read in full: only the sanitized summary, #12, #22) | static | no `show_full_output`, no artifact upload; diagnostic prints allowlisted values only (#18, #19); org-level step debugging not visible (plan R2) |
 | (follow-up) Failure-only diagnostic from `execution_file`, safe metadata only | met | unit + mutation | #18-#21; no upload, no `show_full_output`, no secret in the step |
-| Claude reads the profile, finds the baseline dynamically, checks the folder, returns path and revision, changes nothing | met (local) / owed on runner | manual | #5; clean-tree step in the workflow |
+| Claude reads the profile, finds the baseline dynamically, checks the folder, returns path and revision, changes nothing | met | manual | #5 (local); #22 (runner: `docs/product/v0.2.4/`, `v0.2.4`, folder exists, clean tree) |
 | Deterministic validation against the profile | met | unit | checker and 34 tests (#6, #8) |
-| Runs on a GitHub-hosted runner | **failed (first run); not verified** | manual | run 49881687617 failed with no credential reaching the CLI (inferred, #12–#17); next run owed after the follow-up and a new secret |
+| Runs on a GitHub-hosted runner | met (second run); first run failed | manual | run 50026217475 passed (#22). Run 49881687617 failed with no usable credential (inferred from the signature, #12–#17); the secret was probably re-created in between (not recorded here), so the first failure's root cause is **not confirmed** (plan R5, H6) |
+| Failed or missing credential is reported without leaking values | met | manual + unit | first run: sanitized summary only (#12); diagnostic classes and canary tests (#18–#21); diagnostic not yet exercised on a runner |
 
 ## Log
 
@@ -83,3 +87,6 @@ No approved FR, BR or AC row is in scope; `docs/plans/ac-map.md` is unchanged. A
 | S7 | security-reviewer | SUGGESTION | evidence | SHAs of checkout and setup-node not tied to tags | fixed: resolved (#10) | 1 |
 | S8 | security-reviewer | SUGGESTION | action internals | Remote install script and `bun install` outside the pin | open (same as F3); `bun.lock` presence at the pinned commit not checked | — |
 | G1 | security-reviewer | GAP | action source, GitHub settings, runner run | Reviewer relied on the main session for the action source and could not read settings; no runner run exists | open; the runner run is owed after merge | — |
+- 2026-12-17 PR #24 merged (`8d238c7`); the owner dispatched the workflow on `main` (the secret was probably re-created first; not recorded): run 50026217475 passed (#22). Full log read, no leak. KAN-2 acceptance met; deferred hardening and maintenance H1-H11 recorded in the plan (Follow-up 2). Root cause of the first failure stays unconfirmed. Notion and Jira updated; Jira KAN-2 closed by the owner's instruction.
+- 2026-12-17 follow-on: Jira KAN-3 created under KAN-1 for the next slice (plan `docs/plans/2026-12-17-ai-trace-notion-read.md`); Notion draft CR-007 (Delete an employee) created, Draft, discovery only; Draft row and entry added to `docs/product/change-requests.md`. Jira status-category mismatch and the Atlassian V1 endpoint recorded as H10, H11.
+- 2026-12-17 H11 resolved (evidence #23): Atlassian MCP server moved from v1 to v2 as a separate maintenance operation; scope of KAN-3 unchanged.

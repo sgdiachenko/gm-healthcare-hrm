@@ -1,6 +1,6 @@
 # Plan: KAN-2 AI-TRACE-01 — validate Claude Code on GitHub-hosted CI
 
-Slug: `2026-12-16-ai-trace-ci-smoke` · Type: design (CI and harness; no product code) · Status: follow-up 1 in review (PR #23 merged; the first hosted run failed, see Follow-up 1)
+Slug: `2026-12-16-ai-trace-ci-smoke` · Type: design (CI and harness; no product code) · Status: complete 2026-12-17 (PR #23 and #24 merged; the second hosted run passed, see Follow-up 2)
 Baseline: the folder in the "Approved baseline" row of `docs/sdd-profile.md` (the smoke test reads it; this slice does not change it) · API design sections: n/a
 
 Sources: Jira KAN-2; Notion AI-TRACE research and pilot feature (owner's pasted brief of 2026-12-16). Input from root `INSIGHTS.md`, 2026-12-15 "Specification drift".
@@ -97,6 +97,35 @@ Corrective change (smallest): the repository change is observability only: the f
 - files: plan, evidence, root `INSIGHTS.md`, `docs/sdd-profile.md` row; evidence: static
 
 
+## Follow-up 2 — the hosted run passed (2026-12-17)
+
+Run `https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50026217475` (workflow `ai-trace-smoke`, manual dispatch on `main` at merge commit `8d238c7`, Claude Code 2.1.345, Agent SDK 0.3.337, model `claude-haiku-5-5`, environment `ai-trace`): the job succeeded in about 34 s. The Claude step reported `subtype: success`, `is_error: false`, `duration_ms` 3503, 4 turns, `total_cost_usd` 0.00297427, `permission_denials_count` 0, one entry in `modelUsage`, and the structured output `{"baseline_path":"docs/product/v0.2.4/","revision":"v0.2.4","directory_exists":true}`. The deterministic checker passed against `docs/sdd-profile.md`, the clean-tree check passed, the failure-only diagnostic step was skipped as designed, and the run has no artifacts (`gh api .../artifacts` total 0). The owner confirmed the result through an independent GitHub connector.
+
+Log review (evidence #22): the full job log was read. It holds the sanitized result summary only; no `sk-ant`/`oat01` or other token pattern, no assistant or tool-result text, `CLAUDE_CODE_OAUTH_TOKEN` and `token:` inputs masked as `***`, `show_full_output: false`, no debug markers. The only model-derived values in the log are the three-field answer in the checker step's `STRUCTURED_OUTPUT` env, which is the baseline path the profile already publishes.
+
+What the pass does and does not show:
+- Shown: Claude Code authenticates with the environment secret on a GitHub-hosted runner, reads `./docs/**` under the scoped permissions, returns schema-valid output and changes nothing; the deterministic checks, the main-only environment and the no-artifact rule hold on a real run.
+- **Not shown: the root cause of the first failure.** What changed between the two runs is not fully recorded: the diagnostic was merged (PR #24), and the owner asked about `claude setup-token` on 2026-12-17, so the secret was probably re-created, but that is not stated in the repository. The first run predates the diagnostic, so its class was never read. A pass after a probable secret change is consistent with the leading hypothesis (an unusable secret value) but is not a reading of the old value; R5 stays open and the cause is recorded as not confirmed.
+- Not exercised on a runner: the diagnostic step itself (skipped), so `reason=missing`, symlink, oversized file and unwritable summary are verified by tests only (#20, #21).
+
+Acceptance of KAN-2 (owner's list, evidence file "AC status"): all items met; the owner closes KAN-2 with this record.
+
+### Deferred hardening and open risks (one list; nothing here blocks KAN-2)
+
+| ID | Item | Why it is deferred | Trigger to revisit |
+| --- | --- | --- | --- |
+| H1 | Required reviewer on the `ai-trace` environment (Q1) | Only control that stops another write-access collaborator from dispatching and spending the owner's subscription; owner's GitHub setting, solo pilot | before any collaborator gets write access, or before the Notion/Jira write slices |
+| H2 | CODEOWNERS and enforced code-owner review for the workflow, checker, diagnostic and guard (R4) | `main-protection` requires a PR but 0 approvals; the guard and the workflow can be weakened in one PR | same as H1 |
+| H3 | Supply chain of the action's install: `curl https://claude.ai/install.sh` piped to `bash` at a pinned CLI version and `bun install --production` | SHA-pinning the action does not pin transitive downloads | each upgrade of the action or CLI; consider a vendored or lockfile-checked install |
+| H4 | Organization-level `ACTIONS_STEP_DEBUG` (R2) | not visible from the repository | the first run's log shows no debug output (#22); re-check after any org settings change |
+| H5 | Diagnostic residuals from the security reviews: FIFO test cannot time out if `O_NONBLOCK` is removed; EACCES and file growth after `fstat` untested; symlinks in intermediate directories not covered (`RUNNER_TEMP` is runner-owned); capability guard is regex-based, so it stops accidents, not an adversary | low value for the threat model | any change to the diagnostic script |
+| H6 | Root cause of the first failure not confirmed (R5) | the secret value cannot be read and the first run predates the diagnostic | if it recurs: read the diagnostic class before touching flags |
+| H7 | Token handling: a personal `setup-token` subscription token in CI; usage counts against the owner's plan; unsuitable for a team | pilot scope | before any shared or company use: approved corporate authentication, budgets and rotation |
+| H8 | Third-party issue anthropics/claude-code-action#1720 was used only as a hypothesis source | it did not match the observed duration | none |
+| H9 | `actionlint` not installed; workflow YAML validated by the static test and by two real runs | no profile command | add when the profile lists one |
+| H10 | Jira status-category mismatch: in the `gm-engineering-lab` KAN workflow the `Done` status has the category "In Progress" and `Ready for QA` has the category "Done" | administrative nuance; the global Jira workflow is not changed (owner decision 2026-12-17). KAN-2 was moved to `Done` by name | if reports or automation rely on status categories |
+| H11 | **Resolved 2026-12-17.** The agent's Atlassian MCP server `atlassian` (local scope, project `gm-healthcare-hrm`, http, OAuth, no headers) pointed at the deprecated `https://mcp.atlassian.com/v1/mcp`. Atlassian's upgrade guide says that on 2027-03-01 existing v1 use switches automatically to v2 tools (it does not say v1 stops), and that Claude Code configs should be pointed at `https://mcp.atlassian.com/v2/mcp` with one re-authentication; v1 credentials do not carry over | Migrated by removing and re-adding the same server name and scope with the v2 URL (a copy of `~/.claude.json` kept with mode 600); OAuth redone by the owner via `/mcp`; the official `claude.ai Atlassian` connector was already on v2 and was not touched. Evidence #23 | none; the Atlassian V2 consent screen asks for broad per-product scopes (Jira, Confluence, Bitbucket and others, with write and delete) that the client cannot narrow; the smoke test is read-only |
+
 ## Checks
 
 | Check | Module | Command (from profile) | Mode | Runs in this slice |
@@ -104,7 +133,7 @@ Corrective change (smallest): the repository change is observability only: the f
 | Typecheck | harness | `npm --prefix evals run typecheck` | static | yes |
 | Static evals | harness | `npm --prefix evals run eval:static` (no model calls) | static | yes |
 | Docs links and IDs | docs | targeted `grep`; diff review | static | yes |
-| Workflow on a runner | — | `workflow_dispatch` on `main` after merge | manual | owed (see below) |
+| Workflow on a runner | — | `workflow_dispatch` on `main` after merge | manual | done: run 50026217475 passed (Follow-up 2, evidence #22) |
 
 ## Review routing
 
@@ -120,16 +149,16 @@ Corrective change (smallest): the repository change is observability only: the f
 
 | AC | Missing mode | Owner slice | Reason |
 | --- | --- | --- | --- |
-| KAN-2: Claude Code runs on a GitHub-hosted runner | manual (runner) | KAN-2 follow-up 1 | First run failed (see Follow-up 1). Next run: after this follow-up is merged and the owner has re-created the secret; a dispatch runs from `main` only |
+| none | — | — | The runner check is done (run 50026217475, evidence #22). Deferred hardening is listed in Follow-up 2, H1–H11 |
 
 ## Documentation and Notion impact
 
 - Technical docs updated: `docs/sdd-profile.md` (Paths row), root `INSIGHTS.md`. Approved snapshots, ADRs, contract, `docs/kickoff.md`, `ac-map.md`: not applicable (no behavior, contract or requirement change).
-- Notion impact: status update after merge (pilot feature: smoke result, action commit, run link); no change request.
+- Notion impact: AI-TRACE-01 playbook entry and the pilot feature card updated 2026-12-17 with the run link, merge commit and result; no change request.
 
 ## Risks and open questions
 
-- R1 (realized 2026-12-16) First real run can fail on something a local run cannot show: the runner's Claude Code is 2.1.345 and the OAuth token may have different model access than the local login. Mitigation: it is a smoke test with a clear step-level failure; model is a one-line change.
+- R1 (realized 2026-12-16; resolved 2026-12-17: the second run authenticated and passed) First real run can fail on something a local run cannot show: the runner's Claude Code is 2.1.345 and the OAuth token may have different model access than the local login. Mitigation: it is a smoke test with a clear step-level failure; model is a one-line change.
 - R2 A repository or organization `ACTIONS_STEP_DEBUG` setting makes the action print the full transcript (read from its source). Do not enable step debugging for this workflow. Today the repository has no Actions variables and no repository-level secrets (read with `gh api`); an organization-level setting is not visible from here. After the first runner run, read the job log and summary and record that they hold no tool results.
 - R3 The repository is public and anyone with write access can dispatch the workflow; the main-only guard, the environment policy and read-only tools bound the exposure, but token usage counts against the owner's subscription.
 - R4 The static guard and the workflow can be weakened in one PR; the repository has no CODEOWNERS. `main` requires a PR but no approval (0). Owner's decision whether to add code-owner review for these three files.

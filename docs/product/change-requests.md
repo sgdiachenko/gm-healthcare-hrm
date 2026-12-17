@@ -28,6 +28,7 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 | CR-004 | Shift planning: shift templates and required staff per day | new FR, BR-002 | Draft | - |
 | CR-005 | Session time limits and a warning before the session ends | FR-007, AC-018 (session); new AC | Draft | - |
 | CR-006 | Remove a confirmed assignment | FR-008, BR-013, AC-023–029; product scope item 5 and Assignment policy | Approved 2026-12-14; implementation pending | v0.2.4 |
+| CR-007 | Delete an employee (discovery draft) | none assigned (no FR, BR or AC until the owner approves a behavior) | Draft | - |
 
 ## Entries
 
@@ -105,3 +106,13 @@ Lifecycle: Draft → Review → Approved (new baseline) → Implementation → V
 - Decision: scope and exact FR-008, BR-013 and AC-023–029 wording approved by the product owner on 2026-12-14 in the project conversation. New Git snapshot v0.2.4 prepared; implementation and verification pending.
 - Notion page and revision: private page "CR-006 — Remove a confirmed assignment" (https://app.notion.com/p/431f4f9ac80e8100bcaaf32bb5318907), created 2026-12-09 and marked scope approved 2026-12-14.
 - New snapshot: `docs/product/v0.2.4/` · Spec: pending in Claude Code
+
+### CR-007 — Delete an employee (discovery draft)
+- Author / role: Product owner's request of 2026-12-17, drafted with Claude as the draft-requirements pilot of AI-TRACE-01 and a candidate real feature.
+- Reason: the employee directory cannot take a person out of the system; rosters change and a directory that only grows is not realistic. Discovery only.
+- Current behavior (approved IDs and text): feature specification v0.2.4: "Employee directory is read-only for this slice … no employee-management CRUD"; FR-001 views synthetic employees; the contract has no employee write operation; assignments are insert-only (SPEC-01) and CR-006 (approved, implementation pending) adds removal with an auditable history.
+- Proposed behavior: none. Open questions are recorded in the Notion page: delete versus deactivate versus archive, future and historical assignments, insert-only history, audit trail, privacy, retention, authorization, impact preview, explicit confirmation, concurrency, reversibility. GDPR and German law questions need separate research; no legal conclusion is drawn.
+- Impacted FR / BR / AC and contract operations: to be verified in a repository impact map after the owner decides (candidates: FR-001, FR-008, BR-013, AC-027, SPEC-01, SPEC-04, optimization proposals). No ID is assigned.
+- Decision: pending
+- Notion page and revision: https://app.notion.com/p/439f4f9ac80e81b095bcee460ad130e7 (Draft, created 2026-12-17); the revision is pinned when AI-TRACE-02 reads it
+- New snapshot: none · Spec / PR / test evidence: none; no implementation is authorized
