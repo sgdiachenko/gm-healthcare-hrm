@@ -1,6 +1,6 @@
 # Plan: AI-TRACE-02 — read-only Notion requirements integration and deterministic verification (pilots: CR-006 Assignment Removal, CR-007 Delete Employee)
 
-Slug: `2026-12-17-ai-trace-notion-read` · Type: design (CI and harness; no product code) · Status: **plan approved by the owner 2026-12-17; S0 done 2026-12-17; S2 (the access probe) implemented with the bot id pinned in PR #26, not yet run on a runner; S3 and S4 not started** · Jira: KAN-3 (child of KAN-1) · Draft CR: CR-007 in Notion
+Slug: `2026-12-17-ai-trace-notion-read` · Type: design (CI and harness; no product code) · Status: **plan approved by the owner 2026-12-17; S0 done 2026-12-17; S2 (the access probe) **verified 2026-12-17** (PR #26 merged `810cc4a`, hosted run 50039796982 passed); S3 planned below and waits for the owner's approval; S3 and S4 not started** · Jira: KAN-3 (child of KAN-1) · Draft CR: CR-007 in Notion
 Baseline: the folder in the "Approved baseline" row of `docs/sdd-profile.md` (the verifier reads it; this slice does not change it) · API design sections: n/a
 
 Sources: Jira KAN-1 (epic), KAN-2 (Done); Notion "AI-TRACE-01 — Implementation Playbook & Delivery Log" (sections 8, 11-13), "AI Enablement & Developer Experience" (AI-BROWNFIELD-01), CR-006 page; `docs/plans/2026-12-16-ai-trace-ci-smoke.md` (D1-D11, H1-H9); `docs/harness/delivery.md` Phase 4 and 6; `docs/plans/ac-map.md`; `docs/product/change-requests.md`.
@@ -10,8 +10,8 @@ Sources: Jira KAN-1 (epic), KAN-2 (Done); Notion "AI-TRACE-01 — Implementation
 | Piece | State |
 | --- | --- |
 | Hosted Claude Code smoke, environment `ai-trace` (main only), no-artifact rule, failure-only diagnostic | done, run 50026217475 passed |
-| Secret `NOTION_API_TOKEN` in `ai-trace` | exists by name (owner's screenshot, `gh api` metadata); **value never used, no Notion API call has ever been made** |
-| Notion Reader integration "GM HWM — AI-TRACE Reader" | created per the playbook; connected to the Feature Specification v0.2 page only; access to the CR-006 page not verified |
+| Secret `NOTION_API_TOKEN` in `ai-trace` | exists; authenticated from a hosted runner in run 50039796982 (S2 verified); its value was never read by the agent |
+| Notion Reader integration "GM HWM — AI-TRACE Reader" | Read content only; page access for Feature Specification v0.2, CR-006 and CR-007; S2 read the metadata of all three from a runner and matched the pinned bot id. Absence of access to anything else is **not** independently verified (see S2 result) |
 | Independent verification | local only: `plan-verifier` agent, `docs/plans/ac-map.md`, `eval:static`; no hosted verifier, no Notion-to-Git comparison |
 | Evidence report | none; per-slice `*.evidence.md` and `*.verification.md` are hand-assembled |
 | **Delete Employee as a requirement** | **does not exist as an approved requirement** (owner-approved draft CR-007 created 2026-12-17, discovery only): no FR/BR/AC in v0.2.4, no contract operation (`/departments/{id}/employees` is `GET` only), no code, no Feature Board card, no CR. v0.2.4 states "employee directory is read-only" and "no employee-management CRUD" for the original slice. The Notion harness page (AI-BROWNFIELD-01) says to start with it "only if compatible with current work" and "do not assume deletion semantics" |
@@ -67,7 +67,7 @@ Minimal permissions, no token value is ever read, pasted or printed.
 - done: the questions cover delete versus deactivate versus archive, future and historical assignments, insert-only history, audit trail, privacy, retention, authorization, impact preview, explicit confirmation, concurrency and reversibility; GDPR and German-law questions are marked as needing separate research, with no legal conclusion; the page says it does not change the approved baseline or authorize implementation.
 - evidence: manual (the page); the owner decides the answers
 
-### S2 — Notion access probe (refined by the owner 2026-12-17; implemented, not yet run on a runner)
+### S2 — Notion access probe (refined by the owner 2026-12-17; **verified 2026-12-17**)
 - files: `evals/scripts/ai-trace-notion-read.mjs`, `.github/workflows/ai-trace-notion-probe.yml`, `evals/src/ai-trace-notion-probe.test.ts`, `.github/workflows/harness-static.yml` (trigger path), `docs/sdd-profile.md` row
 - goal: confirm authentication, the integration's identity, page-level access and safe execution of Notion API requests on a GitHub-hosted runner. Nothing about content.
 - scope (owner's refinement): `GET /v1/pages/{id}` for exactly three pages (Feature Specification v0.2, CR-006, CR-007) and `GET /v1/users/me` for the bot identity. **No blocks, no pagination, no content normalization, no hashing, no semantic analysis**; a hash of metadata is not content integrity, the content hash arrives in S3.
@@ -78,23 +78,93 @@ Minimal permissions, no token value is ever read, pasted or printed.
 - done-when: unit and static tests pass; canary leak tests, a capability guard and targeted mutation checks (evidence file) prove the guarantees; independent `security-reviewer`; then, after the owner merges, one manual dispatch on `main` and a full log review (S5-style).
 - evidence: unit + mutation (static); manual (runner) owed until the dispatch
 
-### S3 — Verifier and report
-- files: `evals/scripts/ai-trace-verify.mjs`, `ai-trace-report.mjs`, tests
-- covers: D5, D6
-- done-when: matrix tests for every class; seeded negatives on an **isolated synthetic fixture directory** (stale hash, draft, missing mapping, ID absent from the baseline, row in a stale folder), never by editing an approved file; the baseline folder is read from the profile row, never hard-coded; summary text passes an allowlist guard like `formatLine`.
-- evidence: unit + mutation
+### S2 result (verified 2026-12-17)
+- Run `https://github.com/sgdiachenko/gm-healthcare-hrm/actions/runs/50039796982`: manual dispatch on `main`, merge commit `810cc4a3f7d71b25f4fcda4bca7f8f86c24d5c5c` (PR #26), fixed environment `ai-trace`, no inputs; job success, 7 steps successful, 0 artifacts. The probe printed `page=feature-spec-v0.2 http=200`, `page=cr-006 http=200`, `page=cr-007 http=200`, `identity=match http=200` and `result=ok pages_ok=3 pages=3 identity=match`; `NOTION_API_TOKEN` is masked. The owner cross-checked it independently through a GitHub connector.
+- Full log reviewed for leaks (evidence #10): 0 matches for token patterns, no bot id, no name, workspace, title, property or page text; the only Notion-derived values are the three page ids (already public in Git), status codes, three timestamps and the identity word. The job summary could **not** be read independently: the API exposes no job summary (check-run output and annotations are empty), so it is covered by the same validated values and tests, and the owner can look at the Summary tab once.
+- What it proves: the token authenticates from a GitHub-hosted runner; the Reader can read the metadata of the three agreed pages; `users/me` works with Read content only and returns the pinned bot; the log carries nothing but allowlisted values.
+- What it does **not** prove: that the integration has no access to other resources. The probe only asked for the three named pages and never tried another one. The authoritative scope is the integration's Access list in Notion (checked by the owner on 2026-12-17); an independent spot check is proposed in S3 as a negative control (Q17).
+- Observation O1: the probe reported `last_edited_time` 2026-12-17T10:26Z for CR-006 and CR-007 and 2026-12-15 for the Feature Specification page. The CR-006 text I read on 2026-12-17 matches the text of 2026-12-14, so the new timestamp most likely comes from connecting the integration in S0 (hypothesis from three data points, not proven). `last_edited_time` is therefore **not** a drift signal; S3 uses a content hash.
+- Open and unchanged: R9 (archived pages, decided in S3), R10 (public `last_edited_time`, accepted for the pilot), H1 and H2 (reviewer on `ai-trace`, CODEOWNERS), hosted run of the diagnostic-style paths (timeouts, 429) is covered by unit tests only.
 
-### S4 — Workflow
-- files: `.github/workflows/ai-trace-requirements.yml`
-- done-when: `workflow_dispatch` only, `main` only, `environment: ai-trace`, `contents: read`, SHA-pinned actions, only `NOTION_API_TOKEN`, no `continue-on-error`, no artifact, no Claude step; static guard as for the smoke workflow; failure leaves the job red and prints the class only.
-- evidence: static
+### S3 — Notion content reader and deterministic requirements verifier (PROPOSED 2026-12-17; not approved; nothing implemented)
 
-### S5 — First hosted run and log review
-- runbook as KAN-2: first re-read PR #22, the AC map, the baseline row and the CR-006 Notion status (they may have changed), then dispatch on `main` after merge, read the whole log, check for token patterns and Notion text, record run URL and merge SHA. First run is allowed to end in `SOURCE_UNREACHABLE`; that is a real result to record, and the class says whether it is a connection (403/404) or a token (401) problem.
-- evidence: manual (runner)
+**Goal.** The smallest path to a first business-facing Verification Report: read the *approved statement* of CR-006 from Notion, prove it is unchanged against a pin in Git, combine it with the approval status, the AC map and the recorded evidence modes, and report CR-007 honestly as "no approved requirement, N open questions". No Claude token, no LLM, no new Notion permission, no private text in any public log.
 
-### S6 — Independent review and close
-- `plan-verifier` (rows: AC-023-029 as reported subject, plan steps), `security-reviewer` (third-party host, token handling, log content), `pr-self-review`; docs: plan, evidence, `INSIGHTS.md`, profile row; Notion playbook entry; Jira KAN-3 comment and transition. Hosted diagnostics for the new job reuse the KAN-2 rule: classes and numbers only.
+**State re-read on 2026-12-17 after the S2 run** (not from the earlier snapshot): `origin/main` `810cc4a`; PR #22 **OPEN**, not draft, head `9379f48`, `contract`, `core-api`, `static` and `web` SUCCESS, last updated 2026-12-16; "Approved baseline" row `docs/product/v0.2.4/`; AC-023 to AC-029 all `not started` in `docs/plans/ac-map.md`; CR register in Git: CR-006 "Approved 2026-12-14; implementation pending", CR-007 "Draft"; the Notion text of CR-006 is the approved text of 2026-12-14 (status line, Reason, Current behavior, Approved behavior, Technical decisions, Research note, Impact); CR-007 is Draft with 15 numbered open questions. These values change when PR #22 merges, so every run re-reads them from `main` and the report never queries PR state (that would need a wider token permission).
+
+**Five separate dimensions** (the report never collapses them into one word):
+
+| Dimension | Values | Comes from |
+| --- | --- | --- |
+| Source integrity | `SOURCE_MATCH`, `SOURCE_CHANGED`, `SOURCE_NOT_PINNED`, `SOURCE_ARCHIVED`, `SOURCE_UNSUPPORTED` | hash of the approved statement in Notion against the pin in Git |
+| Approval status | `APPROVED`, `DRAFT`, `UNKNOWN`, `CONFLICT` | the leading `Status:` keyword of the Notion page, cross-checked with the CR register in Git |
+| Implementation status (per AC) | `NOT_STARTED`, `PARTIAL`, `MET_RECORDED`, `NOT_MAPPED`, `ID_NOT_IN_BASELINE` | `docs/plans/ac-map.md` on `main`, IDs from the baseline folder named in the profile |
+| Evidence mode (per AC) | required (U, M, L) against reached | the AC map columns |
+| Verification verdict | `NO_APPROVED_REQUIREMENT`, `SOURCE_NOT_VERIFIED`, then per AC the implementation status or `EVIDENCE_INCONSISTENT` | derived by the rules below |
+
+Execution status is separate again: the job is red only when the run itself could not complete (a page unreachable, 429 not recovered, a malformed or oversized response, a timeout, an identity that does not match). Any business verdict, including drift and "no approved requirement", leaves the job green and is shown in the report. Whether some verdict should ever block a merge is a later gate slice.
+
+**Verdict rules (first match wins, deterministic).**
+1. Approval is not `APPROVED` → `NO_APPROVED_REQUIREMENT` (CR-007 today). A pin is not accepted for a Draft.
+2. Source integrity is not `SOURCE_MATCH` → `SOURCE_NOT_VERIFIED`, naming the integrity value.
+3. Per AC: not in the baseline → `ID_NOT_IN_BASELINE`; no AC-map row → `NOT_MAPPED`; `not started` → `NOT_STARTED`; `partial` → `PARTIAL` with the owed mode; `met` with mode reached at least the required mode → `MET_RECORDED`; `met` with a lower mode reached → `EVIDENCE_INCONSISTENT`.
+4. The vocabulary has **no PASS**. `MET_RECORDED` means the AC map and its evidence file record it; the hosted job does not re-run product tests (they need PostgreSQL and a browser), so a merge is not verification, an existing test is not a passing test, and mock evidence is not api-live evidence. The hosted runner reaches `static` mode only.
+
+**What part of the Notion requirements is hashed and compared.** Only the blocks under the heading **"Approved behavior"** of the CR page (the normative business statement), up to the next heading of the same or a higher level. Not hashed: the title, page properties, the `Status:` paragraph (parsed separately, keyword only), Reason, Current behavior, Technical decisions, Research note, Impact. Reason: the hash must move when the approved intent moves and stay still when context is edited. The AC rows stay in Git (`docs/product/v0.2.4/`, stable IDs AC-023 to AC-029) and remain the engineering truth: the hash proves that the Notion statement is the one the owner pinned, **not** that the AC rows match its prose; that reconciliation stays a human step (R3). The Feature Specification v0.2 page is not read beyond its S2 access check: it is stale against v0.2.4 by design and is out of scope.
+
+**Normalization v1** (versioned, deterministic, documented in the script header and pinned as `norm=v1`): supported blocks `paragraph`, `heading_1/2/3`, `bulleted_list_item`, `numbered_list_item`, `quote`, `callout`; text is the concatenation of each block's `plain_text` pieces (annotations, colors, links, block ids and timestamps are ignored, so formatting or re-segmenting does not change the hash); Unicode NFC; non-breaking and zero-width spaces mapped or removed; whitespace runs collapsed; one line per block with a type prefix (`#`, `##`, `###`, `-`, `1.`); nested items indented two spaces per level; lines joined with `\n`; SHA-256 of the UTF-8 bytes. Any other block type inside the section (table, toggle, code, embed, synced block, child page or database, unsupported) gives `SOURCE_UNSUPPORTED` with the fixed type word, and the reader never follows a child page or database. A rule change bumps `norm=` and needs a new pin.
+
+**Bounded block reading.** `GET /v1/blocks/{id}/children` with `page_size=100`; pagination follows `next_cursor` for at most 5 pages (500 blocks) per page; nesting depth at most 3 and only for list items; at most 30 requests per run; at least 350 ms between requests (Notion allows about 3 per second on average); one retry on 429 honoring `Retry-After` capped at 10 s, otherwise an execution failure; 120 s overall timeout; the S2 limits stay (pinned `Notion-Version`, 10 s per request, 1 MiB per response, `redirect: "error"`, error bodies never read). A cursor or a block id that came from Notion is validated (cursor `^[A-Za-z0-9_=-]{1,200}$`, id a lowercase UUID) and used only inside the path or query of the fixed origin, so Notion data cannot choose a host or a path outside `/v1/blocks/{uuid}/children` and `/v1/pages/{uuid}`.
+
+**Archived and trashed pages (R9, proposed rule).** A page object with `archived: true` or `in_trash: true` gives `SOURCE_ARCHIVED`: no blocks are read, approval is `UNKNOWN`, the verdict is `SOURCE_NOT_VERIFIED`, and it can never match. A 404 or 403 on a block request after a 200 on the page is an execution failure, not a verdict. S3 checks on the first hosted run that the pinned `Notion-Version` 2022-06-28 returns these fields (R8).
+
+**Approval status rule.** The first block's text must start with `Status:`; the next word, case-insensitively, `Approved` → `APPROVED`, `Draft` → `DRAFT`, anything else → `UNKNOWN`. It is compared with the CR register row in Git (`Approved…` or `Verified…` against `Draft`); a disagreement is `CONFLICT` and is never read as approved. Nothing else from that paragraph is used or printed. The structured `Status` property of the CR register in Notion would be cleaner but needs the Reader connected to another page, which is a wider permission and is not proposed.
+
+**Pin (human in the loop, trust on first use).** Machine-readable line in the existing CR entry of `docs/product/change-requests.md`, next to the "Notion page and revision" field: `- Notion pin: page=<uuid> section="Approved behavior" norm=v1 sha256_16=<16 hex> pinned=<date> by=<role>`. The first hosted run prints `SOURCE_NOT_PINNED` and the first 16 hex characters of the section hash (a hash of a long private statement; a section shorter than 200 normalized characters is refused so a short text cannot be guessed from its hash). The owner reads the section in Notion, confirms it is the approved text, and a docs-only PR adds the pin. The next run shows `SOURCE_MATCH`. The first pin is only as trustworthy as that human check (R16).
+
+**Report (job summary, public repository).** One block per CR with the five dimensions as a table, a fixed-phrase "next step" and a short legend: for CR-006 the AC IDs with `NOT_STARTED` and required mode; for CR-007 `NO_APPROVED_REQUIREMENT`, "Human decision required" and the count of open questions (the number of numbered items under the heading that starts with "Open questions"; no text). Allowed values only: CR and AC IDs (public in Git), fixed words, numbers, the 16-hex prefix, the evidence file path. No Notion prose, titles, mentions, comments or error bodies. Publishing the report to Notion needs a separately scoped write integration and H1 first, so it is not in this slice.
+
+**Reuse, not a parallel system.** The probe in `evals/scripts/ai-trace-notion-read.mjs` grows into the reader (same fixed origin, same hardening, same output guard); the verifier and the report renderer are one pure module `evals/scripts/ai-trace-verify.mjs` over text inputs (profile row, baseline folder, AC map, CR register, reader result); the pin lives in the existing CR entry; evidence stays in `ac-map.md` and the per-slice evidence files; the workflow reuses the KAN-2 and S2 pattern. The guard test of S2 ("no blocks, no pagination, no hashing, no `crypto`") is **replaced deliberately** by an allowlist for exactly: `GET /v1/pages/{uuid}`, `GET /v1/users/me`, `GET /v1/blocks/{uuid}/children?page_size=100[&start_cursor=…]`, `createHash("sha256")`, `String.prototype.normalize("NFC")`, reading the repository files named above, and the bounds. Everything else stays forbidden.
+
+**Acceptance criteria (S3 and S4; KAN-3 AC1 to AC9 remain the umbrella).**
+- S3-AC1 The reader fetches blocks only for the named pages, with all bounds above, pagination, validated cursors and ids, and no recursion into child pages or databases.
+- S3-AC2 Normalization v1 is deterministic and covered by golden fixtures: formatting, re-segmenting and whitespace changes keep the hash; a one-word change moves it; an unsupported block gives `SOURCE_UNSUPPORTED`.
+- S3-AC3 Only the "Approved behavior" section is hashed; the pin is read from the CR entry; an unpinned CR is `SOURCE_NOT_PINNED`; a Draft can never be pinned.
+- S3-AC4 `archived` and `in_trash` give `SOURCE_ARCHIVED` and never match.
+- S3-AC5 Approval comes from the fixed keyword and the Git register; a disagreement is `CONFLICT`; CR-007 is `NO_APPROVED_REQUIREMENT`.
+- S3-AC6 The verifier reports the five dimensions separately; the vocabulary has no PASS; `MET_RECORDED` needs recorded evidence at the required mode; seeded negatives (stale hash, draft, missing mapping, ID absent from the baseline, row in a stale folder, archived, unsupported block, conflict) run on an isolated synthetic fixture directory and never edit an approved file.
+- S3-AC7 The report goes to the job summary with allowlisted values only; canary tests plant text in every Notion block field, mention, rich-text annotation and error body and prove nothing reaches output; an unsafe row is replaced by fixed words.
+- S3-AC8 The S2 constraints hold (minimal permissions, one secret in one step, fixed origin, no redirects, no artifacts, no Claude token, pinned actions, fixed `environment: ai-trace`, main only); the capability guard is updated by the allowlist above; targeted mutation checks cover each new guard; independent `security-reviewer` and `plan-verifier`; `pr-self-review`.
+- S4-AC1 Hosted run 1: CR-006 `SOURCE_NOT_PINNED` with the hash prefix and `NOT_STARTED` for AC-023 to AC-029; CR-007 `NO_APPROVED_REQUIREMENT` with the open-question count. Hosted run 2 after the pin: CR-006 `SOURCE_MATCH`. Full log and summary read for leaks. Optional negative control (Q17).
+
+**Minimal path to the first business-facing report.**
+1. PR-S3 (reader extension, normalization, hash, verifier, report renderer; pure code with fixtures and tests; no workflow change). Review, merge.
+2. PR-S4 (`.github/workflows/ai-trace-requirements.yml`, CLI wiring, docs). Review, merge. Hosted run 1 produces the first report: CR-007 complete and honest, CR-006 `SOURCE_NOT_PINNED` with the hash prefix and the AC table.
+3. Docs-only pin PR after the owner confirms the Notion text. Hosted run 2 produces the first complete report. After PR #22 merges and the AC map moves, the same report changes: that is the live requirements-to-implementation demonstration.
+S3 and S4 could be one PR to save a round trip, at the price of a larger security review (Q15).
+
+**Optional negative control (Q17).** One further `GET /v1/pages/{uuid}` for a page the owner knows is **not** shared with the Reader (for example a parent page), expecting `404`; a `200` would be reported as an execution failure ("access wider than agreed"). It is a spot check, not proof that nothing else is reachable; the Access list in Notion stays the authority.
+
+**Questions for the owner (answers needed before S3 starts).**
+- Q8 Pin length: 16 hex characters (64 bits) instead of the 12 of D3? Recommended.
+- Q9 Approval status from the leading `Status:` keyword plus the Git register (recommended), or connect the Reader to the Notion CR register row (wider access, not recommended)?
+- Q10 Hash only the "Approved behavior" section of CR-006 (recommended), or also "Current behavior"?
+- Q11 Archived and trashed pages: `SOURCE_ARCHIVED`, never a match, approval `UNKNOWN`. Confirm?
+- Q12 Job exit: red only for execution failures; business verdicts never fail the job in this slice. Confirm?
+- Q13 Keep `Notion-Version` 2022-06-28 for blocks, and verify the `archived` / `in_trash` fields on the first hosted run?
+- Q14 Report location: job summary only for now; Notion publication in a later slice with its own write integration and H1. Confirm?
+- Q15 One PR for S3 and S4, or two (recommended: two)?
+- Q16 Private requirement text will be processed in memory on a GitHub-hosted runner of a public repository, never stored or printed. Acceptable for this synthetic pilot?
+- Q17 Add the negative control, and which page is known to be unshared?
+
+### S4 — Workflow and wiring (not started)
+- files: `.github/workflows/ai-trace-requirements.yml` (new), CLI wiring in the reader, `harness-static.yml` trigger path, profile row; done-when: `workflow_dispatch` only, no inputs, `main` only, fixed `environment: ai-trace`, `contents: read`, checkout of `/docs/` and `/evals/scripts/` only, SHA-pinned actions, only `NOTION_API_TOKEN`, no `continue-on-error`, no artifact, no Claude step; static guard as for S2; failure leaves the job red and prints the class only; evidence: static.
+
+### S5 — Hosted runs and log review (not started)
+- re-read PR #22, the AC map, the baseline row and the CR status first; dispatch on `main` after merge (run 1, then run 2 after the pin); read the whole log and the summary; record run URLs and merge SHAs; stop on exposure and rotate the secret. evidence: manual (runner).
+
+### S6 — Independent review and close (not started)
+- `plan-verifier` (rows AC-023 to AC-029 as reported subject, plan steps), `security-reviewer`, `pr-self-review`; docs: plan, evidence, `INSIGHTS.md`, profile row; Notion playbook entry; Jira KAN-3 comment and transition (KAN-3 closes only when its AC1 to AC9 are met).
 
 ## Checks
 
@@ -118,7 +188,7 @@ Minimal permissions, no token value is ever read, pasted or printed.
 
 | AC | Missing mode | Owner slice | Reason |
 | --- | --- | --- | --- |
-| Notion API read on a runner | manual (runner) | S5 | never performed; the playbook marks it unverified |
+| Notion API read on a runner | manual (runner) | S2 | done: run 50039796982 (metadata of three pages, bot identity); blocks and content are owed to S5 |
 | Delete Employee against an approved requirement | all | slice after this one | needs an approved CR, snapshot, spec and implementation first |
 
 ## Documentation and Notion impact
@@ -142,3 +212,14 @@ Minimal permissions, no token value is ever read, pasted or printed.
 - R8 The pinned `Notion-Version` 2022-06-28 is an older stable version; the probe reads only `object`, `id` and `last_edited_time`, which it shares with newer versions. S3 re-checks the choice before it reads content.
 - R9 A page in the Notion trash or archive may still answer 200 (`archived` / `in_trash`); the probe only proves access and does not report that state (it is outside the owner's output allowlist). S3 decides how an archived source is reported before it pins a page.
 - R10 The job summary and log are public in this repository: they show the three page ids (already public in Git) and the `last_edited_time` of private pages, an accepted owner requirement. The environment selector input was removed (owner decision 2026-12-17): the environment is fixed (`environment: ai-trace`). R10 itself (the public `last_edited_time`) is accepted for the pilot; R9 (archived pages) stays for S3; H1 and H2 stay open.
+- R11 Normalization drift: Notion may split or merge rich-text segments or change block types when the owner edits; the hash could move without a change of meaning (a false alarm) or fail to move (a missed change inside an unsupported block). Mitigation: `plain_text` concatenation, golden fixtures, `SOURCE_UNSUPPORTED` for anything not understood, a versioned rule.
+- R12 `last_edited_time` is not a drift signal (O1); the content hash is.
+- R13 A hash prefix in a public log or in Git could confirm a guess for a short text; a section under 200 normalized characters is refused for pinning.
+- R14 Notion rate limits (about 3 requests per second on average): the reader spaces requests, retries a 429 once, and fails the run otherwise.
+- R15 Notion data now feeds URLs (cursors, block ids): both are validated and confined to the fixed origin and two path shapes.
+- R16 The first pin is trust on first use: it is as good as the owner's reading of the Notion text.
+- R17 `MET_RECORDED` is a recorded verdict, not a re-run; the hosted runner reaches `static` mode only.
+- R18 The report does not know PR #22's state (no extra token permission); it will change when the AC map on `main` changes.
+- R19 The hash proves the Notion statement is unchanged; it does not prove the Git AC rows match its prose (R3).
+- R20 Private requirement text passes through a hosted runner's memory (Q16).
+- R21 The S2 result does not prove that the integration cannot reach other resources; the Access list is the authority, a negative control is a spot check (Q17).
