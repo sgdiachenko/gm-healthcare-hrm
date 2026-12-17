@@ -257,6 +257,18 @@ describe("targeted: idempotency across runs, closed without merge, shared concur
   });
 });
 
+describe("evidence links point at the reviewed head while in review and at the merge commit once merged", () => {
+  const links = (r: any) => (JSON.stringify(rep.renderBlock(r).block).match(/https:\/\/github\.com\/[^"]+\/blob\/[0-9a-f]{40}\//g) ?? []).map((l) => l.match(/blob\/([0-9a-f]{40})/)![1]);
+  test("an open pull request is linked at its head even when GitHub reports a provisional merge commit", () => {
+    const l = links(build({ pr: { number: 22, state: "IN_REVIEW", headSha: H, mergeSha: M } }));
+    expect(l.length).toBe(2);
+    expect(new Set(l)).toEqual(new Set([H]));
+  });
+  test("a merged pull request is linked at the actual merge commit", () => {
+    expect(new Set(links(build({ pr: MERGED_PR })))).toEqual(new Set([M]));
+  });
+});
+
 describe("the pull request is found by its head commit when the event carries none", () => {
   const pull = (o: any = {}) => ({ number: 22, head: { sha: H, repo: { full_name: "sgdiachenko/gm-healthcare-hrm" } }, base: { ref: "main" }, ...o });
   const empty = (o: PrOptions = {}) => collect(o, { prNumber: "" });
