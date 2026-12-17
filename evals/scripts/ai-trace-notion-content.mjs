@@ -28,10 +28,12 @@ export const LIMITS = {
 };
 
 /**
- * The page used as a negative access control: a page that exists and is NOT shared with the
- * Reader. Empty until the owner confirms its UUID; an empty value fails the run closed.
+ * The page used as a negative access control: CR-005, an existing sibling page that is NOT shared
+ * with the Reader, confirmed by the owner on 2026-12-17 (an identifier, not a credential; the
+ * owner checks in Notion that it exists and has no direct or inherited Reader access). An empty
+ * value would fail the run closed. A 404 is expected; a 200 means access wider than agreed.
  */
-export const NEGATIVE_CONTROL_PAGE_ID = "";
+export const NEGATIVE_CONTROL_PAGE_ID = "431f4f9a-c80e-8140-8854-c861dfa3e53e";
 
 const TOKEN = /^[A-Za-z0-9_.-]{20,300}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -1038,9 +1038,15 @@ describe("capability guard: separate rules for the metadata-only probe and the c
     expect(src).not.toMatch(/\/children|blocks|start_cursor|next_cursor|page_size|createHash|node:crypto|\.normalize\(/);
     expect(Object.keys(probe).sort()).toEqual(["EXPECTED_BOT_USER_ID", "MAX_BYTES", "NOTION_ORIGIN", "NOTION_VERSION", "PAGES", "STATUSES", "TIMEOUT_MS", "formatLine", "probe", "probeIdentity", "probePage"]);
   });
-  test("regression: no workflow runs an S3 module yet (S4 adds the workflow with its own guard), and the probe workflow runs only the probe", () => {
-    const workflows = readdirSync(join(REPO_ROOT, ".github/workflows")).map((f) => readSrc(`.github/workflows/${f}`));
-    for (const w of workflows) expect(w).not.toMatch(/ai-trace-(normalize|notion-content|verify|requirements)/);
+  test("regression: only the requirements workflow runs an S3 module, and only through the live entry; the probe workflow runs only the probe", () => {
+    for (const f of readdirSync(join(REPO_ROOT, ".github/workflows"))) {
+      const text = readSrc(`.github/workflows/${f}`);
+      if (f === "ai-trace-requirements.yml") {
+        expect(text.match(/ai-trace-[a-z-]+\.mjs/g)).toEqual(["ai-trace-requirements-live.mjs"]);
+      } else {
+        expect(text, f).not.toMatch(/ai-trace-(normalize|notion-content|verify|requirements|requirements-live)\.mjs/); // a trigger path to the workflow file itself is not a run of a module
+      }
+    }
     const probeWorkflow = readSrc(".github/workflows/ai-trace-notion-probe.yml");
     expect(probeWorkflow).toContain("ai-trace-notion-read.mjs");
     expect(probeWorkflow).not.toMatch(/--fixtures|requirements/);

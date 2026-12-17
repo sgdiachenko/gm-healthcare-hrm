@@ -144,3 +144,29 @@ Independent `security-reviewer` (static read; no CRITICAL; safe to commit as fix
 
 - 2026-12-17 owner answered Q8 to Q17 and the architecture review (F1 to F5); the plan's S3 decision log was written; S3 was implemented locally in fixture mode on a new branch from `main` `2511a52`; 337 tests; mutation results above; nothing committed, pushed or merged; PR #22 untouched.
 
+## S4 evidence (PR-S4, branch `feature/KAN-3-s4-requirements-workflow` from `main` `f9cb01f`; no hosted run yet)
+
+| # | Command | Exit | Mode | Notes |
+| --- | --- | --- | --- | --- |
+| S4-1 | `npm --prefix evals run typecheck`; `npm --prefix evals run eval:static` | 0 | static | 363 tests (348 before; 15 new in `ai-trace-requirements-live.test.ts`; one S3 regression test rewritten to allow only the requirements workflow and only through the live entry) |
+| S4-2 | 12 targeted mutations on the workflow and the live entry (main-only condition, persisted credentials, extra checkout path, selectable environment, `continue-on-error`, write permission, second secret, `npm ci`, control id from the environment, exit code ignoring the outputs, a stack printed, wrong mode) | 1 each | static | 12 of 12 killed |
+| S4-3 | independent `security-reviewer` on the workflow and the live entry | | static read | see findings below |
+
+Owed (not proven by S4): the hosted run and its log and summary review (S5), the control page 404, the presence of `archived` and `in_trash`, real response shapes, the first pin. Owner prerequisites are unchanged and open: control page UUID, data classification, H1 required reviewer, token and scope, dispatch permission.
+
+### S4 follow-up (owner, 2026-12-17, same PR)
+
+The control UUID was set to the owner-confirmed CR-005, and a missing or unwritable job summary became an execution failure with a fixed code. 367 static tests; 6 targeted mutations (constant emptied, constant equal to a probe page, missing summary ignored, write error ignored, verdicts kept on a failed delivery, earlier failure overwritten), all killed. The architecture review, the full mutation suite and the retrospective were not repeated by the owner's instruction.
+
+### S4 review findings
+
+Independent `security-reviewer` (static read, S4 only): 0 CRITICAL, 0 WARNING, safe to commit and open a PR. It could not run commands or check hashes.
+
+| F# | Sev | Summary | Status |
+| --- | --- | --- | --- |
+| S4-F1 | SUGGESTION | A failure at module load (before `main`) prints Node's default stack with file paths only; the token is read inside `main` | accepted: no secret or Notion data is in scope at that point |
+| S4-F2 | SUGGESTION | After the owner pins `NEGATIVE_CONTROL_PAGE_ID` the live test only checks the UUID format; the 200 and 404 control behavior stays covered by the S3 run tests (`a 200 on the control page ...`) | accepted: no new test (usage); the control logic is the same code |
+| S4-F3 | SUGGESTION | The sparse checkout takes all of `docs/product/`; an unrelated file there could only make baseline parsing fail closed | accepted |
+| S4-F4 | NOTE | The main-only lock rests on the `if:` plus the environment deployment branch policy and, later, H1; an `if:`-skipped job never requests the environment | known: H1 stays an owner prerequisite |
+| S4-F5 | NOTE | No test forces an exception inside `main` to prove the fixed word (only a source assertion) | accepted |
+

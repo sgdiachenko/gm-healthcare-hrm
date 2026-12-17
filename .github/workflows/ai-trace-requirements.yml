@@ -1,0 +1,56 @@
+name: ai-trace-requirements
+
+# KAN-3 / AI-TRACE-02, step S4: run the deterministic requirements verifier against the real
+# synthetic CR-006 and CR-007 pages in Notion and publish the Verification Report in the job
+# summary. Read-only Notion access (the Reader integration), no Claude token, no model call, no
+# Notion or Jira write, no artifact. The report separates the execution status of the run from the
+# verification verdict of each CR; no verdict fails the job (Observation Mode). Plan:
+# docs/plans/2026-12-17-ai-trace-notion-read.md (S3 decision log, S4)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-trace-requirements
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    # Trusted main only: the pin, the AC map and the CR register are read from this checkout and
+    # are the trust anchor of the report (plan R33). The lock is the environment's deployment
+    # branch policy (main only) and the main-protection ruleset; H1 (a required reviewer) is an
+    # owner prerequisite for the first run.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Fixed, not selectable: the secret comes from this environment only.
+    environment: ai-trace
+    permissions:
+      contents: read
+    steps:
+      # Only the verifier scripts and the Git inputs they read; no CLAUDE.md, no .claude/ hooks,
+      # no other module, no dependency install.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /evals/scripts/
+            /docs/sdd-profile.md
+            /docs/plans/ac-map.md
+            /docs/product/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      # The only step that sees the Notion token, and only through its environment. The script
+      # prints one line of ids, fixed words, counts and a fingerprint prefix, and writes the report
+      # to the job summary: never page text, a title, a header, an error body or a stack trace.
+      - name: Verify requirements against Notion (read only)
+        env:
+          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
+        run: node evals/scripts/ai-trace-requirements-live.mjs
