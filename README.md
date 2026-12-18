@@ -1,6 +1,6 @@
 # GM HWM
 
-**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming one assignment is rechecked by the server before it is saved. The current demo includes secure sign-in, the shift coverage screen and manual confirmation on synthetic data. Optimization is not built.
+**GM Healthcare Workforce Management (GM HWM) is designed to turn an uncovered shift into an explainable, authorized staffing decision.** Managers see coverage gaps, eligible staff and exclusion reasons; confirming one assignment is rechecked by the server before it is saved. The current demo includes secure sign-in, the shift coverage screen, manual confirmation and controlled removal of an assignment on synthetic data. Optimization is not built.
 
 Docker Compose is the only prerequisite; the first build downloads the application images and dependencies.
 
@@ -41,6 +41,29 @@ The harness gives each feature a structured path from requirements and an approv
 
 [AGENTS.md](AGENTS.md) gives agents the repository rules, while [INSIGHTS.md](INSIGHTS.md) keeps verified lessons. [Specs](specs/README.md) define slices, [plans and evidence](docs/plans/README.md) track delivery, [ADRs](docs/adr/README.md) explain technical decisions, and [evals](evals/README.md) check the harness itself.
 
+## AI-TRACE-01 — Requirements Governance & Verification
+
+AI-TRACE connects business requirements in Notion with engineering specifications, implementation and verification evidence in GitHub.
+
+It automatically delivers an evidence-based Verification Report to business stakeholders before and after pull request merges.
+
+**Business value:**
+
+- Visibility into which requirements are supported by recorded verification evidence.
+- Earlier identification of missing or outdated evidence.
+- Clear separation between business approval, implementation and verification.
+- Less manual reporting and coordination between business and engineering teams.
+
+**Workflow**
+
+Business Requirements → Engineering Specification → Implementation → Verification Evidence → GitHub Actions → Notion Verification Report
+
+The mechanism is integrated with the HRM delivery workflow but is independent of Claude Code and requires no additional LLM calls for verification reporting.
+
+**Status:** Implemented and validated in GitHub-hosted CI for the CR-006 pilot. Additional revision-freshness checks are deferred to the next product delivery slice.
+
+[Implementation and validation evidence](docs/plans/2026-12-17-ai-trace-notion-read.evidence.md) · [Delivery workflow](docs/harness/delivery.md)
+
 ## About this project
 
 GM HWM is a healthcare workforce management prototype designed to help hospital managers identify understaffed shifts, evaluate employee eligibility, and balance workforce coverage and planned workload. I designed and built this greenfield full-stack project from scratch as an end-to-end AI-native software engineering case study.
@@ -49,7 +72,7 @@ Starting with market research, competitor analysis, and German healthcare staffi
 
 I built a custom AI engineering harness integrating Context Engineering, Spec-Driven Development (SDD), specialized AI agents, reusable skills, workflow evaluation (Evals), independent architecture, security and code reviews, and automated quality gates. The agentic development workflow is aligned with the Notion product knowledge base and version-controlled engineering documentation, maintaining traceability from business discovery and requirements to implementation and verification.
 
-The current demo uses synthetic data, secure authentication, and department-scoped access, and lets a Staffing Manager confirm an assignment that the server rechecks before saving. Verification includes API contract, browser, and accessibility tests. Engineering workflow retrospectives drive continuous improvement of the AI harness. The product roadmap includes constraint-based schedule optimization and an AI-powered Shift Coverage Copilot featuring secure agentic workflows, explainable recommendations, controlled generative UI, and human-in-the-loop decision-making.
+The current demo uses synthetic data, secure authentication, and department-scoped access, and lets a Staffing Manager confirm an assignment, or remove one from a future shift, with the server rechecking before saving. Verification includes API contract, browser, and accessibility tests. Engineering workflow retrospectives drive continuous improvement of the AI harness. The product roadmap includes constraint-based schedule optimization and an AI-powered Shift Coverage Copilot featuring secure agentic workflows, explainable recommendations, controlled generative UI, and human-in-the-loop decision-making.
 
 ## Implemented
 
@@ -80,6 +103,16 @@ The demo database keeps a confirmed assignment, so the night shift then shows 3 
 <img src="https://github.com/user-attachments/assets/bb2125b7-8b79-4a0e-b382-cb51f8af2c63" alt="Desktop shift coverage: the chosen candidate's card shows that the night shift would go from 2 of 3 to 3 of 3, with Clear choice and Review assignment" width="720">
 
 <img src="https://github.com/user-attachments/assets/e9899c1a-722b-4220-b494-0b0dd2f75c50" alt="Review assignment window: shift, time and employee, then the before and after for the shift, the employee's week and the department's week, with Cancel and Confirm assignment" width="720">
+
+### Removing an assignment
+
+As `mara`, open a future shift and select a person in the **Assigned** tab. The card shows what removal would change for the shift. **Review removal** shows the full before and after for the shift, the employee's planned hours and the department's week, and requires one reason category: unavailable, mistaken assignment or other; no medical details are collected. On **Confirm removal** the server rechecks the shift version, the assignment and the manager's department, and that the shift has not started, then removes the assignment with an audit record in the same transaction. Coverage, the gap and planned hours refresh; the required headcount stays and no replacement is created. If the shift started, the assignment was already removed, the data changed or the outcome is unknown, the window says what happened and what to do next; nothing is changed by a rejected removal. Department Managers see the screen read-only.
+
+<img src="https://github.com/user-attachments/assets/c38bb036-87b8-48f1-a233-4038bd7c9ce7" alt="Desktop shift coverage: David Wagner selected in the Assigned tab of the Monday night shift, the card shows the shift would go from 2 of 3 to 1 of 3, with Clear choice and Review removal" width="720">
+
+<img src="https://github.com/user-attachments/assets/096a31b2-e5d3-4bd3-a7d5-dfb5a81177c9" alt="Review removal window: shift, time and employee, then the before and after for the shift, the employee's week and the department's week, the reason Mistaken assignment chosen, with Cancel and Confirm removal" width="400">
+
+<img src="https://github.com/user-attachments/assets/1f1bfbb5-95e8-48b9-b74d-f9a2456305d6" alt="Desktop shift coverage after removal: the Monday night shift shows 1 of 3 with two gaps, the department coverage is 205 of 217 and a notification says David Wagner is removed" width="720">
 
 ### Contract and synthetic demo data
 
